@@ -399,6 +399,24 @@ describe("transform diagnostics", () => {
 			cleanup();
 		}
 	});
+
+	// Transformed, the serializer wrote the packed flags and left `coins` out
+	// of the bytes, so a save lost it.
+	test("a property added to a packed object reports a diagnostic and leaves the call site", () => {
+		const source = `import { createCodec, DataType } from "@rbxts/surge";
+			interface Flags { a: boolean; b: boolean; }
+			type Save = DataType.Packed<Flags> & { coins: number };
+			export const codec = createCodec<Save>();`;
+		const { printed, diagnostics, cleanup } = runTransform(source);
+		try {
+			expect(diagnostics).toHaveLength(1);
+			expect(diagnostics[0].messageText).toContain('"DataType.Packed" encodes only the type it wraps');
+			expect(diagnostics[0].messageText).toContain('"coins"');
+			expect(printed).not.toContain("__surge_");
+		} finally {
+			cleanup();
+		}
+	});
 });
 
 describe("transform injected imports", () => {

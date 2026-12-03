@@ -350,3 +350,44 @@ export function getSurgeBrand(checker: ts.TypeChecker, type: ts.Type): SurgeBran
 				);
 	return outermost && { name: outermost.brand.name, args: outermost.args };
 }
+
+/**
+ * Whether `property` is a marker a `DataType` brand leaves on a type, which
+ * records the brand and is no property of the value.
+ */
+export function isBrandMarker(property: ts.Symbol): boolean {
+	return property.name.startsWith("_surge_") && isFromSurgePackage(property.declarations);
+}
+
+/** The brands whose first type argument is the type they wrap. */
+const WRAPPING_BRANDS: ReadonlySet<string> = new Set(["Packed", "Length", "Exact", "Quantized"]);
+
+/**
+ * The type `brand` is applied over, which is all the brand encodes: the type
+ * `Packed`, `Length`, `Exact` and `Quantized` wrap, or, for a brand that
+ * fixes its value type, that type as data-type.ts intersects it with the
+ * brand's marker (`number` for a width brand or `Range`, `Vector3` for
+ * `Vector3D`). `undefined` where `type` carries no marker of `brand`, as
+ * `DataType.Width` does not.
+ */
+export function getBrandBase(
+	typescript: typeof ts,
+	checker: ts.TypeChecker,
+	type: ts.Type,
+	brand: SurgeBrand,
+): ts.Type | undefined {
+	if (WRAPPING_BRANDS.has(brand.name)) {
+		return brand.args[0];
+	}
+	const markerName =
+		PARAMETERIZED_BRANDS.find((parameterized) => parameterized.name === brand.name)?.property ??
+		(NUM_BRAND_WIDTHS.has(brand.name) ? `_surge_${brand.name}` : undefined);
+	const declaration = markerName === undefined ? undefined : type.getProperty(markerName)?.declarations?.[0];
+	const literal = declaration?.parent;
+	const intersection = literal?.parent;
+	if (literal === undefined || intersection === undefined || !typescript.isIntersectionTypeNode(intersection)) {
+		return undefined;
+	}
+	const base = intersection.types.find((member) => member !== literal);
+	return base && checker.getTypeFromTypeNode(base);
+}

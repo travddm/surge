@@ -95,6 +95,14 @@ of these, and the call is left as it was:
   or a `Guarded<T, K>` whose `K` is not one string literal, or names guards of
   two different types, or that guards one opaque member of a union that has
   another;
+- a property added to a `DataType` brand's type, as in
+  `DataType.Packed<Flags> & { coins: number }` or an interface that extends a
+  branded type. The brand writes only the type it wraps, so put the property
+  inside it: `DataType.Packed<Flags & { coins: number }>`. A number, a string
+  or a Roblox type holds no properties, so there a marker whose type is one
+  literal, a unique symbol or `never`, such as
+  `DataType.u32 & { readonly __brand: "PlayerId" }`, is allowed and writes
+  nothing.
 - a `guards` option that lacks a guard the type names, has one it does not
   name, or is given with no check turned on.
 

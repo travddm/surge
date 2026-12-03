@@ -1,12 +1,14 @@
 import type ts from "typescript";
 
 import { isFixedDatatype } from "./datatypes";
-import type { GuardRecord } from "./detect";
+import type { GuardRecord, SurgeBrand } from "./detect";
 import {
 	NUM_BRAND_WIDTHS,
+	getBrandBase,
 	getDataTypeBrand,
 	getSurgeBrand,
 	guardRecords,
+	isBrandMarker,
 	isBuiltinCollection,
 	isFromTypesPackage,
 	isGuardMarker,
@@ -439,6 +441,9 @@ export class TypeWalker {
 		// before anything else can misclassify them (a plain `number & {...}`
 		// brand would otherwise just look like `number`).
 		const surgeBrand = getSurgeBrand(checker, type);
+		if (surgeBrand !== undefined && this.reportAddedProperties(type, surgeBrand, node)) {
+			return { kind: "blob" };
+		}
 		if (surgeBrand?.name === "Packed") {
 			const inner = surgeBrand.args[0];
 			return inner ? this.walk(inner, node, true) : { kind: "blob" };
@@ -774,6 +779,102 @@ export class TypeWalker {
 			byPacked.set(packed, name);
 		}
 		return name;
+	}
+
+	// ---- properties added to a brand --------------------------------------
+
+	/**
+	 * Reports the properties that an intersection or an `extends` adds to a
+	 * brand's type, or whose type it changes (Transformer 4.19 in
+	 * docs/specs/transformer.md). The brand walks only the type it is applied
+	 * over, so each would be left out of the bytes. A number, a string, a
+	 * boolean or a Roblox type holds no properties at run time, so there a
+	 * property is reported only where it is not a marker: a marker's type
+	 * holds one value, or none, and names the value's type rather than data.
+	 *
+	 * A property is the base's where it has the base's declarations. Their
+	 * types are not compared: a method that returns `this`, as `Map.set` does,
+	 * is instantiated anew for the intersection. A property that both the base
+	 * and the added type declare, as `inner` in
+	 * `Packed<{ inner: { a: boolean } }> & { inner: { coins: number } }`,
+	 * has the declarations of both.
+	 */
+	private reportAddedProperties(type: ts.Type, brand: SurgeBrand, node: ts.Node): boolean {
+		const checker = this.checker;
+		const base = getBrandBase(this.typescript, checker, type, brand);
+		if (base === undefined) {
+			return false;
+		}
+		const baseProperties = new Map(checker.getPropertiesOfType(base).map((p) => [p.escapedName, p]));
+		const table = this.holdsTable(base);
+		const added = checker.getPropertiesOfType(type).filter((property) => {
+			if (isBrandMarker(property)) {
+				return false;
+			}
+			const baseProperty = baseProperties.get(property.escapedName);
+			if (baseProperty !== undefined) {
+				const baseDeclarations = baseProperty.declarations ?? [];
+				const declarations = property.declarations ?? [];
+				// A tuple's elements have no declarations to compare, and are
+				// instantiated anew with the same type.
+				const sameProperty =
+					declarations.length === 0 && baseDeclarations.length === 0
+						? checker.getTypeOfSymbol(property) === checker.getTypeOfSymbol(baseProperty)
+						: declarations.length === baseDeclarations.length &&
+							declarations.every((declaration) => baseDeclarations.includes(declaration));
+				if (sameProperty) {
+					return false;
+				}
+			}
+			return table || !this.isMarkerProperty(property);
+		});
+		if (added.length === 0) {
+			return false;
+		}
+		const names = added.map((property) => `"${checker.symbolToString(property)}"`).join(", ");
+		const baseName = checker.typeToString(base);
+		if (table) {
+			this.report(
+				`"DataType.${brand.name}" encodes only the type it wraps, "${baseName}", and this type adds to it or ` +
+					`changes ${names}, which would not be written -- move ${added.length === 1 ? "it" : "them"} ` +
+					`inside the type the brand wraps, as in "DataType.Packed<Flags & { coins: number }>", or into an ` +
+					`object that holds the branded value.`,
+				node,
+			);
+		} else {
+			this.report(
+				`"${baseName}" holds no properties of its own at run time, so ${names}, added to ` +
+					`"DataType.${brand.name}", would not be written -- remove ${added.length === 1 ? "it" : "them"}, ` +
+					`or make each a marker whose type is one literal, a unique symbol or "never", such as ` +
+					`"readonly __brand: \\"PlayerId\\"".`,
+				node,
+			);
+		}
+		return true;
+	}
+
+	/**
+	 * Whether a value of `type` is a Luau table that could hold properties of
+	 * its own: an object, an array, a tuple, a `Map` or a `Set`, and not a
+	 * Roblox type.
+	 */
+	private holdsTable(type: ts.Type): boolean {
+		const parts = type.isUnionOrIntersection() ? type.types : [type];
+		return parts.some(
+			(part) =>
+				(part.flags & this.typescript.TypeFlags.Object) !== 0 && !isFromTypesPackage(part.symbol?.declarations),
+		);
+	}
+
+	/**
+	 * Whether `property` only names its holder's type: its type, `undefined`
+	 * aside, is one literal, enum member or unique symbol, or `never`, as
+	 * `readonly __brand?: never` is.
+	 */
+	private isMarkerProperty(property: ts.Symbol): boolean {
+		const flags = this.typescript.TypeFlags;
+		const type = this.checker.getNonNullableType(this.checker.getTypeOfSymbol(property));
+		return (type.flags & (flags.Unit | flags.Never)) !== 0;
 	}
 
 	// ---- DataType.Length<T, L> / DataType.Exact<T, N> --------------------

@@ -2167,3 +2167,152 @@ describe("TypeWalker bit sets inside Packed<T>", () => {
 		expect(field).toEqual({ kind: "bitSet", members: ["a", "b"] });
 	});
 });
+
+describe("TypeWalker brands with properties added to them", () => {
+	const walkBrand = (source: string): ReturnType<typeof walkDeclaration> =>
+		walkDeclaration(`import { DataType } from "@rbxts/surge";\n${source}`, "T", { surge: true });
+
+	// A brand encodes the type it wraps. A property that an intersection or an
+	// `extends` adds to a table-shaped type would be dropped from the bytes.
+	test.each([
+		[
+			"an intersection with a packed object",
+			"interface Flags { a: boolean; } interface T { s: DataType.Packed<Flags> & { coins: number }; }",
+		],
+		[
+			"a re-aliased intersection with a packed object",
+			"interface Flags { a: boolean; } type Save = DataType.Packed<Flags> & { coins: number }; interface T { s: Save; }",
+		],
+		[
+			"an interface that extends a packed object",
+			"interface Flags { a: boolean; } interface Save extends DataType.Packed<Flags> { coins: number; } interface T { s: Save; }",
+		],
+		[
+			"an interface that extends a re-aliased packed object",
+			"interface Flags { a: boolean; } type PackedFlags = DataType.Packed<Flags>; interface Save extends PackedFlags { coins: number; } interface T { s: Save; }",
+		],
+		[
+			"an optional added property",
+			"interface Flags { a: boolean; } interface T { s: DataType.Packed<Flags> & { coins?: number }; }",
+		],
+		[
+			"a literal added to an object",
+			'interface Flags { a: boolean; } interface T { s: DataType.Packed<Flags> & { readonly __brand: "Save" }; }',
+		],
+		[
+			"a property merged into one the object has",
+			"interface T { s: DataType.Packed<{ inner: { a: boolean } }> & { inner: { coins: number } }; }",
+		],
+		[
+			"a property merged deeper as optional",
+			"interface T { s: DataType.Packed<{ inner: { a: boolean } }> & { inner: { coins?: number } }; }",
+		],
+		["a counted array", "interface T { s: DataType.Length<string[], DataType.u8> & { coins: number }; }"],
+		["an exact array", "interface T { s: DataType.Exact<string[], 2> & { coins: number }; }"],
+		["a counted Map", "interface T { s: DataType.Length<Map<string, number>, DataType.u8> & { coins: number }; }"],
+		["a packed array", "interface A { a: boolean; } interface T { s: DataType.Packed<A[]> & { coins: number }; }"],
+		[
+			"a composition of brands",
+			"interface A { a: boolean; } interface T { s: DataType.Length<DataType.Packed<A[]>, DataType.u8> & { coins: number }; }",
+		],
+	])("%s is reported", (_name, source) => {
+		const { field, diagnostics } = walkBrand(source);
+		expect(diagnostics.map((diagnostic) => diagnostic.message)).toEqual([
+			expect.stringContaining("encodes only the type it wraps"),
+		]);
+		expect(field).toEqual({ kind: "object", fields: [{ name: "s", field: { kind: "blob" } }] });
+	});
+
+	test("the diagnostic names each added property and the brand", () => {
+		const { diagnostics } = walkBrand(
+			"interface Flags { a: boolean; } interface T { s: DataType.Packed<Flags> & { coins: number; gems: number }; }",
+		);
+		expect(diagnostics).toHaveLength(1);
+		expect(diagnostics[0].message).toContain('"DataType.Packed"');
+		expect(diagnostics[0].message).toContain('"coins", "gems"');
+	});
+
+	// A number, a string, a boolean or a Roblox datatype holds no properties
+	// of its own at run time, so an added property is either a marker that
+	// names the value's type, or a mistake that reads as data.
+	test.each([
+		["a width brand", "interface T { s: DataType.u8 & { coins: number }; }"],
+		["a range", "interface T { s: DataType.Range<0, 10, DataType.u8> & { coins: number }; }"],
+		["a counted string", "interface T { s: DataType.Length<string, DataType.u8> & { coins: number }; }"],
+		["a packed boolean", "interface T { s: DataType.Packed<boolean> & { coins: number }; }"],
+		["a Vector3D", "interface T { s: DataType.Vector3D<DataType.i16> & { tag: string }; }"],
+		["a Vector2D", "interface T { s: DataType.Vector2D<DataType.i16> & { tag: string }; }"],
+		["a Transform", "interface T { s: DataType.Transform<DataType.i16> & { tag: string }; }"],
+		["a Quantized CFrame", "interface T { s: DataType.Quantized<CFrame> & { tag: string }; }"],
+		[
+			"an interface that extends a Vector3D",
+			"interface V extends DataType.Vector3D<DataType.i16> { tag: string; } interface T { s: V; }",
+		],
+		["a union of literals", 'interface T { s: DataType.u8 & { kind: "a" | "b" }; }'],
+		["a boolean", "interface T { s: DataType.u8 & { flag: boolean }; }"],
+	])("a property that is not a marker on %s is reported", (_name, source) => {
+		const { field, diagnostics } = walkBrand(source);
+		expect(diagnostics.map((diagnostic) => diagnostic.message)).toEqual([
+			expect.stringContaining("holds no properties of its own"),
+		]);
+		expect(field).toEqual({ kind: "object", fields: [{ name: "s", field: { kind: "blob" } }] });
+	});
+
+	test.each([
+		[
+			"a string literal",
+			'interface T { s: DataType.u32 & { readonly __brand: "PlayerId" }; }',
+			{ kind: "num", width: "u32" },
+		],
+		[
+			"an optional never",
+			"interface T { s: DataType.u32 & { readonly __brand?: never }; }",
+			{ kind: "num", width: "u32" },
+		],
+		[
+			"a unique symbol",
+			"declare const brand: unique symbol; interface T { s: DataType.u32 & { readonly [brand]: typeof brand }; }",
+			{ kind: "num", width: "u32" },
+		],
+		[
+			"a number literal on a range",
+			"interface T { s: DataType.Range<0, 10, DataType.u8> & { readonly __unit: 1 }; }",
+			{ kind: "num", width: "u8", range: { min: 0, max: 10, whole: true } },
+		],
+		[
+			"a string literal on a Vector3D",
+			'interface T { s: DataType.Vector3D<DataType.i16> & { readonly __space: "world" }; }',
+			{ kind: "vector3", components: ["i16", "i16", "i16"] },
+		],
+		[
+			"a string literal on a counted string",
+			'interface T { s: DataType.Length<string, DataType.u8> & { readonly __brand: "Name" }; }',
+			{ kind: "str", length: "u8" },
+		],
+	])("a marker of %s on a primitive or datatype brand walks as the brand", (_name, source, expected) => {
+		const { field, diagnostics } = walkBrand(source);
+		expect(diagnostics).toHaveLength(0);
+		expect(field).toEqual({ kind: "object", fields: [{ name: "s", field: expected }] });
+	});
+
+	test.each([
+		[
+			"the properties inside the brand",
+			"interface Flags { a: boolean; } interface T { s: DataType.Packed<Flags & { coins: number }>; }",
+		],
+		[
+			"an interface that extends a brand and adds nothing",
+			"interface Flags { a: boolean; } interface Save extends DataType.Packed<Flags> {} interface T { s: Save; }",
+		],
+		[
+			"a readonly packed object",
+			"interface Flags { a: boolean; } interface T { s: Readonly<DataType.Packed<Flags>>; }",
+		],
+		["an exact tuple of objects", "interface A { a: number; } interface T { s: DataType.Exact<[A, ...A[]], 2>; }"],
+		["a counted Map of itself", "type M = DataType.Length<Map<string, M>, DataType.u8>; interface T { s: M; }"],
+	])("%s is not reported", (_name, source) => {
+		const { field, diagnostics } = walkBrand(source);
+		expect(diagnostics).toHaveLength(0);
+		expect(field.kind).toBe("object");
+	});
+});
