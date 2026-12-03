@@ -35,6 +35,9 @@ These have no dependency on the order above, and can land at any time:
 - [enum-name-keys.md](enum-name-keys.md): an option for an enum's write
   keyed by the item's `Name`, for generated code run outside Roblox, where
   the default write keyed by the item finds no index.
+- [check-brands.md](check-brands.md): brands whose check surge writes, such
+  as `Utf8` for a string that must be valid UTF-8, run under `readChecks` and
+  `writeChecks` as a `Guarded` guard is, with no byte changed.
 - [squash-column.md](squash-column.md): Squash, the most used standalone
   Luau serializer, as a column of the benchmark, once typings that match its
   current release are published.
