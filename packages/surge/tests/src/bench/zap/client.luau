@@ -190,6 +190,40 @@ assert(reliable:IsA("RemoteEvent"), "Expected ZAP_RELIABLE to be a RemoteEvent")
 export type Booleans = ({
 	["values"]: ({ (boolean) }),
 })
+export type Entities = ({
+	["entities"]: ({ ({
+		["a"]: (number),
+		["b"]: (number),
+		["c"]: (number),
+		["d"]: (number),
+		["e"]: (number),
+		["f"]: (number),
+	}) }),
+})
+export type Entity = ({
+	["a"]: (number),
+	["b"]: (number),
+	["c"]: (number),
+	["d"]: (number),
+	["e"]: (number),
+	["f"]: (number),
+})
+export type Event = ({
+	["kind"]: "spawn",
+	["id"]: (number),
+	["at"]: (vector),
+} | {
+	["kind"]: "damage",
+	["id"]: (number),
+	["amount"]: (number),
+} | {
+	["kind"]: "chat",
+	["id"]: (number),
+	["text"]: (string),
+} | {
+	["kind"]: "despawn",
+	["id"]: (number),
+})
 export type First = ({
 	["inner"]: ({
 		["inner"]: ({
@@ -203,16 +237,136 @@ export type First = ({
 	}),
 	["label"]: (string),
 })
+export type GuardedUnion = ({
+	["values"]: ({ ((string) | (number) | (boolean)) }),
+})
+export type IdSet = ({
+	["ids"]: ({ [(number)]: any }),
+})
+export type LargeArray = ({
+	["values"]: ({ (number) }),
+})
+export type LargeRecord = ({
+	["entries"]: ({ [(string)]: (number) }),
+})
+export type Leaderboard = ({
+	["entries"]: ({ ({
+		["name"]: (string),
+		["score"]: (number),
+		["userId"]: (number),
+	}) }),
+})
 export type LeaderboardEntry = ({
 	["name"]: (string),
 	["score"]: (number),
 	["userId"]: (number),
 })
+export type Leaf = ({
+	["name"]: (string),
+	["weight"]: (number),
+})
+export type NestedArrays = ({
+	["rows"]: ({ ({ (number) }) }),
+})
+export type NestedObject = ({
+	["root"]: ({
+		["inner"]: ({
+			["inner"]: ({
+				["leaf"]: ({
+					["name"]: (string),
+					["weight"]: (number),
+				}),
+				["flag"]: (boolean),
+			}),
+			["count"]: (number),
+		}),
+		["label"]: (string),
+	}),
+	["version"]: (number),
+})
+export type Second = ({
+	["inner"]: ({
+		["leaf"]: ({
+			["name"]: (string),
+			["weight"]: (number),
+		}),
+		["flag"]: (boolean),
+	}),
+	["count"]: (number),
+})
+export type SmallFlatStruct = ({
+	["id"]: (number),
+	["x"]: (number),
+	["y"]: (number),
+	["z"]: (number),
+	["active"]: (boolean),
+})
+export type SparseUpdates = ({
+	["updates"]: ({ ({
+		["id"]: (number),
+		["health"]: ((number)?),
+		["name"]: ((string)?),
+		["position"]: ((vector)?),
+		["state"]: (("idle" | "walking" | "running" | "dead")?),
+	}) }),
+})
+export type State = ("idle" | "walking" | "running" | "dead")
 export type StringHeavy = ({
 	["title"]: (string),
 	["author"]: (string),
 	["lines"]: ({ (string) }),
 })
+export type TaggedUnion = ({
+	["events"]: ({ ({
+		["kind"]: "spawn",
+		["id"]: (number),
+		["at"]: (vector),
+	} | {
+		["kind"]: "damage",
+		["id"]: (number),
+		["amount"]: (number),
+	} | {
+		["kind"]: "chat",
+		["id"]: (number),
+		["text"]: (string),
+	} | {
+		["kind"]: "despawn",
+		["id"]: (number),
+	}) }),
+})
+export type Third = ({
+	["leaf"]: ({
+		["name"]: (string),
+		["weight"]: (number),
+	}),
+	["flag"]: (boolean),
+})
+export type Toggles = ({
+	["a"]: (boolean),
+	["b"]: (boolean),
+	["c"]: (boolean),
+	["d"]: (boolean),
+	["e"]: (boolean),
+	["f"]: (boolean),
+	["g"]: (boolean),
+	["h"]: (boolean),
+	["i"]: (boolean),
+	["j"]: (boolean),
+	["level"]: (number),
+	["label"]: ((string)?),
+	["offset"]: ((number)?),
+})
+export type Transforms = ({
+	["list"]: ({ (CFrame) }),
+})
+export type Update = ({
+	["id"]: (number),
+	["health"]: ((number)?),
+	["name"]: ((string)?),
+	["position"]: ((vector)?),
+	["state"]: (("idle" | "walking" | "running" | "dead")?),
+})
+export type Value = ((string) | (number) | (boolean))
 export type WideStruct = ({
 	["f1"]: (number),
 	["f2"]: (number),
@@ -264,160 +418,6 @@ export type WideStruct = ({
 	["f48"]: (number),
 	["f49"]: (number),
 	["f50"]: (number),
-})
-export type Second = ({
-	["inner"]: ({
-		["leaf"]: ({
-			["name"]: (string),
-			["weight"]: (number),
-		}),
-		["flag"]: (boolean),
-	}),
-	["count"]: (number),
-})
-export type Event = ({
-	["kind"]: "spawn",
-	["id"]: (number),
-	["at"]: (vector),
-} | {
-	["kind"]: "damage",
-	["id"]: (number),
-	["amount"]: (number),
-} | {
-	["kind"]: "chat",
-	["id"]: (number),
-	["text"]: (string),
-} | {
-	["kind"]: "despawn",
-	["id"]: (number),
-})
-export type State = ("idle" | "walking" | "running" | "dead")
-export type SmallFlatStruct = ({
-	["id"]: (number),
-	["x"]: (number),
-	["y"]: (number),
-	["z"]: (number),
-	["active"]: (boolean),
-})
-export type NestedArrays = ({
-	["rows"]: ({ ({ (number) }) }),
-})
-export type Leaderboard = ({
-	["entries"]: ({ ({
-		["name"]: (string),
-		["score"]: (number),
-		["userId"]: (number),
-	}) }),
-})
-export type Value = ((string) | (number) | (boolean))
-export type Entities = ({
-	["entities"]: ({ ({
-		["a"]: (number),
-		["b"]: (number),
-		["c"]: (number),
-		["d"]: (number),
-		["e"]: (number),
-		["f"]: (number),
-	}) }),
-})
-export type Third = ({
-	["leaf"]: ({
-		["name"]: (string),
-		["weight"]: (number),
-	}),
-	["flag"]: (boolean),
-})
-export type TaggedUnion = ({
-	["events"]: ({ ({
-		["kind"]: "spawn",
-		["id"]: (number),
-		["at"]: (vector),
-	} | {
-		["kind"]: "damage",
-		["id"]: (number),
-		["amount"]: (number),
-	} | {
-		["kind"]: "chat",
-		["id"]: (number),
-		["text"]: (string),
-	} | {
-		["kind"]: "despawn",
-		["id"]: (number),
-	}) }),
-})
-export type Toggles = ({
-	["a"]: (boolean),
-	["b"]: (boolean),
-	["c"]: (boolean),
-	["d"]: (boolean),
-	["e"]: (boolean),
-	["f"]: (boolean),
-	["g"]: (boolean),
-	["h"]: (boolean),
-	["i"]: (boolean),
-	["j"]: (boolean),
-	["level"]: (number),
-	["label"]: ((string)?),
-	["offset"]: ((number)?),
-})
-export type Transforms = ({
-	["list"]: ({ (CFrame) }),
-})
-export type NestedObject = ({
-	["root"]: ({
-		["inner"]: ({
-			["inner"]: ({
-				["leaf"]: ({
-					["name"]: (string),
-					["weight"]: (number),
-				}),
-				["flag"]: (boolean),
-			}),
-			["count"]: (number),
-		}),
-		["label"]: (string),
-	}),
-	["version"]: (number),
-})
-export type LargeArray = ({
-	["values"]: ({ (number) }),
-})
-export type SparseUpdates = ({
-	["updates"]: ({ ({
-		["id"]: (number),
-		["health"]: ((number)?),
-		["name"]: ((string)?),
-		["position"]: ((vector)?),
-		["state"]: (("idle" | "walking" | "running" | "dead")?),
-	}) }),
-})
-export type LargeRecord = ({
-	["entries"]: ({ [(string)]: (number) }),
-})
-export type IdSet = ({
-	["ids"]: ({ [(number)]: any }),
-})
-export type GuardedUnion = ({
-	["values"]: ({ ((string) | (number) | (boolean)) }),
-})
-export type Entity = ({
-	["a"]: (number),
-	["b"]: (number),
-	["c"]: (number),
-	["d"]: (number),
-	["e"]: (number),
-	["f"]: (number),
-})
-export type Update = ({
-	["id"]: (number),
-	["health"]: ((number)?),
-	["name"]: ((string)?),
-	["position"]: ((vector)?),
-	["state"]: (("idle" | "walking" | "running" | "dead")?),
-})
-export type Leaf = ({
-	["name"]: (string),
-	["weight"]: (number),
 })
 
 local function SendEvents()

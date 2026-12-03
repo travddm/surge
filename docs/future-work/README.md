@@ -33,8 +33,6 @@ the same specifications.
 
 These have no dependency on the order above, and can land at any time:
 
-- In [benchmark-tooling.md](benchmark-tooling.md): Zap's output, which
-  changes order from one run to the next.
 - [enum-name-keys.md](enum-name-keys.md): an option for an enum's write
   keyed by the item's `Name`, for generated code run outside Roblox, where
   the default write keyed by the item finds no index.

@@ -37,13 +37,6 @@ client and server is Blink's own benchmark method, and the only measure that
 includes remote overhead and batching, so a networking library and a bare
 serializer would meet on one axis.
 
-**Zap's output from one run to the next.** `zap` 0.6.29 writes the type
-declarations of its modules in another order on each run: three runs on an
-unchanged `catalog.zap` gave three different `server.luau` and
-`tooling.luau`. `mise run bench:definitions` therefore changes the checked-in
-Zap modules when no definition changed, and that diff can hide one that
-matters.
-
 **A `surge (writeChecks)` column.** `writeChecks` generates code on most rows,
 since it compares each number of an integer width with what the width holds
 (Transformer 5.14 in [specs/transformer.md](../specs/transformer.md)), but no
@@ -67,9 +60,6 @@ the transcription as much as Zap.
 
 A `surge (writeChecks)` column has no driver: nothing yet asks what the
 option costs.
-
-Zap's order changes no number, and a regeneration that changed no
-definition can be reverted.
 
 A stable fbs and serio column and a readable `Blink: Booleans` encode cell
 land before the first release, after the documentation site
@@ -97,8 +87,5 @@ booleans`) across several Studio processes, and look for what differs
    comparison cannot answer.
 4. A Zap-shaped timing only if Zap's speed becomes a question Blink's column,
    the other IDL compiler, cannot answer.
-5. Look for a `zap` option or a later version that orders its output.
-   Otherwise, have `bench:definitions` leave the Zap modules as they are when
-   `catalog.zap` has not changed.
-6. A `surge (writeChecks)` column, timed on encode only, only if what the
+5. A `surge (writeChecks)` column, timed on encode only, only if what the
    option costs becomes a question.
