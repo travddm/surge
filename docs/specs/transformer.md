@@ -1,7 +1,7 @@
 # Transformer specification
 
 Status: current
-Applies to: commit `bc9b386` (no tagged release yet)
+Applies to: commit `a5d8094` (no tagged release yet)
 
 ## 1. Scope
 
@@ -62,47 +62,47 @@ declaration in `@rbxts/types`, and a user type with the same name falls
 through to a later row. The `Map` and `Set` rows match only the built-in
 declarations (4.10).
 
-| TypeScript type                                                                                                                                  | `Field` kind                                                      |
-| ------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------- |
-| a type that depends on a type parameter, such as `T`, `keyof T` or `T["a"]`                                                                      | a diagnostic (4.9)                                                |
-| `DataType.Packed<T>`                                                                                                                             | `T`'s kind, with `T` walked as a packed subtree                   |
-| `DataType.Length<T, L>`                                                                                                                          | `T`'s kind, with the count `L` sets                               |
-| `DataType.Exact<T, N>`                                                                                                                           | `T`'s kind, with the exact length `N`                             |
-| `DataType.Vector<X, Y, Z>`, `DataType.Transform<X, Y, Z>`                                                                                        | `vector3` with component widths, `cframe` with position widths    |
-| `DataType.Range<Min, Max, W>`                                                                                                                    | `num` with a range (4.14)                                         |
-| `DataType.Quantized<T>`                                                                                                                          | `cframe` with a quantized rotation (4.15)                         |
-| a `DataType` width brand: `f32`, `f64`, `u8`, `u16`, `u24`, `u32`, `i8`, `i16`, `i24`, `i32`                                                     | `num(width)`                                                      |
-| `DataType.Width`, the union of the width brands                                                                                                  | a diagnostic (7.2)                                                |
-| `boolean`                                                                                                                                        | `bool`                                                            |
-| `boolean \| undefined`, including an optional `boolean` property                                                                                 | `optional(bool)`                                                  |
-| a union of literal values, which may include `undefined`, including an optional property whose type is one literal value                         | `literal`                                                         |
-| one item of an enum, `Enum.X.Y`, which may include `undefined`                                                                                   | `literalConst` of that item, or `optional` of it with `undefined` |
-| a whole enum, or a union of two or more items of one enum, which may include `undefined`                                                         | `enum`, or `optional(enum)` with `undefined`                      |
-| `T \| undefined` with one `T`, including an optional property                                                                                    | `optional` of `T`'s kind                                          |
-| a union of object types sharing one property whose type is a different literal value in each, where no constituent is a tuple or an array (4.12) | `taggedUnion`                                                     |
-| a union whose constituents are all opaque                                                                                                        | `blob`                                                            |
-| any other union, subject to 4.4                                                                                                                  | `guardedUnion`                                                    |
-| `unknown`, `any`                                                                                                                                 | `optional(blob)`                                                  |
-| `undefined`, `void`                                                                                                                              | `literalConst` of `undefined` (4.8)                               |
-| `never`                                                                                                                                          | a diagnostic (4.8)                                                |
-| one literal value, such as `"a"`, `1` or `true`, in any position                                                                                 | `literalConst`                                                    |
-| `string`                                                                                                                                         | `str`                                                             |
-| `number`                                                                                                                                         | `num(f64)`                                                        |
-| `buffer`                                                                                                                                         | `buffer`                                                          |
-| `Vector2`, `Vector3`, `CFrame`, `Color3`                                                                                                         | `vector2`, `vector3`, `cframe`, `color3`                          |
-| `ColorSequence`, `NumberSequence`                                                                                                                | `colorSequence`, `numberSequence`                                 |
-| `Vector3int16`, `UDim`, `UDim2`, `BrickColor`, `NumberRange`, `Rect`, `DateTime`                                                                 | `datatype`                                                        |
-| `Instance` and its subclasses, and every other `@rbxts/types` type with a `_nominal_` brand property, such as `Vector2int16`                     | `blob`                                                            |
-| a template literal type, `symbol`, `bigint`, `null`, a function or constructor type                                                              | a diagnostic (7.2)                                                |
-| `T[]`, `ReadonlyArray<T>`                                                                                                                        | `array`                                                           |
-| a tuple whose rest element, if it has one, is last                                                                                               | `tuple`                                                           |
-| `Map<K, V>`, `ReadonlyMap<K, V>`                                                                                                                 | `dict` with a key and a value                                     |
-| `Set<V>`, `ReadonlySet<V>` in a packed subtree, with `V` walking to a `literal` or `literalConst` that is not `undefined` or an enum item (4.16) | `bitSet`                                                          |
-| `Set<V>`, `ReadonlySet<V>`                                                                                                                       | `dict` with a key only                                            |
-| a type with both declared properties and an index signature                                                                                      | a diagnostic (7.2)                                                |
-| an interface or object type with declared properties                                                                                             | `object`                                                          |
-| `Record<string, V>`, `Record<number, V>`, an index-signature type                                                                                | `dict` with a key and a value                                     |
-| a type with no properties and no index signature: `{}`, `object` or `defined`                                                                    | `blob`                                                            |
+| TypeScript type                                                                                                                                  | `Field` kind                                                                |
+| ------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
+| a type that depends on a type parameter, such as `T`, `keyof T` or `T["a"]`                                                                      | a diagnostic (4.9)                                                          |
+| `DataType.Packed<T>`                                                                                                                             | `T`'s kind, with `T` walked as a packed subtree                             |
+| `DataType.Length<T, L>`                                                                                                                          | `T`'s kind, with the count `L` sets                                         |
+| `DataType.Exact<T, N>`                                                                                                                           | `T`'s kind, with the exact length `N`                                       |
+| `DataType.Vector2D<X, Y>`, `DataType.Vector3D<X, Y, Z>`, `DataType.Transform<X, Y, Z>`                                                           | `vector2` or `vector3` with component widths, `cframe` with position widths |
+| `DataType.Range<Min, Max, W>`                                                                                                                    | `num` with a range (4.14)                                                   |
+| `DataType.Quantized<T>`                                                                                                                          | `cframe` with a quantized rotation (4.15)                                   |
+| a `DataType` width brand: `f32`, `f64`, `u8`, `u16`, `u24`, `u32`, `i8`, `i16`, `i24`, `i32`                                                     | `num(width)`                                                                |
+| `DataType.Width`, the union of the width brands                                                                                                  | a diagnostic (7.2)                                                          |
+| `boolean`                                                                                                                                        | `bool`                                                                      |
+| `boolean \| undefined`, including an optional `boolean` property                                                                                 | `optional(bool)`                                                            |
+| a union of literal values, which may include `undefined`, including an optional property whose type is one literal value                         | `literal`                                                                   |
+| one item of an enum, `Enum.X.Y`, which may include `undefined`                                                                                   | `literalConst` of that item, or `optional` of it with `undefined`           |
+| a whole enum, or a union of two or more items of one enum, which may include `undefined`                                                         | `enum`, or `optional(enum)` with `undefined`                                |
+| `T \| undefined` with one `T`, including an optional property                                                                                    | `optional` of `T`'s kind                                                    |
+| a union of object types sharing one property whose type is a different literal value in each, where no constituent is a tuple or an array (4.12) | `taggedUnion`                                                               |
+| a union whose constituents are all opaque                                                                                                        | `blob`                                                                      |
+| any other union, subject to 4.4                                                                                                                  | `guardedUnion`                                                              |
+| `unknown`, `any`                                                                                                                                 | `optional(blob)`                                                            |
+| `undefined`, `void`                                                                                                                              | `literalConst` of `undefined` (4.8)                                         |
+| `never`                                                                                                                                          | a diagnostic (4.8)                                                          |
+| one literal value, such as `"a"`, `1` or `true`, in any position                                                                                 | `literalConst`                                                              |
+| `string`                                                                                                                                         | `str`                                                                       |
+| `number`                                                                                                                                         | `num(f64)`                                                                  |
+| `buffer`                                                                                                                                         | `buffer`                                                                    |
+| `Vector2`, `Vector3`, `CFrame`, `Color3`                                                                                                         | `vector2`, `vector3`, `cframe`, `color3`                                    |
+| `ColorSequence`, `NumberSequence`                                                                                                                | `colorSequence`, `numberSequence`                                           |
+| `Vector3int16`, `UDim`, `UDim2`, `BrickColor`, `NumberRange`, `Rect`, `DateTime`                                                                 | `datatype`                                                                  |
+| `Instance` and its subclasses, and every other `@rbxts/types` type with a `_nominal_` brand property, such as `Vector2int16`                     | `blob`                                                                      |
+| a template literal type, `symbol`, `bigint`, `null`, a function or constructor type                                                              | a diagnostic (7.2)                                                          |
+| `T[]`, `ReadonlyArray<T>`                                                                                                                        | `array`                                                                     |
+| a tuple whose rest element, if it has one, is last                                                                                               | `tuple`                                                                     |
+| `Map<K, V>`, `ReadonlyMap<K, V>`                                                                                                                 | `dict` with a key and a value                                               |
+| `Set<V>`, `ReadonlySet<V>` in a packed subtree, with `V` walking to a `literal` or `literalConst` that is not `undefined` or an enum item (4.16) | `bitSet`                                                                    |
+| `Set<V>`, `ReadonlySet<V>`                                                                                                                       | `dict` with a key only                                                      |
+| a type with both declared properties and an index signature                                                                                      | a diagnostic (7.2)                                                          |
+| an interface or object type with declared properties                                                                                             | `object`                                                                    |
+| `Record<string, V>`, `Record<number, V>`, an index-signature type                                                                                | `dict` with a key and a value                                               |
+| a type with no properties and no index signature: `{}`, `object` or `defined`                                                                    | `blob`                                                                      |
 
 A type with no properties is a `blob` and not zero bytes: TypeScript admits
 any value but `undefined` into it, a number or a string included, and zero
@@ -114,10 +114,10 @@ that reappears on its own walk path is a `recursiveRef` to its first
 occurrence.
 
 **4.3** `DataType.Packed<T>`, `DataType.Length<T, L>`, `DataType.Exact<T, N>`,
-`DataType.Vector<X, Y, Z>`, `DataType.Transform<X, Y, Z>`,
+`DataType.Vector2D<X, Y>`, `DataType.Vector3D<X, Y, Z>`, `DataType.Transform<X, Y, Z>`,
 `DataType.Range<Min, Max, W>` and `DataType.Quantized<T>` are recognized both
 by alias identity and, for a re-aliased brand, by their brand property. Alias
-identity is tried for all seven brands before any brand property, and a width
+identity is tried for all eight brands before any brand property, and a width
 brand's property is tried after theirs, because a brand over a width brand,
 such as `Packed<DataType.u8>`, carries both. In a composition of brands, the
 walk resolves the outermost brand and then walks its inner type, which
@@ -126,7 +126,7 @@ repeats a brand included, as in
 `type Ids16 = DataType.Length<Ids, DataType.u16>` where `Ids` is a `Length`,
 or a re-aliased `Exact<Length<Exact<T[], 2>, DataType.u8>, 3>`. An
 intersection of brands where none wraps the others, as in
-`Vector<DataType.i16> & Vector<DataType.u8>`, has no outermost brand, so none
+`Vector3D<DataType.i16> & Vector3D<DataType.u8>`, has no outermost brand, so none
 of them applies.
 
 **4.4** A union is a `guardedUnion` only if the write side can tell every
@@ -281,7 +281,7 @@ the call site's `writeChecks`. A property declares one; a `cframe` five, and a
 quantized one six; an `enum`, a `literal`, a `vector2`, a `vector3`, a
 `color3`, and a `datatype` of more than one component two (5.26); a `bitSet`
 two, and one more for each of its bytes; and, under `writeChecks: true`, a
-`num` with a range or of an integer width two, and a `vector3`, or a
+`num` with a range or of an integer width two, and a `vector2`, a `vector3`, or a
 `cframe`'s position, one more for each component of an integer width (5.14).
 A nested object declares
 what its properties declare, at any depth, and a tuple what its elements
@@ -367,7 +367,7 @@ variable-length count and a sequence's keypoint count are not compared. A
 width, with its whole part, before it is written (Wire format 4.17). A `num`
 of an integer width with no range is compared the same way with the
 lowest and highest values its width holds, and with its whole part, and so
-is each component of an integer width of a `vector3` or a `cframe`'s
+is each component of an integer width of a `vector2`, a `vector3` or a `cframe`'s
 position (Wire format 4.15 and 7.3). A `num` of a float width with no
 range is not compared.
 
@@ -645,8 +645,8 @@ is the string `" surge"`, with a leading space, so roblox-ts prints it as
 - an `Exact<T, N>` whose `T` is not a `str`, a `buffer`, an `array` or a
   tuple with a rest element, or whose `N` is not a whole number literal that
   is not negative;
-- a `Vector<X, Y, Z>` or `Transform<X, Y, Z>` component width that is not a
-  `DataType` number width;
+- a `Vector2D<X, Y>`, `Vector3D<X, Y, Z>` or `Transform<X, Y, Z>` component
+  width that is not a `DataType` number width, or that is `DataType.f64`;
 - a `Transform<X, Y, Z>` with a width other than the default inside a packed
   subtree;
 - a `Range<Min, Max, W>` that breaks 4.14;
@@ -685,7 +685,7 @@ of `rbxts-transformer-surge`, cited by `describe` block. Source paths are in
 | 3.4       | `tests/src/tests/factories.spec.ts`: `writesTheSameBytesFromTwoCallSitesForOneType`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | 4.1       | `walk`: `TypeWalker classification`, `TypeWalker classification with fixture packages`, `TypeWalker blob classification`, `TypeWalker tuples`, `TypeWalker union guards`, `TypeWalker wire-format determinism`, and the brand blocks under 4.3                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | 4.2       | `walk`: `TypeWalker recursion through unions`, `TypeWalker union guards` (a recursive object type); `test/golden.test.mjs`: the recursion-helper checks; `walk`: `TypeWalker recursion through arrays and tuples`, `TypeWalker recursion through dictionaries`, `TypeWalker recursion through an optional`; `tests/src/tests/bytes.spec.ts`: `pinsAnOptionalRecursiveObjectsPresenceAsABit`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| 4.3       | `detect`: `getDataTypeBrand / getSurgeBrand`; `walk`: `TypeWalker Packed<T>`, `TypeWalker Length<T, L> and Exact<T, N>`, `TypeWalker Vector<X, Y, Z> and Transform<X, Y, Z>`, `TypeWalker Range<Min, Max, W>`, `TypeWalker Quantized<T>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| 4.3       | `detect`: `getDataTypeBrand / getSurgeBrand`; `walk`: `TypeWalker Packed<T>`, `TypeWalker Length<T, L> and Exact<T, N>`, `TypeWalker Vector2D<X, Y>, Vector3D<X, Y, Z> and Transform<X, Y, Z>`, `TypeWalker Range<Min, Max, W>`, `TypeWalker Quantized<T>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | 4.4       | `walk`: `TypeWalker union guards`, `TypeWalker wire-format determinism` (two literal values of one runtime type), `TypeWalker classification with fixture packages` (a union of `Instance` subclasses is a `blob`, and an enum next to another type is one `enum` variant); `tests/src/tests/bytes.spec.ts`: `pinsAnEnumNextToAnotherType`, `pinsAnEnumBesideAnotherEnumsItem`; `emit`: `Emitter union guards`, `Emitter enum guards`; `transform`: `transform generated code` (a union of two enums and a string in a tagged union's variant)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | 4.5       | `walk`: `TypeWalker generic instantiation identity`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | 4.6       | `walk`: `TypeWalker classification` (a finite key union walks as a fixed-property object)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
@@ -743,6 +743,11 @@ of `rbxts-transformer-surge`, cited by `describe` block. Source paths are in
 
 ## Changes
 
+- `a5d8094`: 4.1, 4.3, 7.2 and Conformance spell `DataType.Vector3D<X, Y, Z>`,
+  where they spelled `DataType.Vector<X, Y, Z>`, and add
+  `DataType.Vector2D<X, Y>`, which gives a `vector2` component widths; 5.5 and
+  5.14 count and check a `vector2`'s integer components as a `vector3`'s, and
+  7.2 reports `DataType.f64` as a component width.
 - `bc9b386`: 4.1, 4.3, 4.14, 5.14, 7.2 and Conformance spell
   `DataType.Range<Min, Max, W>`; 4.14 reports a width put first with the
   order the brand takes, and 4.3 names `Packed<DataType.u8>` for a brand over

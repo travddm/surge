@@ -38,13 +38,20 @@ export type CountSpec = LengthWidth | number;
 
 /**
  * The widths a `Vector3`'s three components, or a `CFrame`'s position, are
- * stored at, set by `DataType.Vector<X, Y, Z>` and `DataType.Transform<X, Y,
+ * stored at, set by `DataType.Vector3D<X, Y, Z>` and `DataType.Transform<X, Y,
  * Z>` (Wire format 7 in docs/specs/wire-format.md).
  *
  * Absent on a field means three `f32`s, which is what both wrote before the
  * brands existed, so an unbranded shape's bytes do not move.
  */
 export type ComponentWidths = readonly [NumWidth, NumWidth, NumWidth];
+
+/**
+ * The widths a `Vector2`'s two components are stored at, set by
+ * `DataType.Vector2D<X, Y>`. Absent means two `f32`s, as for
+ * {@link ComponentWidths}.
+ */
+export type Vector2Widths = readonly [NumWidth, NumWidth];
 export const DEFAULT_COMPONENT_WIDTH: NumWidth = "f32";
 
 /**
@@ -120,7 +127,7 @@ export type Field =
 	| { readonly kind: "num"; readonly width: NumWidth; readonly range?: NumRange }
 	| { readonly kind: "bool"; readonly packed: boolean }
 	| { readonly kind: "str"; readonly length?: CountSpec }
-	| { readonly kind: "vector2" }
+	| { readonly kind: "vector2"; readonly components?: Vector2Widths }
 	// A Luau `buffer` value: a length, then its bytes.
 	| { readonly kind: "buffer"; readonly length?: CountSpec }
 	// A row of `FIXED_DATATYPES` in datatypes.ts.

@@ -208,7 +208,8 @@ const PARAMETERIZED_BRANDS = [
 	{ name: "Packed", property: "_surge_packed" },
 	{ name: "Length", property: "_surge_length" },
 	{ name: "Exact", property: "_surge_exact" },
-	{ name: "Vector", property: "_surge_vector" },
+	{ name: "Vector2D", property: "_surge_vector2d" },
+	{ name: "Vector3D", property: "_surge_vector3d" },
 	{ name: "Transform", property: "_surge_transform" },
 	{ name: "Range", property: "_surge_range" },
 	{ name: "Quantized", property: "_surge_quantized" },
@@ -249,9 +250,9 @@ function brandRecords(checker: ts.TypeChecker, type: ts.Type): BrandRecord[] {
 /**
  * The outermost `DataType.*` brand on `type`, with its type arguments
  * (`Packed<T>` and `Quantized<T>` give `[T]`, `Length<T, L>` gives `[T, L]`,
- * `Exact<T, N>` gives `[T, N]`, `Vector<X, Y, Z>` and `Transform<X, Y, Z>`
- * give `[X, Y, Z]`, `Range<Min, Max, W>` gives `[Min, Max, W]`, and a width
- * brand gives none).
+ * `Exact<T, N>` gives `[T, N]`, `Vector2D<X, Y>` gives `[X, Y]`,
+ * `Vector3D<X, Y, Z>` and `Transform<X, Y, Z>` give `[X, Y, Z]`,
+ * `Range<Min, Max, W>` gives `[Min, Max, W]`, and a width brand gives none).
  *
  * Alias identity is tried first, and for every brand rather than one brand at
  * a time, because a composition flattens into an intersection carrying both
@@ -268,9 +269,9 @@ function brandRecords(checker: ts.TypeChecker, type: ts.Type): BrandRecord[] {
  * property keeps a chain that repeats a brand, as in a re-aliased
  * `Exact<Length<Exact<T[], 2>, u8>, 3>`, from resolving to an inner brand. A
  * brand that fixes its own value type records configuration instead of a
- * type and so is never the outer one: `Vector`, `Transform` and `Range`
- * cannot wrap anything.
- * Where no record carries all the others, as in `Vector<i16> & Vector<u8>`,
+ * type and so is never the outer one: `Vector2D`, `Vector3D`, `Transform`
+ * and `Range` cannot wrap anything.
+ * Where no record carries all the others, as in `Vector3D<i16> & Vector3D<u8>`,
  * no brand is outermost and none applies.
  *
  * A width brand's property is read only where no parameterized brand is

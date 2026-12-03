@@ -1799,6 +1799,7 @@ describe("Emitter local-register ceiling", () => {
 		["color3", { kind: "color3" } as Field],
 		["cframe", { kind: "cframe" } as Field],
 		["quantized cframe", { kind: "cframe", quantized: true } as Field],
+		["vector2 of i16", { kind: "vector2", components: ["i16", "i16"] } as Field],
 		["vector3 of i16", { kind: "vector3", components: ["i16", "i16", "i16"] } as Field],
 		["cframe with a u8 position", { kind: "cframe", position: ["u8", "u8", "u8"] } as Field],
 		["bitSet", { kind: "bitSet", members: ["a", "b", "c", "d", "e", "f", "g", "h", "i"] } as Field],
@@ -1945,10 +1946,22 @@ describe("Emitter component widths", () => {
 		expect(reservations(output, "read")).toEqual([8]);
 	});
 
+	test("a Vector2 writes each component at its own width, at cumulative offsets", () => {
+		const output = emitSnapshot({ kind: "vector2", components: ["i16", "u8"] });
+		expect(output).toMatch(/buffer\.writei16\(__surge_scratch, pos\d+, value\.X\)/);
+		expect(output).toMatch(/buffer\.writeu8\(__surge_scratch, pos\d+ \+ 2, value\.Y\)/);
+		expect(output).toMatch(
+			/new Vector2\(buffer\.readi16\(__surge_input, pos\d+\), buffer\.readu8\(__surge_input, pos\d+ \+ 2\)\)/,
+		);
+		expect(reservations(output, "write")).toEqual([3]);
+		expect(reservations(output, "read")).toEqual([3]);
+	});
+
 	// Rule 4 of DataType brands in docs/coding-standards.md,
 	// on the emitter's side of the IR: the walker records the all-default case
 	// as absence, and the two must agree.
 	test("the default widths emit exactly what absent widths do", () => {
+		expect(emitSnapshot({ kind: "vector2", components: ["f32", "f32"] })).toBe(emitSnapshot({ kind: "vector2" }));
 		expect(emitSnapshot({ kind: "vector3", components: ["f32", "f32", "f32"] })).toBe(
 			emitSnapshot({ kind: "vector3" }),
 		);
@@ -2089,7 +2102,11 @@ describe("Emitter write-side checks", () => {
 		expect(emitSnapshot({ kind: "num", width: "u8" })).not.toContain("@rbxts/surge: ");
 	});
 
-	test("a Vector or Transform component of an integer width is checked, and a default one is not", () => {
+	test("a Vector2D, Vector3D or Transform component of an integer width is checked, and a default one is not", () => {
+		const flat = checkedWrite({ kind: "vector2", components: ["u8", "f32"] });
+		expect(flat.match(/<= 255/g)).toHaveLength(1);
+		expect(flat).toContain("DataType.u8 width cannot hold");
+		expect(checkedWrite({ kind: "vector2" })).not.toContain("@rbxts/surge: ");
 		const vector = checkedWrite({ kind: "vector3", components: ["i16", "i16", "f32"] });
 		expect(vector.match(/<= 32767/g)).toHaveLength(2);
 		expect(vector).toContain("DataType.i16 width cannot hold");

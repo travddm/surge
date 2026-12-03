@@ -1,5 +1,5 @@
 /** The fixed numbers and injected names the emitter's modules share. */
-import type { ComponentWidths, NumWidth } from "../field";
+import type { ComponentWidths, NumWidth, Vector2Widths } from "../field";
 import { DEFAULT_COMPONENT_WIDTH } from "../field";
 
 /** What a `vector3`'s or a `cframe` position's absent widths mean. */
@@ -8,6 +8,12 @@ export const DEFAULT_COMPONENTS: ComponentWidths = [
 	DEFAULT_COMPONENT_WIDTH,
 	DEFAULT_COMPONENT_WIDTH,
 ];
+
+/** The properties a vector's components are read from, in the order they are written. */
+export const COMPONENT_NAMES = ["X", "Y", "Z"] as const;
+
+/** What a `vector2`'s absent widths mean. */
+export const DEFAULT_VECTOR2_COMPONENTS: Vector2Widths = [DEFAULT_COMPONENT_WIDTH, DEFAULT_COMPONENT_WIDTH];
 
 export const WIDTH_BYTES: Record<NumWidth, number> = {
 	f32: 4,

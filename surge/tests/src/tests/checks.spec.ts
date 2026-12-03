@@ -122,20 +122,28 @@ function rangedValue(): Ranged {
 }
 
 // `writeChecks` holds a number with no `Range` to what its integer width
-// holds (Runtime API 3.10), on a number and on each `Vector` or `Transform`
-// component. A float width holds any number.
+// holds (Runtime API 3.10), on a number and on each `Vector2D`, `Vector3D` or
+// `Transform` component. A float width holds any number.
 interface Widths {
 	byte: DataType.u8;
 	signed: DataType.i16;
 	ratio: DataType.f32;
-	velocity: DataType.Vector<DataType.i16>;
+	cursor: DataType.Vector2D<DataType.u16>;
+	velocity: DataType.Vector3D<DataType.i16>;
 	spawn: DataType.Transform<DataType.u8>;
 }
 const widths = createCodec<Widths>({ writeChecks: true });
 const widthsUnchecked = createCodec<Widths>();
 
 function widthsValue(): Widths {
-	return { byte: 255, signed: -32768, ratio: 0.5, velocity: new Vector3(1, -2, 3), spawn: new CFrame(1, 2, 3) };
+	return {
+		byte: 255,
+		signed: -32768,
+		ratio: 0.5,
+		cursor: new Vector2(0, 65535),
+		velocity: new Vector3(1, -2, 3),
+		spawn: new CFrame(1, 2, 3),
+	};
 }
 
 function exactValue(): Exact {
@@ -390,6 +398,8 @@ class ChecksTest {
 		assertRejected(() => widths.serialize({ ...widthsValue(), byte: 0.5 }));
 		assertRejected(() => widths.serialize({ ...widthsValue(), byte: 0 / 0 }));
 		assertRejected(() => widths.serialize({ ...widthsValue(), signed: 32768 }));
+		assertRejected(() => widths.serialize({ ...widthsValue(), cursor: new Vector2(0, 65536) }));
+		assertRejected(() => widths.serialize({ ...widthsValue(), cursor: new Vector2(-1, 0) }));
 		assertRejected(() => widths.serialize({ ...widthsValue(), velocity: new Vector3(0, 40000, 0) }));
 		assertRejected(() => widths.serialize({ ...widthsValue(), velocity: new Vector3(0.5, 0, 0) }));
 		assertRejected(() => widths.serialize({ ...widthsValue(), spawn: new CFrame(300, 0, 0) }));
@@ -402,9 +412,15 @@ class ChecksTest {
 	// wrap them (Wire format 4.15 and 7.3).
 	@Fact
 	public wrapsANumberOutsideItsWidthWithoutWriteChecks(): void {
-		const written = widthsUnchecked.serialize({ ...widthsValue(), byte: 300, velocity: new Vector3(40000, 0, 0) });
+		const written = widthsUnchecked.serialize({
+			...widthsValue(),
+			byte: 300,
+			cursor: new Vector2(70000, 0),
+			velocity: new Vector3(40000, 0, 0),
+		});
 		const result = widthsUnchecked.deserialize(written);
 		Assert.equal(44, result.byte);
+		Assert.equal(70000 - 65536, result.cursor.X);
 		Assert.equal(40000 - 65536, result.velocity.X);
 	}
 

@@ -1,7 +1,7 @@
 # Runtime API specification
 
 Status: current
-Applies to: commit `bc9b386` (no tagged release yet)
+Applies to: commit `a5d8094` (no tagged release yet)
 
 ## 1. Scope
 
@@ -87,7 +87,8 @@ them what to emit. Each defaults to `false`. `readChecks` governs
 3.11).
 
 **3.9** The package exports the `DataType` namespace of width, length
-(`Length`, `Exact`), range, per-component width (`Vector`, `Transform`),
+(`Length`, `Exact`), range, per-component width (`Vector2D`, `Vector3D`,
+`Transform`),
 quantization and packing brands, and `DataType.Width`, the union of the
 width brands, for a type over widths to take as a constraint. What each
 brand does to the bytes is in [wire-format.md](wire-format.md). A property
@@ -100,7 +101,8 @@ typed `DataType.Width` itself is a diagnostic (Transformer 7.2).
 its `DataType.Range<Min, Max, W>` does not admit
 ([wire-format.md](wire-format.md) 4.17), and a number with no range that its
 integer width cannot hold, or a fraction in one, a component of a
-`DataType.Vector<X, Y, Z>` or a `DataType.Transform<X, Y, Z>` included
+`DataType.Vector2D<X, Y>`, a `DataType.Vector3D<X, Y, Z>` or a
+`DataType.Transform<X, Y, Z>` included
 ([wire-format.md](wire-format.md) 4.15 and 7.3). An `array` or tuple rest
 under `Exact<T, N>` whose element is `optional`, or a `literal` that
 includes `undefined`, may be shorter than `N`, which
@@ -405,6 +407,8 @@ A test file named `*.spec.ts` is under `tests/src/tests/`. A path starting
 
 ## Changes
 
+- `a5d8094`: 3.9 and 3.10 name `DataType.Vector2D<X, Y>`, and spell
+  `DataType.Vector3D<X, Y, Z>` where they spelled `DataType.Vector<X, Y, Z>`.
 - `bc9b386`: 3.10 and 4.7 spell `DataType.Range<Min, Max, W>`.
 - `9a131ce`: 3.9 lists `DataType.Exact<T, N>` among the length brands, and
   3.10 and 3.11 name it for the exact form, which was `Length<T, N>` with a
