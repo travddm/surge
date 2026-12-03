@@ -318,27 +318,94 @@ export class TypeWalker {
 	}
 
 	/**
-	 * Whether `type` has a property that `inner`, the type a `Guarded` wraps,
-	 * does not, as an interface that extends a guarded object does. Only an
-	 * object `inner` counts: a primitive's properties are its methods, which
-	 * no data property adds to.
+	 * Whether `type` holds data that `inner`, the type a `Guarded` wraps, does
+	 * not: a property or an index signature `inner` lacks, as an interface that
+	 * extends a guarded object adds, or a property declared again, as an
+	 * intersection that merges into one of `inner`'s gives. An intersection
+	 * with a guarded union distributes over it, so a union is compared member
+	 * by member. A primitive's properties are its methods, which no data
+	 * property adds to, so a primitive `inner` holds what `type` does.
 	 */
 	private addsProperties(type: ts.Type, inner: ts.Type): boolean {
+		const checker = this.checker;
+		if (inner.isUnion()) {
+			const members = type.isUnion() ? type.types : [type];
+			return members.some((member) =>
+				inner.types.every((innerMember) => this.addsProperties(member, innerMember)),
+			);
+		}
 		const parts = inner.isIntersection() ? inner.types : [inner];
 		if (parts.some((part) => (part.flags & this.typescript.TypeFlags.Object) === 0)) {
-			return false;
+			return type !== inner && !(type.isIntersection() && type.types.includes(inner));
 		}
-		return this.dataProperties(type).some(
-			(property) => this.checker.getPropertyOfType(inner, property.name) === undefined,
+		if (type.isUnion()) {
+			return true;
+		}
+		const added = this.dataProperties(type).some((property) => {
+			const innerProperty = checker.getPropertyOfType(inner, property.name);
+			if (innerProperty === undefined) {
+				return true;
+			}
+			const declarations = property.declarations ?? [];
+			const innerDeclarations = innerProperty.declarations ?? [];
+			// A tuple's elements have no declarations to compare, and are
+			// instantiated anew with the same type.
+			return declarations.length === 0 && innerDeclarations.length === 0
+				? checker.getTypeOfSymbol(property) !== checker.getTypeOfSymbol(innerProperty)
+				: declarations.length !== innerDeclarations.length ||
+						!declarations.every((declaration) => innerDeclarations.includes(declaration));
+		});
+		const innerIndexes = checker.getIndexInfosOfType(inner);
+		return (
+			added ||
+			checker
+				.getIndexInfosOfType(type)
+				.some((info) => !innerIndexes.some((i) => i.keyType === info.keyType && i.type === info.type))
 		);
 	}
 
 	/**
 	 * Whether two types are one type to a guard: each assignable to the other,
-	 * as two `{ x: number }` literals written apart are.
+	 * as two `{ x: number }` literals written apart are. `any` is assignable
+	 * both ways to every type, so a type that holds an `any` is one type with
+	 * itself alone: `Guards<T>` would otherwise give the guard `any` where the
+	 * other type has `string`.
 	 */
 	private sameType(a: ts.Type, b: ts.Type): boolean {
-		return a === b || (this.checker.isTypeAssignableTo(a, b) && this.checker.isTypeAssignableTo(b, a));
+		if (a === b) {
+			return true;
+		}
+		if (this.holdsAny(a, new Set()) || this.holdsAny(b, new Set())) {
+			return false;
+		}
+		return this.checker.isTypeAssignableTo(a, b) && this.checker.isTypeAssignableTo(b, a);
+	}
+
+	/** Whether `type` is `any`, or holds one in a member, a property, an index signature or a type argument. */
+	private holdsAny(type: ts.Type, seen: Set<ts.Type>): boolean {
+		if (seen.has(type)) {
+			return false;
+		}
+		seen.add(type);
+		const checker = this.checker;
+		if ((type.flags & this.typescript.TypeFlags.Any) !== 0) {
+			return true;
+		}
+		if (type.isUnionOrIntersection()) {
+			return type.types.some((member) => this.holdsAny(member, seen));
+		}
+		if ((type.flags & this.typescript.TypeFlags.Object) === 0) {
+			return false;
+		}
+		const typeArguments =
+			((type as ts.ObjectType).objectFlags & this.typescript.ObjectFlags.Reference) !== 0
+				? checker.getTypeArguments(type as ts.TypeReference)
+				: [];
+		return (
+			typeArguments.some((argument) => this.holdsAny(argument, seen)) ||
+			checker.getIndexInfosOfType(type).some((info) => this.holdsAny(info.type, seen)) ||
+			this.dataProperties(type).some((property) => this.holdsAny(checker.getTypeOfSymbol(property), seen))
+		);
 	}
 
 	/** Each key a `DataType.Guarded` in the walked type names, with the type it guards. */
@@ -1357,7 +1424,10 @@ export class TypeWalker {
 			return { kind: "blob" };
 		}
 		constituents = nonUndefined.length > 0 ? nonUndefined.filter((t) => !this.isEnumItemLike(t)) : constituents;
-		const union = this.classifyUnion(constituents, node, packed, enumVariants);
+		// Keys every member carries, as an intersection that distributes over
+		// a guarded union leaves, guard the union once, not each member.
+		const shared = new Set(guardRecords(checker, type).flatMap((record) => record.key ?? []));
+		const union = this.classifyUnion(constituents, node, packed, enumVariants, shared);
 		return hasUndefined ? { kind: "optional", inner: union, packed } : union;
 	}
 
@@ -1372,6 +1442,7 @@ export class TypeWalker {
 		node: ts.Node,
 		packed: boolean,
 		walked: ReadonlyArray<Field> = [],
+		shared: ReadonlySet<string> = new Set(),
 	): Field {
 		// A tuple's `length` is a literal, but a tuple is not an object with a
 		// tag: walked as one, its inherited `Array` methods each fail the walk.
@@ -1381,12 +1452,12 @@ export class TypeWalker {
 		if (walked.length === 0 && objectLike.length === constituents.length) {
 			const discriminant = this.findDiscriminant(objectLike, node);
 			if (discriminant) {
-				return this.buildTaggedUnion(objectLike, discriminant, node, packed);
+				return this.buildTaggedUnion(objectLike, discriminant, node, packed, shared);
 			}
 		}
 
 		const reported = this.diagnostics.length;
-		const all = [...walked, ...constituents.map((t) => this.walk(t, node, packed))];
+		const all = [...walked, ...constituents.map((t) => withoutGuards(this.walk(t, node, packed), shared))];
 		// A rejected constituent has reported why and walked to a `blob`, which
 		// would otherwise pass for an opaque variant.
 		if (this.diagnostics.length > reported) {
@@ -1523,7 +1594,13 @@ export class TypeWalker {
 		return undefined;
 	}
 
-	private buildTaggedUnion(variants: ts.Type[], tagKey: string, node: ts.Node, packed: boolean): Field {
+	private buildTaggedUnion(
+		variants: ts.Type[],
+		tagKey: string,
+		node: ts.Node,
+		packed: boolean,
+		shared: ReadonlySet<string>,
+	): Field {
 		const checker = this.checker;
 		const builtVariants = variants.map((variant) => {
 			const prop = variant.getProperty(tagKey)!;
@@ -1542,7 +1619,7 @@ export class TypeWalker {
 					field: this.walk(propType2, this.nodeForProperty(propSymbol, node), packed),
 				};
 			});
-			const guards = this.guardKeysOf(variant, node);
+			const guards = this.guardKeysOf(variant, node).filter((key) => !shared.has(key));
 			return guards.length === 0 ? { tagValue, fields } : { tagValue, fields, guards };
 		});
 		// Sorted by tag value for the same reason object properties are
@@ -1561,4 +1638,13 @@ export class TypeWalker {
 			variants: builtVariants,
 		};
 	}
+}
+
+/** `field` without the guards in `keys`, which a position around it checks. */
+function withoutGuards(field: Field, keys: ReadonlySet<string>): Field {
+	if (field.guards === undefined || !field.guards.some((key) => keys.has(key))) {
+		return field;
+	}
+	const guards = field.guards.filter((key) => !keys.has(key));
+	return guards.length === 0 ? { ...field, guards: undefined } : { ...field, guards };
 }

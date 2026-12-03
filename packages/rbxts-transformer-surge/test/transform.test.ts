@@ -1477,6 +1477,11 @@ describe("transform guards on positions the walk builds itself", () => {
 		expect(checks.diagnostics).toEqual([]);
 		expect([checks.read("perm"), checks.write("perm")]).toEqual([2, 2]);
 		expect(typeErrorsOfGeneratedCode(source)).toEqual([]);
+	});
+
+	// With the checks off, no guard is emitted, so this says nothing about
+	// the checks themselves: the test above covers both sides.
+	test("without checks, a packed Set of a guarded element emits what the unguarded Set does", () => {
 		expect(
 			emittedWithoutChecks(
 				`interface P { flags: DataType.Packed<{ perms: Set<DataType.Guarded<"kick" | "ban", "perm">> }>; }`,
@@ -1514,6 +1519,47 @@ describe("transform guards on positions the walk builds itself", () => {
 		expect(checks.diagnostics).toEqual([]);
 		expect([checks.read("user"), checks.write("user")]).toEqual([1, 1]);
 		expect(typeErrorsOfGeneratedCode(source)).toEqual([]);
+	});
+
+	// An intersection can merge into a property the guarded type has, and
+	// distributes over a guarded union: either way the result holds data
+	// the guarded type does not, and is walked whole.
+	test.each([
+		[
+			"merges into a property of the guarded type",
+			`interface User { name: string; profile: { level: number } }`,
+			`DataType.Guarded<User, "user"> & { profile: { coins: number } }`,
+			`User & { profile: { coins: number } }`,
+			`user: (user) => user.name !== ""`,
+		],
+		[
+			"adds to each member of a guarded union",
+			`interface User { kind: "move"; x: number } interface Chat { kind: "chat"; text: string }`,
+			`DataType.Guarded<User | Chat, "user"> & { seq: DataType.u16 }`,
+			`(User | Chat) & { seq: DataType.u16 }`,
+			`user: (user) => user.kind === "chat" || user.x === user.x`,
+		],
+	])("an intersection that %s keeps every property", (_name, declarations, guarded, plain, guard) => {
+		expect(emittedWithoutChecks(`${declarations} interface P { v: ${guarded}; }`)).toBe(
+			emittedWithoutChecks(`${declarations} interface P { v: ${plain}; }`),
+		);
+		const source = codec(`${declarations} interface P { v: ${guarded}; }`, guard);
+		const checks = checksOf(source);
+		expect(checks.diagnostics).toEqual([]);
+		expect([checks.read("user"), checks.write("user")]).toEqual([1, 1]);
+		expect(typeErrorsOfGeneratedCode(source)).toEqual([]);
+	});
+
+	// `any` is assignable both ways to every type, so `{ x: any }` would
+	// pass for `{ x: string }`, and the guard would take `{ x: any }`.
+	test("one key on a type with an any and on another type is named for two types", () => {
+		const checks = checksOf(
+			codec(
+				`interface P { a: DataType.Guarded<{ x: any }, "k">; b: DataType.Guarded<{ x: string }, "k">; }`,
+				`k: () => true`,
+			),
+		);
+		expect(checks.diagnostics.filter((d) => d.startsWith(`the guard "k" is named for`))).toHaveLength(1);
 	});
 
 	test("a union of guarded members with different keys guards each member", () => {

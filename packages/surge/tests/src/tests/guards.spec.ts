@@ -158,6 +158,33 @@ const admin = createCodec<{ admin: Admin }>({
 	guards: { user: logged("user", (user) => user.name !== "") },
 });
 
+// An intersection that merges into a property of a guarded type, and one
+// that distributes over a guarded union, keep what they add.
+interface Player {
+	name: string;
+	profile: { level: DataType.u8 };
+}
+type RichPlayer = DataType.Guarded<Player, "player"> & { profile: { coins: DataType.u16 } };
+const richPlayer = createCodec<{ player: RichPlayer }>({
+	readChecks: true,
+	writeChecks: true,
+	guards: { player: logged("player", (player) => player.name !== "") },
+});
+interface Move {
+	kind: "move";
+	x: DataType.u8;
+}
+interface Chat {
+	kind: "chat";
+	text: string;
+}
+type Msg = DataType.Guarded<Move | Chat, "msg"> & { seq: DataType.u16 };
+const msg = createCodec<{ msg: Msg }>({
+	readChecks: true,
+	writeChecks: true,
+	guards: { msg: logged("msg", (value) => value.kind === "chat" || value.x < 10) },
+});
+
 // A recursive count brand over a guarded array: a recursion helper.
 type Rows = DataType.Length<DataType.Guarded<Array<Rows>, "rows">, DataType.u8>;
 const rows = createCodec<{ rows: Rows }>({
@@ -420,6 +447,25 @@ class GuardsTest {
 		takeCalls();
 		Assert.undefined(difference(value, admin.deserialize(admin.serialize(value))));
 		Assert.equal("user,user", takeCalls());
+	}
+
+	@Fact
+	public keepsWhatAnIntersectionMergesIntoAGuardedType(): void {
+		const value = { player: { name: "ada", profile: { level: 3, coins: 40 } } };
+		takeCalls();
+		Assert.undefined(difference(value, richPlayer.deserialize(richPlayer.serialize(value))));
+		Assert.equal("player,player", takeCalls());
+	}
+
+	@Fact
+	public keepsWhatAnIntersectionAddsToAGuardedUnion(): void {
+		const move = { msg: { kind: "move" as const, x: 3, seq: 7 } };
+		const chat = { msg: { kind: "chat" as const, text: "hi", seq: 8 } };
+		takeCalls();
+		Assert.undefined(difference(move, msg.deserialize(msg.serialize(move))));
+		Assert.undefined(difference(chat, msg.deserialize(msg.serialize(chat))));
+		Assert.equal("msg,msg,msg,msg", takeCalls());
+		assertGuardRejected("serialize", "msg", () => msg.serialize({ msg: { kind: "move", x: 50, seq: 1 } }));
 	}
 
 	// Once per value of a recursive type: at each call of its helper, not
