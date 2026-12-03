@@ -48,12 +48,12 @@
 	"repository": {
 		"type": "git",
 		"url": "git+https://github.com/travddm/surge.git",
-		"directory": "surge"
+		"directory": "packages/surge"
 	},
 	"bugs": {
 		"url": "https://github.com/travddm/surge/issues"
 	},
-	"homepage": "https://github.com/travddm/surge/tree/master/surge#readme",
+	"homepage": "https://github.com/travddm/surge/tree/master/packages/surge#readme",
 	"type": "commonjs",
 	"devDependencies": {
 		"@eslint/js": "^9.39.2",

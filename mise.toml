@@ -16,37 +16,37 @@ description = "Install every tool and npm project: the root's, then each package
 run = [
 	"mise install",
 	"npm install",
-	"cd rbxts-transformer-surge && npm install",
-	"cd surge && mise install && npm install",
+	"cd packages/rbxts-transformer-surge && npm install",
+	"cd packages/surge && mise install && npm install",
 ]
 
 [tasks."lint:check"]
 description = "Lint the root files and both packages with ESLint and markdownlint"
 run = [
 	"npm run lint:check",
-	"cd rbxts-transformer-surge && mise run lint:check",
-	"cd surge && mise run lint:check",
+	"cd packages/rbxts-transformer-surge && mise run lint:check",
+	"cd packages/surge && mise run lint:check",
 ]
 
 [tasks."lint:fix"]
 description = "Lint the root files and both packages, and apply fixes"
-run = ["npm run lint:fix", "cd rbxts-transformer-surge && mise run lint:fix", "cd surge && mise run lint:fix"]
+run = ["npm run lint:fix", "cd packages/rbxts-transformer-surge && mise run lint:fix", "cd packages/surge && mise run lint:fix"]
 
 [tasks."format:check"]
 description = "Check the formatting of the root files and both packages with Prettier"
 run = [
 	"npm run format:check",
-	"cd rbxts-transformer-surge && mise run format:check",
-	"cd surge && mise run format:check",
+	"cd packages/rbxts-transformer-surge && mise run format:check",
+	"cd packages/surge && mise run format:check",
 ]
 
 [tasks."format:fix"]
 description = "Format the root files and both packages with Prettier and apply fixes"
-run = ["npm run format:fix", "cd rbxts-transformer-surge && mise run format:fix", "cd surge && mise run format:fix"]
+run = ["npm run format:fix", "cd packages/rbxts-transformer-surge && mise run format:fix", "cd packages/surge && mise run format:fix"]
 
 [tasks.spell]
 description = "Spell check the root files, docs/, the last commit message and both packages with cspell"
-run = ["npm run spell", "cd rbxts-transformer-surge && mise run spell", "cd surge && mise run spell"]
+run = ["npm run spell", "cd packages/rbxts-transformer-surge && mise run spell", "cd packages/surge && mise run spell"]
 
 [tasks."hooks:install"]
 description = "Install the repository's git hooks (opt-in)"
@@ -58,6 +58,6 @@ run = [
 	"npm run lint:check",
 	"npm run format:check",
 	"npm run spell",
-	"cd rbxts-transformer-surge && mise run ci",
-	"cd surge && mise run ci",
+	"cd packages/rbxts-transformer-surge && mise run ci",
+	"cd packages/surge && mise run ci",
 ]

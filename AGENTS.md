@@ -1,10 +1,10 @@
 # AGENTS.md
 
 The entry point for anyone changing surge, person or agent. It links out
-rather than explaining. surge is one repository with two packages: `surge/`
+rather than explaining. surge is one repository with two packages: `packages/surge/`
 holds the runtime package `@rbxts/surge` and its `tests/` project,
-`rbxts-transformer-surge/` holds the transformer and its own
-[`AGENTS.md`](rbxts-transformer-surge/AGENTS.md), and `docs/` holds all
+`packages/rbxts-transformer-surge/` holds the transformer and its own
+[`AGENTS.md`](packages/rbxts-transformer-surge/AGENTS.md), and `docs/` holds all
 documentation.
 
 ## Documentation
@@ -43,7 +43,7 @@ package's directory, it covers that package:
 | `mise run ci`                              | every check, in order                                                      |
 | `mise run lint:fix`, `mise run format:fix` | apply the lint and format fixes                                            |
 
-In `surge/`:
+In `packages/surge/`:
 
 | Command                                                 | Does                                                                                                                                             |
 | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -58,18 +58,18 @@ The full list is in [docs/contributing.md](docs/contributing.md).
 
 ## Where to make changes
 
-- `surge/src/`: the runtime package the generated code calls, compiled by
+- `packages/surge/src/`: the runtime package the generated code calls, compiled by
   roblox-ts.
-- `surge/tests/`: a standalone npm project with its own `node_modules`. It
+- `packages/surge/tests/`: a standalone npm project with its own `node_modules`. It
   depends on surge through `file:..` and on the transformer through
   `file:../../rbxts-transformer-surge`. It holds the round-trip suite
   (`tests/src/tests/`) and the benchmark harness (`tests/src/bench/`).
-- `surge/test/`: the golden checks, plain Node, reading `tests/out/` and
+- `packages/surge/test/`: the golden checks, plain Node, reading `tests/out/` and
   `out/`.
-- `rbxts-transformer-surge/src/`: the transformer; its
-  [`AGENTS.md`](rbxts-transformer-surge/AGENTS.md) says where in it. A change
-  there is seen in `surge/tests/` only after `mise run tests:install` in
-  `surge/`, which `mise run ci` runs.
+- `packages/rbxts-transformer-surge/src/`: the transformer; its
+  [`AGENTS.md`](packages/rbxts-transformer-surge/AGENTS.md) says where in it. A change
+  there is seen in `packages/surge/tests/` only after `mise run tests:install` in
+  `packages/surge/`, which `mise run ci` runs.
 - `docs/`: every document, for both packages.
 - `scripts/tag-packages.mjs`: the one-package tags CI makes once the checks
   pass ([docs/contributing.md](docs/contributing.md#branches-and-tags)).
@@ -79,8 +79,8 @@ The full list is in [docs/contributing.md](docs/contributing.md).
 Enforced by tooling, so breaking one fails `mise run ci`:
 
 - No `any`.
-- `surge/src/` never imports the transformer, the transformer never depends
-  on `@rbxts/surge` at run time, and only `surge/tests/` declares a
+- `packages/surge/src/` never imports the transformer, the transformer never depends
+  on `@rbxts/surge` at run time, and only `packages/surge/tests/` declares a
   dependency on both.
 - Every word in a Markdown file is one cspell knows, or one added to
   `cspell.shared.json`. Locally, so is every word in the last commit

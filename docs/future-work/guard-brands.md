@@ -62,7 +62,7 @@ a guarded value is written as its unbranded type is.
 ## How, briefly
 
 - `DataType.Guarded<T, K extends string> = T & { readonly _surge_guarded?: [T, K] }`
-  in `surge/src/data-type.ts`, by the brand rules. `K` is a string literal,
+  in `packages/surge/src/data-type.ts`, by the brand rules. `K` is a string literal,
   since it is a name, and rule 2 of the brand rules gains that case.
 - `guards` is an object literal at the call site, as `readChecks` and
   `writeChecks` are literals (Runtime API 3.8 in

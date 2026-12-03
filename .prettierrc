@@ -5,7 +5,7 @@
 	"useTabs": true,
 	"overrides": [
 		{
-			"files": ["surge/**", "rbxts-transformer-surge/**"],
+			"files": ["packages/**"],
 			"options": {
 				"plugins": ["@trivago/prettier-plugin-sort-imports"],
 				"importOrder": ["^typescript$", "^@rbxts/(.*)$", "^[./]"],

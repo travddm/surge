@@ -82,7 +82,7 @@ Two cases are likely diagnostics for every build, not strict rules:
 - Fold the checks default into `readOptions` where a call site leaves the
   option out. Transformer 3.3 gains the default and its precedence; the
   transformer's suites gain a project with the entry set, and
-  `surge/test/golden.test.mjs` a serializer that carries the checks without
+  `packages/surge/test/golden.test.mjs` a serializer that carries the checks without
   naming them.
 - Transformer 7 states each rule, [supported-types.md](../supported-types.md)
   and [data-types.md](../data-types.md) what it rejects, and

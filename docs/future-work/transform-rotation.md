@@ -99,9 +99,9 @@ that only Roblox can run: the round-trip suite runs under Lune, whose
   the original, for random rotations, the 24 axis-aligned ones, and rotations
   built with `CFrame.Angles`, `CFrame.lookAt` and `CFrame.fromMatrix`. If it
   does not, the default is decided again before anything else here lands.
-- `surge/src/data-type.ts` declares the three forms and `Transform`, and
+- `packages/surge/src/data-type.ts` declares the three forms and `Transform`, and
   loses the `Quantized<T>` brand; `PARAMETERIZED_BRANDS` in
-  `rbxts-transformer-surge/src/detect.ts` loses its row. `detect.ts`
+  `packages/rbxts-transformer-surge/src/detect.ts` loses its row. `detect.ts`
   recognizes a form by the `_surge_rotation` property that surge declares,
   and reads which form from that property's string literal type: unlike a
   width brand, which is an intersection with a property of its own name,
@@ -127,7 +127,7 @@ that only Roblox can run: the round-trip suite runs under Lune, whose
     > = CFrame & { readonly _surge_transform?: [X, Y, Z, R] };
     ```
 
-- `walkTransform` in `rbxts-transformer-surge/src/walk.ts` reads the
+- `walkTransform` in `packages/rbxts-transformer-surge/src/walk.ts` reads the
   arguments in order: width brands up to the first form, through the
   `componentWidths` the vector brands share, and `never` after it. The
   `cframe` field's `quantized` flag becomes a `rotation` of the three forms,
@@ -138,7 +138,7 @@ that only Roblox can run: the round-trip suite runs under Lune, whose
   twelve locals the write declares, where it counts five today, so fewer
   `CFrame`s share a run. `cframeBytes` in `emit/layout.ts` and the
   rotation constants in `emit/constants.ts` follow.
-- `writePackedCFrame` and `readPackedCFrame` in `surge/src/cframe.ts` write
+- `writePackedCFrame` and `readPackedCFrame` in `packages/surge/src/cframe.ts` write
   and read rotation code 31 in the field's form, which the generated call
   passes; whether that is an argument or one function per form is measured.
   `PACKED_CFRAME_MAX_BYTES` in the transformer's `emit/constants.ts` and the

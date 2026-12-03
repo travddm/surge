@@ -56,7 +56,7 @@ Not in this change:
 
 ## How, briefly
 
-- First, in `rbxts-transformer-surge/src/emit/`, so that a region costs a
+- First, in `packages/rbxts-transformer-surge/src/emit/`, so that a region costs a
   shape none of its fast paths. Each is worth having for a `Packed<T>` shape
   on its own, and is measured with scoped speed runs
   ([testing.md](../testing.md#benchmarks)) before the default changes:
@@ -84,7 +84,7 @@ Not in this change:
   and Runtime API 5.3, follow. [data-types.md](../data-types.md)'s Packing
   section keeps only the `cframe` and the `bitSet`,
   [supported-types.md](../supported-types.md)'s `boolean` and optional rows
-  drop "inside `Packed<T>`", and `Packed`'s JSDoc in `surge/src/data-type.ts`
+  drop "inside `Packed<T>`", and `Packed`'s JSDoc in `packages/surge/src/data-type.ts`
   follows.
 - `bytes.spec.ts` pins the region outside `Packed<T>`, `mise run bench:size`
   re-records the size table, and `mise run bench:code` the code-size table.

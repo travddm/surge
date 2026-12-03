@@ -34,7 +34,7 @@ which only code run outside Roblox needs.
 
 - A literal option at the call site, as `readChecks` and `writeChecks` are
   (Runtime API 3.8 in [specs/runtime-api.md](../specs/runtime-api.md)).
-- `ensureEnumTable` in `rbxts-transformer-surge/src/emit/context.ts` builds
+- `ensureEnumTable` in `packages/rbxts-transformer-surge/src/emit/context.ts` builds
   the table keyed by the `Name` as it did before `359c8e1`, and the guard of
   a union of several enums compares the item's `EnumType` again, since a
   table keyed by the `Name` cannot tell two enums' items of one name apart.

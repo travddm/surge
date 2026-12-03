@@ -13,7 +13,7 @@
  * `guardFor` in emit/write.ts needs a case if the kind can be a
  * `guardedUnion` variant, and `measure` in emit/size.ts if a value of it can
  * be sized before it is written. Its bytes are a statement in
- * docs/specs/wire-format.md and a fact in surge/tests/src/tests/bytes.spec.ts.
+ * docs/specs/wire-format.md and a fact in packages/surge/tests/src/tests/bytes.spec.ts.
  */
 export type NumWidth = "f32" | "f64" | "u8" | "u16" | "u24" | "u32" | "i8" | "i16" | "i24" | "i32";
 
