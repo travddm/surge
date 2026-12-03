@@ -132,9 +132,10 @@ each takes the cursor's offset when it starts and stores its own back when it
 ends.
 
 A serializer runs code it did not generate only through the metamethods of a
-table it is given, so the rule matters only for a value with a metatable:
-when one of its metamethods serializes, or when the iterator its `__iter`
-metamethod returns yields and another thread serializes before it resumes.
+table it is given and through its guards ([data-types.md](data-types.md)), so
+the rule matters only for a value with a metatable and for a guard: when one
+of them serializes, or when a guard, or the iterator an `__iter` metamethod
+returns, yields and another thread serializes before it resumes.
 
 A metamethod also matters when it answers the same question differently twice.
 `serialize` can read an array's length, whether an optional is there, which

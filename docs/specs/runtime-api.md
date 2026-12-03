@@ -350,12 +350,14 @@ error, and the running `deserialize` reads the rest of its value from the
 other call's input.
 
 **5.7** A serializer runs code that it did not generate only through the
-metamethods of a table it is given. Only a metamethod can therefore start a
-call that 5.6 forbids: by calling a serializer itself, or, in the case
-of the iterator function that an `__iter` metamethod returns, by yielding
-while another thread calls one. Luau lets that iterator yield from release
-0.736, and from release 0.722 behind a flag; in an earlier release, the yield
-raises. `__index`, `__newindex` and `__len` cannot yield.
+metamethods of a table it is given, and through its guards (3.20). Only a
+metamethod or a guard can therefore start a call that 5.6 forbids: by calling
+a serializer itself, or, in the case of a guard and of the iterator function
+that an `__iter` metamethod returns, by yielding while another thread calls
+one. A guard is a Luau function, which may yield. Luau lets that iterator
+yield from release 0.736, and from release 0.722 behind a flag; in an earlier
+release, the yield raises. `__index`, `__newindex` and `__len` cannot
+yield.
 
 **5.8** A call of one serializer may start while a call of a different
 serializer is running. Each call then returns what it returns when it runs
@@ -440,7 +442,8 @@ A test file named `*.spec.ts` is under `tests/src/tests/`. A path starting
 
 - `2c09a18`: adds 3.20 (`DataType.Guarded<T, K>` and the `guards` option);
   3.1 to 3.3 and 3.15 type the options by `T`, 3.8, 3.10, 3.11 and 4.7 name
-  the guards, 3.9 lists the brand, 3.13 exports `Guards`, and 5.1 imports it.
+  the guards, 3.9 lists the brand, 3.13 exports `Guards`, 5.1 imports it, and
+  5.7 counts a guard as code the serializer did not generate.
 - `adf3119`: 3.15 to 3.17, 3.19, 5.2 and 5.6 name a cursor codec's functions
   `serialize` and `deserialize`, where they named them `write` and `read`;
   section 2 adds the two names as terms, which cover a cursor codec's only
