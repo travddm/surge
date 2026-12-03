@@ -4,8 +4,8 @@ Part of the [surge](../architecture.md) design.
 
 ## What
 
-An option of `CodecOptions`, off by default, under which `serialize` and a
-cursor codec's `write` read the value they are given raw: `rawget` for a
+An option of `CodecOptions`, off by default, under which `serialize`, a
+cursor codec's included, reads the value it is given raw: `rawget` for a
 property, `rawlen` for a length, and `next` for a loop. No `__index`, `__len`
 or `__iter` metamethod of the value then runs.
 
@@ -21,8 +21,8 @@ or `__iter` metamethod of the value then runs.
   ([specs/runtime-api.md](../specs/runtime-api.md)) leave to the caller: a
   metamethod that calls a serializer or yields, and one that answers a second
   read differently. Each needs a metamethod written to do it.
-- `deserialize` and a cursor codec's `read` are not affected either way: they
-  read a buffer and a `blobs` list, and build new tables.
+- `deserialize`, a cursor codec's included, is not affected either way: it
+  reads a buffer and a `blobs` list, and builds new tables.
 
 ## How, briefly
 

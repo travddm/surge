@@ -1,7 +1,7 @@
 # Transformer specification
 
 Status: current
-Applies to: commit `a5d8094` (no tagged release yet)
+Applies to: commit `adf3119` (no tagged release yet)
 
 ## 1. Scope
 
@@ -14,8 +14,8 @@ calls, and what `deserialize` does with bad input, are in
 
 ## 2. Terms
 
-- **Factory**, **call site**, **generated code**: as in
-  [runtime-api.md](runtime-api.md).
+- **Factory**, **call site**, **generated code**, **`serialize`** and
+  **`deserialize`**: as in [runtime-api.md](runtime-api.md).
 - **Walk**: the transformer's pass from a type argument to a `Field` tree.
 - **`Field` kind**, **packed subtree**, **packed region**: as in
   [wire-format.md](wire-format.md), the last in its 8.2.
@@ -246,15 +246,16 @@ raises after a grow stores neither, and the closure keeps the smaller buffer. A
 `deserialize` that reaches no recursion helper (5.2) declares its input buffer
 and read cursor in itself, the cursor only where 5.31 leaves it declared, and
 under `readChecks: true` the input's length (5.10) as well. A cursor codec's
-`write` declares the scratch buffer, its capacity and the write cursor from the
-cursor's buffer, that buffer's length and the cursor's offset, and its `read`
-the read state from the cursor's buffer and offset, as locals where the shape
-reaches no recursion helper and into the closure's otherwise. `write` stores the
-buffer and the write cursor back into the cursor, and `read` the read cursor
-and, where it reads a blob, the blob index, with the blob list's count starting
-at the cursor's list's length and the blob index at the cursor's. A cursor
-codec's `write` is never sized exactly (5.20), and its `size` is the constant of
-5.20's size where that size reads nothing of the value. A recursion helper's
+`serialize` declares the scratch buffer, its capacity and the write cursor from
+the cursor's buffer, that buffer's length and the cursor's offset, and its
+`deserialize` the read state from the cursor's buffer and offset, as locals
+where the shape reaches no recursion helper and into the closure's otherwise.
+Its `serialize` stores the buffer and the write cursor back into the cursor,
+and its `deserialize` the read cursor and, where it reads a blob, the blob
+index, with the blob list's count starting at the cursor's list's length and
+the blob index at the cursor's. A cursor codec's `serialize` is never sized
+exactly (5.20), and its `size` is the constant of 5.20's size where that size
+reads nothing of the value. A recursion helper's
 write function takes the write cursor as a parameter and returns it past what it
 wrote, and its caller sets its own cursor from what it returns; the scratch
 buffer and its capacity stay in the closure.
@@ -567,8 +568,8 @@ the enum admits more than five items, the list is not written out: one
 string holds the items' names in index order, and the loop over its words
 looks up each item by its name and fills both the list and the table.
 
-**5.30** In a `serialize`, a `deserialize` or a cursor codec's `write` or
-`read` whose codec has no recursion helper (5.2), each reservation's
+**5.30** In a `serialize` or a `deserialize`, a cursor codec's included,
+whose codec has no recursion helper (5.2), each reservation's
 position is the cursor's value where the transformer knows it: a number,
 from where the function sets the cursor to one until a size it does not
 know moves the cursor, or a position read from the cursor plus a number.
@@ -743,6 +744,9 @@ of `rbxts-transformer-surge`, cited by `describe` block. Source paths are in
 
 ## Changes
 
+- `adf3119`: 5.3 and 5.30 name a cursor codec's functions `serialize` and
+  `deserialize`, where they named them `write` and `read`; section 2 takes the
+  two names as terms from Runtime API section 2.
 - `a5d8094`: 4.1, 4.3, 7.2 and Conformance spell `DataType.Vector3D<X, Y, Z>`,
   where they spelled `DataType.Vector<X, Y, Z>`, and add
   `DataType.Vector2D<X, Y>`, which gives a `vector2` component widths; 5.5 and

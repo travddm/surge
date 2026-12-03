@@ -502,8 +502,8 @@ export default function transform(program: ts.Program, _config: unknown, extras:
 						f.createBlock(body, true),
 					);
 
-				/** A cursor codec's `write`: the scratch path's body, with its state taken from and given back to the cursor. */
-				const buildCursorWrite = (): ts.ArrowFunction => {
+				/** A cursor codec's `serialize`: the scratch path's body, with its state taken from and given back to the cursor. */
+				const buildCursorSerialize = (): ts.ArrowFunction => {
 					const [parameter, cursor] = cursorParam(emitter.usesWriteBytes || emitter.usesWriteBlobs);
 					return arrow(
 						[parameter, valueParam],
@@ -519,8 +519,8 @@ export default function transform(program: ts.Program, _config: unknown, extras:
 					);
 				};
 
-				/** A cursor codec's `read`: the body, read from the cursor's offset and blob index, which it moves past the value. */
-				const buildCursorRead = (): ts.ArrowFunction => {
+				/** A cursor codec's `deserialize`: the body, read from the cursor's offset and blob index, which it moves past the value. */
+				const buildCursorDeserialize = (): ts.ArrowFunction => {
 					const [parameter, cursor] = cursorParam(emitter.usesReadBytes || emitter.usesReadBlobs);
 					return arrow(
 						[parameter],
@@ -548,8 +548,8 @@ export default function transform(program: ts.Program, _config: unknown, extras:
 					const size = constantSize(emitter, rootField);
 					resultValue = f.createObjectLiteralExpression(
 						[
-							f.createPropertyAssignment("write", buildCursorWrite()),
-							f.createPropertyAssignment("read", buildCursorRead()),
+							f.createPropertyAssignment("serialize", buildCursorSerialize()),
+							f.createPropertyAssignment("deserialize", buildCursorDeserialize()),
 							f.createPropertyAssignment(
 								"size",
 								size === undefined ? f.createIdentifier("undefined") : emitter.num(size),

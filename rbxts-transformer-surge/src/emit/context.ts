@@ -122,9 +122,9 @@ export interface EmitOptions {
 	 */
 	readonly sides?: EmitSides;
 	/**
-	 * Emit for a cursor codec (`createCursorCodec`): `write` and `read` take
-	 * the caller's cursor and set their state from it, in place of a scratch
-	 * buffer of their own and an input read from its start.
+	 * Emit for a cursor codec (`createCursorCodec`): `serialize` and
+	 * `deserialize` take the caller's cursor and set their state from it, in
+	 * place of a scratch buffer of their own and an input read from its start.
 	 */
 	readonly cursor?: boolean;
 }
@@ -625,7 +625,7 @@ export abstract class EmitContext {
 	}
 
 	/**
-	 * Has the `write` of a cursor codec about to be emitted hold the scratch
+	 * Has the `serialize` of a cursor codec about to be emitted hold the scratch
 	 * path's state, the buffer, its capacity and the write cursor, in locals of
 	 * its own, set from the caller's cursor, where no recursion helper reads
 	 * them. Called after {@link beginFunction} and before the body is emitted.
@@ -637,7 +637,7 @@ export abstract class EmitContext {
 	}
 
 	/**
-	 * Opens a cursor codec's `write`: the buffer and the write cursor are the
+	 * Opens a cursor codec's `serialize`: the buffer and the write cursor are the
 	 * cursor's, and the capacity the buffer's length, so the body's
 	 * reservations grow the caller's buffer as they grow a scratch buffer.
 	 */
@@ -663,7 +663,7 @@ export abstract class EmitContext {
 		];
 	}
 
-	/** Closes a cursor codec's `write`: the cursor takes the buffer, grown or not, and the offset past the value. */
+	/** Closes a cursor codec's `serialize`: the cursor takes the buffer, grown or not, and the offset past the value. */
 	public endCursorWriteStatements(cursor: ts.Expression): ts.Statement[] {
 		if (!this.usesWriteBytes) {
 			return [];
@@ -700,7 +700,7 @@ export abstract class EmitContext {
 		return [this.assign(WRITE_BLOBS, blobs), this.assign(WRITE_BLOB_COUNT, count)];
 	}
 
-	/** Closes a cursor codec's `read`: the cursor takes the offset and the blob index past the value. */
+	/** Closes a cursor codec's `deserialize`: the cursor takes the offset and the blob index past the value. */
 	public endCursorReadStatements(cursor: ts.Expression): ts.Statement[] {
 		const f = this.factory;
 		const store = (name: string, value: string) =>
