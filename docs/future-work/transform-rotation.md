@@ -34,8 +34,8 @@ default stays a diagnostic. A packed `CFrame` is 1, 13, 37 or 49 bytes with
 `Matrix`, 1, 13 or 25 with `AxisAngle` as today, and 1, 7, 13 or 19 with
 `Quantized`.
 
-`DataType.f64` stays a diagnostic as a component width of `Transform`, as
-[vector-brands.md](vector-brands.md) makes it.
+`DataType.f64` stays a diagnostic as a component width of `Transform`
+([Transformer 7.2](../specs/transformer.md)).
 
 A property typed as a form itself, such as `cf: DataType.Quantized`, is a
 diagnostic, as one typed `DataType.Width` is: a form configures a
@@ -129,9 +129,9 @@ that only Roblox can run: the round-trip suite runs under Lune, whose
 
 - `walkTransform` in `rbxts-transformer-surge/src/walk.ts` reads the
   arguments in order: width brands up to the first form, through the
-  `componentWidths` that [vector-brands.md](vector-brands.md) leaves for the
-  vector brands, and `never` after it. The `cframe` field's `quantized` flag
-  becomes a `rotation` of the three forms, and `walkQuantized` is removed.
+  `componentWidths` the vector brands share, and `never` after it. The
+  `cframe` field's `quantized` flag becomes a `rotation` of the three forms,
+  and `walkQuantized` is removed.
 - `writeCFrame` in `emit/write.ts` takes the twelve numbers from one
   `GetComponents` call for `Matrix`, and `readCFrame` in `emit/read.ts`
   reads twelve numbers into one `CFrame.new`. Transformer 5.5 counts the

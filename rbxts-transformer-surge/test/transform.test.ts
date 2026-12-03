@@ -119,7 +119,7 @@ describe("transform (end-to-end)", () => {
 				a: DataType.u8;
 				b: DataType.Length<string, DataType.u8>;
 				c: DataType.Packed<{ x: boolean }>;
-				d: DataType.Vector<DataType.i16>;
+				d: DataType.Vector3D<DataType.i16>;
 				e: DataType.Transform<DataType.i16>;
 				f: DataType.Quantized<CFrame>;
 				g: DataType.Range<0, 100, DataType.u8>;
@@ -1096,7 +1096,7 @@ describe("transform writeChecks option", () => {
 
 	test("a width brand and a Vector are checked under writeChecks, and the generated code type-checks", () => {
 		const source = `import { DataType, createCodec } from "@rbxts/surge";
-			interface P { health: DataType.u8; velocity: DataType.Vector<DataType.i16>; ratio: DataType.f32; }
+			interface P { health: DataType.u8; velocity: DataType.Vector3D<DataType.i16>; ratio: DataType.f32; }
 			const guarded = createCodec<P>({ writeChecks: true });`;
 		expect(typeErrorsOfGeneratedCode(source)).toEqual([]);
 		const { printed, diagnostics, cleanup } = runTransform(source);

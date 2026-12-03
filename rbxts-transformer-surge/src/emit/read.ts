@@ -2,7 +2,7 @@
 import type ts from "typescript";
 
 import { FIXED_DATATYPES } from "../datatypes";
-import type { ComponentWidths, CountSpec, Field, FieldKey, LengthWidth, ObjectFieldEntry } from "../field";
+import type { ComponentWidths, CountSpec, Field, FieldKey, LengthWidth, NumWidth, ObjectFieldEntry } from "../field";
 import {
 	DEFAULT_COMPONENTS,
 	LOCALS_PER_BLOCK,
@@ -29,6 +29,7 @@ import {
 	minBytes,
 	packedBits,
 	tagKeyOf,
+	vectorComponents,
 } from "./layout";
 import { fieldToTypeNode, objectShapeTypeNode } from "./types";
 
@@ -41,13 +42,12 @@ export function readField(ctx: EmitContext, field: Field, out: ts.Statement[]): 
 		case "str":
 			return readStr(ctx, field, out);
 		case "vector2":
-			return readVector2(ctx, out);
+		case "vector3":
+			return readVector(ctx, field, out);
 		case "datatype":
 			return readDatatype(ctx, field.name, out);
 		case "buffer":
 			return readBuffer(ctx, field, out);
-		case "vector3":
-			return readVector3(ctx, field, out);
 		case "color3":
 			return readColor3(ctx, out);
 		case "cframe":
@@ -117,11 +117,6 @@ function readStr(
 	return ctx.bufferCall("readstring", [bytes.buf, ctx.at(bytes, 0), len]);
 }
 
-function readVector2(ctx: EmitContext, out: ts.Statement[]): ts.Expression {
-	const [x, y] = readNum2(ctx, "f32", out);
-	return ctx.factory.createNewExpression(ctx.factory.createIdentifier("Vector2"), undefined, [x, y]);
-}
-
 function readBuffer(
 	ctx: EmitContext,
 	field: Extract<Field, { kind: "buffer" }>,
@@ -175,12 +170,19 @@ function readBesideRun(
 	return value;
 }
 
-function readVector3(ctx: EmitContext, field: Extract<Field, { kind: "vector3" }>, out: ts.Statement[]): ts.Expression {
-	const widths = componentsOf(field.components);
+function readVector(
+	ctx: EmitContext,
+	field: Extract<Field, { kind: "vector2" | "vector3" }>,
+	out: ts.Statement[],
+): ts.Expression {
+	const widths = vectorComponents(field);
 	const { buf, pos, statements } = ctx.destructureAlloc("readAlloc", componentBytes(widths));
 	out.push(...statements);
-	const [x, y, z] = readNum3(ctx, widths, { buf, pos, offset: 0 });
-	return ctx.factory.createNewExpression(ctx.factory.createIdentifier("Vector3"), undefined, [x, y, z]);
+	return ctx.factory.createNewExpression(
+		ctx.factory.createIdentifier(field.kind === "vector2" ? "Vector2" : "Vector3"),
+		undefined,
+		readComponents(ctx, widths, { buf, pos, offset: 0 }),
+	);
 }
 
 function readEnum(ctx: EmitContext, field: Extract<Field, { kind: "enum" }>, out: ts.Statement[]): ts.Expression {
@@ -471,30 +473,14 @@ function readBlob(ctx: EmitContext, out: ts.Statement[]): ts.Expression {
 	return ctx.nextBlob(out);
 }
 
-function readNum2(ctx: EmitContext, width: "f32", out: ts.Statement[]): [ts.Expression, ts.Expression] {
-	const { buf, pos, statements } = ctx.destructureAlloc("readAlloc", 8);
-	out.push(...statements);
-	const x = ctx.bufferCall(`read${width}`, [buf, pos]);
-	const y = ctx.bufferCall(`read${width}`, [
-		buf,
-		ctx.factory.createBinaryExpression(pos, ctx.ts_.SyntaxKind.PlusToken, ctx.num(4)),
-	]);
-	return [x, y];
-}
-
-/** Reads what {@link writeNum3} wrote at `slot`, mirroring its widths and offsets. */
-function readNum3(
-	ctx: EmitContext,
-	widths: ComponentWidths,
-	slot: Slot,
-): [ts.Expression, ts.Expression, ts.Expression] {
+/** Reads what `writeComponents` in write.ts wrote at `slot`, one component per width, mirroring its offsets. */
+function readComponents(ctx: EmitContext, widths: readonly NumWidth[], slot: Slot): ts.Expression[] {
 	let offset = 0;
-	const component = (i: number) => {
-		const read = ctx.readNumberAt(widths[i], slot.buf, ctx.at(slot, offset));
-		offset += WIDTH_BYTES[widths[i]];
+	return widths.map((width) => {
+		const read = ctx.readNumberAt(width, slot.buf, ctx.at(slot, offset));
+		offset += WIDTH_BYTES[width];
 		return read;
-	};
-	return [component(0), component(1), component(2)];
+	});
 }
 
 function readColor3(ctx: EmitContext, out: ts.Statement[]): ts.Expression {
@@ -520,10 +506,10 @@ function readCFrame(ctx: EmitContext, field: Extract<Field, { kind: "cframe" }>,
 	// One reservation for both halves, mirroring `writeCFrame`.
 	const { buf, pos, statements } = ctx.destructureAlloc("readAlloc", cframeBytes(field));
 	out.push(...statements);
-	const [px, py, pz] = readNum3(ctx, widths, { buf, pos, offset: 0 });
+	const [px, py, pz] = readComponents(ctx, widths, { buf, pos, offset: 0 });
 	const rotationSlot = { buf, pos, offset: positionBytes };
 	const rotationWidths: ComponentWidths = field.quantized ? QUANTIZED_COMPONENTS : DEFAULT_COMPONENTS;
-	let [rx, ry, rz] = readNum3(ctx, rotationWidths, rotationSlot);
+	let [rx, ry, rz] = readComponents(ctx, rotationWidths, rotationSlot);
 	if (field.quantized) {
 		[rx, ry, rz] = [rx, ry, rz].map((component) =>
 			f.createBinaryExpression(

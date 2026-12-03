@@ -359,7 +359,7 @@ describe("getDataTypeBrand / getSurgeBrand", () => {
 	test("two applications of a brand where neither wraps the other have no outermost one", () => {
 		expect(
 			brandOfP(
-				`import { DataType } from "@rbxts/surge"; interface T { p: DataType.Vector<DataType.i16> & DataType.Vector<DataType.u8>; }`,
+				`import { DataType } from "@rbxts/surge"; interface T { p: DataType.Vector3D<DataType.i16> & DataType.Vector3D<DataType.u8>; }`,
 			).name,
 		).toBeUndefined();
 	});

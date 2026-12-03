@@ -11,7 +11,8 @@ interface Snapshot {
 	health: DataType.Range<0, 100>; // 1 byte, the narrowest that holds 0 to 100
 	name: DataType.Length<string, DataType.u8>; // a 1-byte count
 	code: DataType.Exact<string, 4>; // exactly 4 bytes, no count
-	velocity: DataType.Vector<DataType.i16>; // 3 × 2 bytes
+	velocity: DataType.Vector3D<DataType.i16>; // 3 × 2 bytes
+	cursor: DataType.Vector2D<DataType.u16>; // 2 × 2 bytes
 	flags: DataType.Packed<{ grounded: boolean; crouching: boolean; target?: Player }>;
 }
 
@@ -92,11 +93,14 @@ length is fixed by construction.
 
 ## Vector and CFrame widths
 
-`DataType.Vector<X, Y, Z>` sets the width of each component of a `Vector3`,
-and `DataType.Transform<X, Y, Z>` sets the widths of a `CFrame`'s position.
-`Y` and `Z` default to `X`, and `X` to `f32`, so `Vector<DataType.i16>` is
-three `i16`s. An integer component truncates and wraps as a number width
-does, and `writeChecks` holds it to its width the same way.
+`DataType.Vector2D<X, Y>` sets the width of each component of a `Vector2`,
+`DataType.Vector3D<X, Y, Z>` of a `Vector3`, and
+`DataType.Transform<X, Y, Z>` of a `CFrame`'s position. `Y` and `Z` default
+to `X`, and `X` to `f32`, so `Vector3D<DataType.i16>` is three `i16`s. An
+integer component truncates and wraps as a number width does, and
+`writeChecks` holds it to its width the same way. `DataType.f64` is not a
+component width: all three types hold `f32` components, so it would only add
+bytes, and the transformer reports it.
 
 A `CFrame`'s rotation takes 12 bytes. `DataType.Quantized<CFrame>` stores it
 in 6, as three `i16`s, and reads back a rotation within about 1e-4 radians of

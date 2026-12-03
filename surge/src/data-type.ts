@@ -115,22 +115,39 @@ export namespace DataType {
 	};
 
 	/**
-	 * Stores a `Vector3`'s three components at the given widths instead of
-	 * three {@link f32}s. `Y` and `Z` default to `X`, and `X` to {@link f32},
-	 * so an all-default `Vector` and a `Vector3` produce the same bytes.
+	 * Stores a `Vector2`'s two components at the given widths instead of two
+	 * {@link f32}s. `Y` defaults to `X`, and `X` to {@link f32}, so an
+	 * all-default `Vector2D` and a `Vector2` produce the same bytes. A
+	 * `Vector2` holds `f32` components, so {@link f64} is not a component
+	 * width: it would write 4 bytes more and keep nothing more, and the
+	 * transformer reports it.
 	 *
 	 * An integer width truncates a component toward zero and wraps it modulo
 	 * its range. With `writeChecks`, a component the width cannot hold raises
 	 * instead (Runtime API 3.10 in docs/specs/runtime-api.md).
 	 */
-	export type Vector<X extends Width = f32, Y extends Width = X, Z extends Width = X> = Vector3 & {
-		readonly _surge_vector?: [X, Y, Z];
+	export type Vector2D<X extends Width = f32, Y extends Width = X> = Vector2 & {
+		readonly _surge_vector2d?: [X, Y];
+	};
+
+	/**
+	 * Stores a `Vector3`'s three components at the given widths instead of
+	 * three {@link f32}s. `Y` and `Z` default to `X`, and `X` to {@link f32},
+	 * so an all-default `Vector3D` and a `Vector3` produce the same bytes. As
+	 * for {@link Vector2D}, {@link f64} is not a component width.
+	 *
+	 * An integer width truncates a component toward zero and wraps it modulo
+	 * its range. With `writeChecks`, a component the width cannot hold raises
+	 * instead (Runtime API 3.10 in docs/specs/runtime-api.md).
+	 */
+	export type Vector3D<X extends Width = f32, Y extends Width = X, Z extends Width = X> = Vector3 & {
+		readonly _surge_vector3d?: [X, Y, Z];
 	};
 
 	/**
 	 * Stores a `CFrame`'s position at the given widths, exactly as
-	 * {@link Vector} does for a `Vector3`. The rotation is unchanged: it stays
-	 * an f32 axis-angle triple.
+	 * {@link Vector3D} does for a `Vector3`, {@link f64} excluded. The rotation
+	 * is unchanged: it stays an f32 axis-angle triple.
 	 *
 	 * Has no form inside {@link Packed}, whose `CFrame` writes its position
 	 * through a runtime function with a layout of its own; a width other than

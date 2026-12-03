@@ -2,10 +2,11 @@
 import type ts from "typescript";
 
 import { FIXED_DATATYPES } from "../datatypes";
-import type { ComponentWidths, CountSpec, Field, LengthWidth, NumRange, NumWidth, ObjectFieldEntry } from "../field";
+import type { CountSpec, Field, LengthWidth, NumRange, NumWidth, ObjectFieldEntry } from "../field";
 import { widthRange } from "../field";
 import {
 	ALLOC_RUN_LOCALS,
+	COMPONENT_NAMES,
 	CURSOR,
 	DEFAULT_COMPONENTS,
 	LONG_COUNT_MARKER,
@@ -31,6 +32,7 @@ import {
 	packedBits,
 	runLocals,
 	tagKeyOf,
+	vectorComponents,
 } from "./layout";
 import { fieldToTypeNode, objectShapeTypeNode } from "./types";
 
@@ -43,13 +45,12 @@ export function writeField(ctx: EmitContext, field: Field, value: ts.Expression,
 		case "str":
 			return writeStr(ctx, field, value, out);
 		case "vector2":
-			return writeNum2(ctx, value, "X", "Y", "f32", out);
+		case "vector3":
+			return writeVector(ctx, field, value, out);
 		case "datatype":
 			return writeDatatype(ctx, field.name, value, out);
 		case "buffer":
 			return writeBuffer(ctx, field, value, out);
-		case "vector3":
-			return writeVector3(ctx, field, value, out);
 		case "color3":
 			return writeColor3(ctx, value, out);
 		case "cframe":
@@ -117,7 +118,7 @@ function writeNum(
 
 const RANGE_MESSAGE = "serialize given a number its DataType.Range does not admit";
 
-/** What a number, or a `Vector` or `Transform` component, raises when its integer width cannot hold it. */
+/** What a number, or a `Vector3D` or `Transform` component, raises when its integer width cannot hold it. */
 function widthMessage(what: "number" | "component", width: NumWidth): string {
 	return `serialize given a ${what} its DataType.${width} width cannot hold`;
 }
@@ -478,16 +479,16 @@ function writeBuffer(
 	);
 }
 
-function writeVector3(
+function writeVector(
 	ctx: EmitContext,
-	field: Extract<Field, { kind: "vector3" }>,
+	field: Extract<Field, { kind: "vector2" | "vector3" }>,
 	value: ts.Expression,
 	out: ts.Statement[],
 ): void {
-	const widths = componentsOf(field.components);
+	const widths = vectorComponents(field);
 	const { buf, pos, statements } = ctx.destructureAlloc("alloc", componentBytes(widths));
 	out.push(...statements);
-	writeNum3(ctx, readOnce(ctx, "vec", value, out), "X", "Y", "Z", widths, { buf, pos, offset: 0 }, out);
+	writeComponents(ctx, readOnce(ctx, "vec", value, out), widths, { buf, pos, offset: 0 }, out);
 }
 
 /**
@@ -751,62 +752,33 @@ function writeDatatype(ctx: EmitContext, name: string, value: ts.Expression, out
 	}
 }
 
-function writeNum2(
-	ctx: EmitContext,
-	vector: ts.Expression,
-	a: string,
-	b: string,
-	width: "f32",
-	out: ts.Statement[],
-): void {
-	const f = ctx.factory;
-	const { buf, pos, statements } = ctx.destructureAlloc("alloc", 8);
-	out.push(...statements);
-	const value = readOnce(ctx, "vec", vector, out);
-	out.push(
-		f.createExpressionStatement(
-			ctx.bufferCall(`write${width}`, [buf, pos, f.createPropertyAccessExpression(value, a)]),
-		),
-	);
-	out.push(
-		f.createExpressionStatement(
-			ctx.bufferCall(`write${width}`, [
-				buf,
-				f.createBinaryExpression(pos, ctx.ts_.SyntaxKind.PlusToken, ctx.num(4)),
-				f.createPropertyAccessExpression(value, b),
-			]),
-		),
-	);
-}
-
 /**
- * Writes three components, each at its own width, into the bytes `slot`
- * starts at. The caller reserves `componentBytes(widths)` of them.
+ * Writes `value`'s first `widths.length` components, `X`, `Y` and then `Z`,
+ * each at its own width, into the bytes `slot` starts at. The caller
+ * reserves `componentBytes(widths)` of them.
  */
-function writeNum3(
+function writeComponents(
 	ctx: EmitContext,
 	value: ts.Expression,
-	a: string,
-	b: string,
-	c: string,
-	widths: ComponentWidths,
+	widths: readonly NumWidth[],
 	slot: Slot,
 	out: ts.Statement[],
 ): void {
 	const f = ctx.factory;
 	let offset = 0;
-	[a, b, c].forEach((component, i) => {
+	widths.forEach((width, i) => {
+		const component = COMPONENT_NAMES[i];
 		let read: ts.Expression = f.createPropertyAccessExpression(value, component);
 		// Under `writeChecks`, a component of an integer width is bound and
 		// compared with what the width holds, as a number is (Transformer 5.14).
-		const range = ctx.writeChecks ? widthRange(widths[i]) : undefined;
+		const range = ctx.writeChecks ? widthRange(width) : undefined;
 		if (range !== undefined) {
 			const bound = bindLocal(ctx, component.toLowerCase(), read, out);
-			checkRange(ctx, range, bound, widthMessage("component", widths[i]), out);
+			checkRange(ctx, range, bound, widthMessage("component", width), out);
 			read = bound;
 		}
-		out.push(...ctx.writeNumberAt(widths[i], slot.buf, ctx.at(slot, offset), read));
-		offset += WIDTH_BYTES[widths[i]];
+		out.push(...ctx.writeNumberAt(width, slot.buf, ctx.at(slot, offset), read));
+		offset += WIDTH_BYTES[width];
 	});
 }
 
@@ -860,7 +832,7 @@ function writeCFrame(
 	// a Roblox userdata, which the engine answers on every read.
 	const position = ctx.fresh("position");
 	out.push(ctx.constStatement(position, f.createPropertyAccessExpression(value, "Position")));
-	writeNum3(ctx, position, "X", "Y", "Z", widths, { buf, pos, offset: 0 }, out);
+	writeComponents(ctx, position, widths, { buf, pos, offset: 0 }, out);
 	const axis = ctx.fresh("axis");
 	const angle = ctx.fresh("angle");
 	out.push(
@@ -891,7 +863,7 @@ function writeCFrame(
 				f.createCallExpression(f.createPropertyAccessExpression(axis, "mul"), undefined, [angle]),
 			),
 		);
-		writeNum3(ctx, rv, "X", "Y", "Z", DEFAULT_COMPONENTS, rotationSlot, out);
+		writeComponents(ctx, rv, DEFAULT_COMPONENTS, rotationSlot, out);
 		return;
 	}
 	// The angle is folded into [-pi, pi], which turns the same rotation the

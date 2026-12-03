@@ -19,6 +19,7 @@ import type {
 	NumWidth,
 	ObjectFieldEntry,
 	SetMember,
+	Vector2Widths,
 } from "./field";
 import { DEFAULT_COMPONENT_WIDTH, LENGTH_WIDTHS, WIDTH_LIMITS } from "./field";
 
@@ -253,8 +254,12 @@ export class TypeWalker {
 			// Guarded for the same reason as `Length`.
 			return this.walkGuarded(type, packed, () => this.walkExact(surgeBrand.args, node, packed));
 		}
-		if (surgeBrand?.name === "Vector") {
-			const components = this.componentWidths("Vector", surgeBrand.args, node);
+		if (surgeBrand?.name === "Vector2D") {
+			const components = this.componentWidths("Vector2D", 2, surgeBrand.args, node);
+			return components === undefined ? { kind: "vector2" } : { kind: "vector2", components };
+		}
+		if (surgeBrand?.name === "Vector3D") {
+			const components = this.componentWidths("Vector3D", 3, surgeBrand.args, node);
 			return components === undefined ? { kind: "vector3" } : { kind: "vector3", components };
 		}
 		if (surgeBrand?.name === "Transform") {
@@ -717,24 +722,42 @@ export class TypeWalker {
 		}
 	}
 
-	// ---- DataType.Vector<X, Y, Z> / DataType.Transform<X, Y, Z> -----------
+	// ---- DataType.Vector2D<X, Y> / Vector3D<X, Y, Z> / Transform<X, Y, Z> --
 
 	/**
-	 * The widths the three components of a `Vector3`, or of a `CFrame`'s
-	 * position, are stored at. An argument left off defaults to the first one
-	 * and the first to `f32`, exactly as the brands themselves declare
-	 * (`Y extends Width = X, Z extends Width = X`).
+	 * The widths the `count` components of a `Vector2` or a `Vector3`, or of a
+	 * `CFrame`'s position, are stored at. An argument left off defaults to the
+	 * first one and the first to `f32`, exactly as the brands themselves
+	 * declare (`Y extends Width = X, Z extends Width = X`).
 	 *
-	 * All three at the default is recorded as no widths at all rather than as
-	 * three `f32`s, so a fully defaulted brand walks to the very same field the
+	 * All at the default is recorded as no widths at all rather than as
+	 * `f32`s, so a fully defaulted brand walks to the very same field the
 	 * unbranded type does -- rule 4 of DataType brands in
 	 * docs/coding-standards.md, checkable on the IR and not
 	 * only on the bytes. A bad width reports and is dropped, which leaves the
-	 * same field and the diagnostic to explain it.
+	 * same field and the diagnostic to explain it. `f64` is a bad width here:
+	 * all three types hold `f32` components, so it would only add bytes.
 	 */
-	private componentWidths(brand: string, args: readonly ts.Type[], node: ts.Node): ComponentWidths | undefined {
+	private componentWidths(
+		brand: string,
+		count: 2,
+		args: readonly ts.Type[],
+		node: ts.Node,
+	): Vector2Widths | undefined;
+	private componentWidths(
+		brand: string,
+		count: 3,
+		args: readonly ts.Type[],
+		node: ts.Node,
+	): ComponentWidths | undefined;
+	private componentWidths(
+		brand: string,
+		count: 2 | 3,
+		args: readonly ts.Type[],
+		node: ts.Node,
+	): readonly NumWidth[] | undefined {
 		const parsed: NumWidth[] = [];
-		for (let i = 0; i < 3; i += 1) {
+		for (let i = 0; i < count; i += 1) {
 			const argument = args[i];
 			if (argument === undefined) {
 				parsed.push(parsed[0] ?? DEFAULT_COMPONENT_WIDTH);
@@ -749,12 +772,18 @@ export class TypeWalker {
 				);
 				return undefined;
 			}
+			if (width === "f64") {
+				this.report(
+					`"DataType.f64" is not a component width of "DataType.${brand}": a Vector2, a Vector3 and a ` +
+						`CFrame hold f32 components, so an f64 one writes 4 bytes more and keeps nothing more -- use ` +
+						`"DataType.f32", or leave the width off.`,
+					node,
+				);
+				return undefined;
+			}
 			parsed.push(width as NumWidth);
 		}
-		const [x, y, z] = parsed;
-		return x === DEFAULT_COMPONENT_WIDTH && y === DEFAULT_COMPONENT_WIDTH && z === DEFAULT_COMPONENT_WIDTH
-			? undefined
-			: [x, y, z];
+		return parsed.every((width) => width === DEFAULT_COMPONENT_WIDTH) ? undefined : parsed;
 	}
 
 	/**
@@ -768,7 +797,7 @@ export class TypeWalker {
 	 * default is reported rather than silently dropped.
 	 */
 	private walkTransform(args: readonly ts.Type[], node: ts.Node, packed: boolean): Field {
-		const position = this.componentWidths("Transform", args, node);
+		const position = this.componentWidths("Transform", 3, args, node);
 		if (position === undefined) {
 			return packed ? { kind: "cframe", packed: true } : { kind: "cframe" };
 		}

@@ -70,8 +70,8 @@ have to invent an answer:
    except that `Range`'s width may be `number`, for the narrowest one; a
    count or a bound is a number literal type.
 3. The first parameter is the value type, and configuration follows it. A
-   brand that fixes its own value type, as `Vector<X, Y, Z>`,
-   `Transform<X, Y, Z>` and `Range<Min, Max, W>` do, takes configuration
+   brand that fixes its own value type, as `Vector2D<X, Y>`,
+   `Vector3D<X, Y, Z>`, `Transform<X, Y, Z>` and `Range<Min, Max, W>` do, takes configuration
    only, and so is never the outer brand of a composition.
 4. A configuration parameter has a default wherever one value encodes exactly
    what the unbranded type encodes, and a brand with all of its defaults

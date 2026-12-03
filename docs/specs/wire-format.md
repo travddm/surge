@@ -1,7 +1,7 @@
 # Wire format specification
 
 Status: current
-Applies to: commit `bc9b386` (no tagged release yet)
+Applies to: commit `a5d8094` (no tagged release yet)
 
 ## 1. Scope
 
@@ -73,10 +73,11 @@ on read.
 **4.5** `buffer` is a count of its length in bytes, then those bytes. The read
 side returns a new buffer, not a view of the input.
 
-**4.6** `vector2` is 2×`f32`: `X`, `Y`.
-
-**4.7** `vector3` is 3×`f32`: `X`, `Y`, `Z`, unless `Vector<X, Y, Z>` sets their
+**4.6** `vector2` is 2×`f32`: `X`, `Y`, unless `Vector2D<X, Y>` sets their
 widths (section 7).
+
+**4.7** `vector3` is 3×`f32`: `X`, `Y`, `Z`, unless `Vector3D<X, Y, Z>` sets
+their widths (section 7).
 
 **4.8** `cframe` outside a packed subtree is the position, then the rotation.
 The position is 3×`f32`: `X`, `Y`, `Z`, unless `Transform<X, Y, Z>` sets their
@@ -235,12 +236,14 @@ a `u16` below 254 reads as that count.
 
 ## 7. Per-component widths
 
-**7.1** `DataType.Vector<X, Y, Z>` writes a `Vector3`'s components at the
-given widths, in `X`, `Y`, `Z` order. `DataType.Transform<X, Y, Z>` does the
+**7.1** `DataType.Vector2D<X, Y>` writes a `Vector2`'s components at the
+given widths, in `X`, `Y` order, and `DataType.Vector3D<X, Y, Z>` a
+`Vector3`'s, in `X`, `Y`, `Z` order. `DataType.Transform<X, Y, Z>` does the
 same for a `CFrame`'s position, and leaves the rotation as in 4.8.
 
 **7.2** `Y` and `Z` default to `X`, and `X` to `f32`, so an all-default brand
-produces the same bytes as the unbranded type.
+produces the same bytes as the unbranded type. A component width is never
+`f64`: the transformer reports it ([transformer.md](transformer.md) 7.2).
 
 **7.3** An integer width truncates a component toward zero and wraps it
 modulo its range. Nothing raises without `writeChecks`; with it, a component
@@ -381,7 +384,7 @@ in `@rbxts/surge`.
 | 6.7                | Source only: `writeBool`, `literalIndexExpr` and `writeVariants` in `emit/write.ts`; `pushBlob` in `emit/context.ts` stores a blob only when it is not `nil`. With `writeChecks`: `checks.spec.ts`: `rejectsAnExactLengthValueOfAnyOtherLength`                                                                                                                                                                     |
 | 6.8                | `checks.spec.ts`: `wrapsACountPastItsWidthWithoutWriteChecks`, `rejectsACountPastItsWidth`                                                                                                                                                                                                                                                                                                                          |
 | 6.9                | `bytes.spec.ts`: `pinsTheLongFormsOfACount`, and the one-byte form in every pin of a count; `counts.spec.ts`: `roundTripsEachKindAtTheEdgesOfTheLongForms`; the read of a long form of a short count: `checks.spec.ts`: `rejectsAStringCutInItsCountOrItsBytes`                                                                                                                                                     |
-| 7.1, 7.2           | `bytes.spec.ts`: `pinsPerComponentWidths`, `pinsThatDefaultedComponentWidthsMoveNoBytes`                                                                                                                                                                                                                                                                                                                            |
+| 7.1, 7.2           | `bytes.spec.ts`: `pinsPerComponentWidths`, `pinsThatDefaultedComponentWidthsMoveNoBytes`; no `f64`: `walk.test.ts`, `TypeWalker Vector2D<X, Y>, Vector3D<X, Y, Z> and Transform<X, Y, Z>`                                                                                                                                                                                                                           |
 | 7.3                | Source only: `writeNumberAt` in `emit/context.ts` passes the component unconverted to Luau's `buffer` writes and `bit32`; with `writeChecks`: `checks.spec.ts`: `rejectsANumberItsWidthCannotHold`, `wrapsANumberOutsideItsWidthWithoutWriteChecks`                                                                                                                                                                 |
 | 7.4                | `bytes.spec.ts`: `pinsAQuantizedRotation`; `roblox.spec.ts`: `roundTripsAQuantizedRotationWithinItsStep`                                                                                                                                                                                                                                                                                                            |
 | 8.1–8.4            | `bytes.spec.ts`: `pinsPackedBooleans`, `pinsPackedOptionals`, `pinsAPackedTagBit`, `pinsAnOptionalRecursiveObjectsPresenceAsABit`; a recursive union's index: source only, `packedBits` in `emit/layout.ts`                                                                                                                                                                                                         |
@@ -397,6 +400,10 @@ in `@rbxts/surge`.
 
 ## Changes
 
+- `a5d8094`: 4.6, 4.7 and 7.1 spell `DataType.Vector3D<X, Y, Z>`, where they
+  spelled `DataType.Vector<X, Y, Z>`, and add `DataType.Vector2D<X, Y>` for a
+  `Vector2`'s widths; 7.2 leaves `f64` out of the component widths. No byte
+  of an unbranded type changes.
 - `bc9b386`: 4.1, 4.15, 4.16, 4.17 and the 4.16 row of Conformance spell
   `DataType.Range<Min, Max, W>`, whose width `W` is last and defaults to
   `number`. No byte changes.

@@ -1666,7 +1666,7 @@ describe("TypeWalker Length<T, L> and Exact<T, N>", () => {
 	});
 });
 
-describe("TypeWalker Vector<X, Y, Z> and Transform<X, Y, Z>", () => {
+describe("TypeWalker Vector2D<X, Y>, Vector3D<X, Y, Z> and Transform<X, Y, Z>", () => {
 	/** The component widths each named field of `T` carries, `undefined` where it carries none. */
 	function widths(source: string): Map<string, unknown> {
 		const { field, diagnostics } = walkDeclaration(source, "T", { surge: true });
@@ -1680,16 +1680,18 @@ describe("TypeWalker Vector<X, Y, Z> and Transform<X, Y, Z>", () => {
 		);
 	}
 
-	test("sets the three widths on a Vector3 and on a CFrame's position", () => {
+	test("sets the widths on a Vector2, a Vector3 and a CFrame's position", () => {
 		const byName = widths(
 			`import { DataType } from "@rbxts/surge";
 			interface T {
-				v: DataType.Vector<DataType.u8, DataType.i16, DataType.u24>;
-				c: DataType.Transform<DataType.i8, DataType.f64, DataType.u32>;
+				w: DataType.Vector2D<DataType.i16, DataType.u8>;
+				v: DataType.Vector3D<DataType.u8, DataType.i16, DataType.u24>;
+				c: DataType.Transform<DataType.i8, DataType.i32, DataType.u32>;
 			}`,
 		);
+		expect(byName.get("w")).toEqual(["i16", "u8"]);
 		expect(byName.get("v")).toEqual(["u8", "i16", "u24"]);
-		expect(byName.get("c")).toEqual(["i8", "f64", "u32"]);
+		expect(byName.get("c")).toEqual(["i8", "i32", "u32"]);
 	});
 
 	// `Y extends Width = X, Z extends Width = X`: both default to the first
@@ -1698,10 +1700,12 @@ describe("TypeWalker Vector<X, Y, Z> and Transform<X, Y, Z>", () => {
 		const byName = widths(
 			`import { DataType } from "@rbxts/surge";
 			interface T {
-				one: DataType.Vector<DataType.u8>;
-				two: DataType.Vector<DataType.u8, DataType.u16>;
+				flat: DataType.Vector2D<DataType.i16>;
+				one: DataType.Vector3D<DataType.u8>;
+				two: DataType.Vector3D<DataType.u8, DataType.u16>;
 			}`,
 		);
+		expect(byName.get("flat")).toEqual(["i16", "i16"]);
 		expect(byName.get("one")).toEqual(["u8", "u8", "u8"]);
 		expect(byName.get("two")).toEqual(["u8", "u16", "u8"]);
 	});
@@ -1712,11 +1716,13 @@ describe("TypeWalker Vector<X, Y, Z> and Transform<X, Y, Z>", () => {
 	test("the default arguments leave the field identical to the unbranded one", () => {
 		const { field: branded, diagnostics } = walkDeclaration(
 			`import { DataType } from "@rbxts/surge";
-			interface T { v: DataType.Vector; c: DataType.Transform<DataType.f32>; }`,
+			interface T { w: DataType.Vector2D<DataType.f32>; v: DataType.Vector3D; c: DataType.Transform<DataType.f32>; }`,
 			"T",
 			{ surge: true },
 		);
-		const { field: bare } = walkDeclaration("interface T { v: Vector3; c: CFrame; }", "T", { surge: true });
+		const { field: bare } = walkDeclaration("interface T { w: Vector2; v: Vector3; c: CFrame; }", "T", {
+			surge: true,
+		});
 		expect(diagnostics).toHaveLength(0);
 		expect(branded).toEqual(bare);
 	});
@@ -1726,10 +1732,12 @@ describe("TypeWalker Vector<X, Y, Z> and Transform<X, Y, Z>", () => {
 	test("a re-alias resolves through the brand property", () => {
 		const byName = widths(
 			`import { DataType } from "@rbxts/surge";
-			type Cell = DataType.Vector<DataType.i16>;
+			type Screen = DataType.Vector2D<DataType.u16>;
+			type Cell = DataType.Vector3D<DataType.i16>;
 			type Placement = DataType.Transform<DataType.i16, DataType.u8, DataType.u8>;
-			interface T { v: Cell; c: Placement; }`,
+			interface T { w: Screen; v: Cell; c: Placement; }`,
 		);
+		expect(byName.get("w")).toEqual(["u16", "u16"]);
 		expect(byName.get("v")).toEqual(["i16", "i16", "i16"]);
 		expect(byName.get("c")).toEqual(["i16", "u8", "u8"]);
 	});
@@ -1739,13 +1747,13 @@ describe("TypeWalker Vector<X, Y, Z> and Transform<X, Y, Z>", () => {
 	test("composes with Packed<T>, which is always the outer brand", () => {
 		const direct = walkDeclaration(
 			`import { DataType } from "@rbxts/surge";
-			interface T { v: DataType.Packed<DataType.Vector<DataType.u8>>; }`,
+			interface T { v: DataType.Packed<DataType.Vector3D<DataType.u8>>; }`,
 			"T",
 			{ surge: true },
 		);
 		const reAliased = walkDeclaration(
 			`import { DataType } from "@rbxts/surge";
-			type PackedCell = DataType.Packed<DataType.Vector<DataType.u8>>;
+			type PackedCell = DataType.Packed<DataType.Vector3D<DataType.u8>>;
 			interface T { v: PackedCell; }`,
 			"T",
 			{ surge: true },
@@ -1757,10 +1765,10 @@ describe("TypeWalker Vector<X, Y, Z> and Transform<X, Y, Z>", () => {
 		}
 	});
 
-	test("a Vector inside a Packed subtree keeps its widths", () => {
+	test("a Vector3D inside a Packed subtree keeps its widths", () => {
 		const { field, diagnostics } = walkDeclaration(
 			`import { DataType } from "@rbxts/surge";
-			interface Cell { a: boolean; v: DataType.Vector<DataType.u8>; }
+			interface Cell { a: boolean; v: DataType.Vector3D<DataType.u8>; }
 			interface T { cell: DataType.Packed<Cell>; }`,
 			"T",
 			{ surge: true },
@@ -1805,7 +1813,7 @@ describe("TypeWalker Vector<X, Y, Z> and Transform<X, Y, Z>", () => {
 	});
 
 	test("an argument that is not a width brand is a diagnostic", () => {
-		for (const brand of ["Vector", "Transform"]) {
+		for (const brand of ["Vector2D", "Vector3D", "Transform"]) {
 			const { diagnostics } = walkDeclaration(
 				`import { DataType } from "@rbxts/surge"; interface T { v: DataType.${brand}<number>; }`,
 				"T",
@@ -1813,6 +1821,29 @@ describe("TypeWalker Vector<X, Y, Z> and Transform<X, Y, Z>", () => {
 			);
 			expect(diagnostics).toHaveLength(1);
 			expect(diagnostics[0].message).toContain(`"DataType.${brand}"'s component widths`);
+		}
+	});
+
+	// A `Vector2`, a `Vector3` and a `CFrame` hold `f32` components, so an
+	// `f64` one writes 4 bytes more and keeps nothing more. The width is
+	// dropped, which leaves the unbranded field.
+	test("f64 as a component width is a diagnostic, in any position", () => {
+		const cases = [
+			["Vector2D<DataType.f64>", "Vector2D", { kind: "vector2" }],
+			["Vector3D<DataType.i16, DataType.f64>", "Vector3D", { kind: "vector3" }],
+			["Transform<DataType.u8, DataType.u8, DataType.f64>", "Transform", { kind: "cframe" }],
+		] as const;
+		for (const [spelling, brand, expected] of cases) {
+			const { field, diagnostics } = walkDeclaration(
+				`import { DataType } from "@rbxts/surge"; interface T { v: DataType.${spelling}; }`,
+				"T",
+				{ surge: true },
+			);
+			expect(diagnostics).toHaveLength(1);
+			expect(diagnostics[0].message).toContain(`"DataType.${brand}"`);
+			expect(diagnostics[0].message).toContain(`"DataType.f64"`);
+			if (field.kind !== "object") throw new Error("expected an object");
+			expect(field.fields[0].field).toEqual(expected);
 		}
 	});
 });

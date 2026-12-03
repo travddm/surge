@@ -4,11 +4,12 @@
  * same question the same way.
  */
 import { FIXED_DATATYPES } from "../datatypes";
-import type { ComponentWidths, CountSpec, Field, FieldKey, LengthWidth, ObjectFieldEntry } from "../field";
+import type { ComponentWidths, CountSpec, Field, FieldKey, LengthWidth, NumWidth, ObjectFieldEntry } from "../field";
 import { widthRange } from "../field";
 import {
 	ALLOC_RUN_LOCALS,
 	DEFAULT_COMPONENTS,
+	DEFAULT_VECTOR2_COMPONENTS,
 	QUANTIZED_ROTATION_BYTES,
 	ROTATION_BYTES,
 	WIDTH_BYTES,
@@ -65,13 +66,18 @@ export function componentsOf(widths?: ComponentWidths): ComponentWidths {
 	return widths ?? DEFAULT_COMPONENTS;
 }
 
-export function componentBytes(widths?: ComponentWidths): number {
-	return componentsOf(widths).reduce((total, width) => total + WIDTH_BYTES[width], 0);
+/** The widths a `vector2`'s or a `vector3`'s components are stored at, in `X`, `Y`, `Z` order, with absence resolved. */
+export function vectorComponents(field: Extract<Field, { kind: "vector2" | "vector3" }>): readonly NumWidth[] {
+	return field.kind === "vector2" ? (field.components ?? DEFAULT_VECTOR2_COMPONENTS) : componentsOf(field.components);
+}
+
+export function componentBytes(widths: readonly NumWidth[]): number {
+	return widths.reduce((total, width) => total + WIDTH_BYTES[width], 0);
 }
 
 /** The bytes a `cframe` outside `Packed<T>` writes: its position, then its rotation. */
 export function cframeBytes(field: Extract<Field, { kind: "cframe" }>): number {
-	return componentBytes(field.position) + (field.quantized ? QUANTIZED_ROTATION_BYTES : ROTATION_BYTES);
+	return componentBytes(componentsOf(field.position)) + (field.quantized ? QUANTIZED_ROTATION_BYTES : ROTATION_BYTES);
 }
 
 /** The bytes a `bitSet` writes: one bit per member, rounded up to whole bytes. */
@@ -94,9 +100,8 @@ export function minBytes(field: Field): number {
 		case "bool":
 			return field.packed ? 0 : 1;
 		case "vector2":
-			return 8;
 		case "vector3":
-			return componentBytes(field.components);
+			return componentBytes(vectorComponents(field));
 		case "color3":
 			return 3;
 		case "cframe":
@@ -186,9 +191,8 @@ export function fixedBytes(field: Field): number | undefined {
 		case "bool":
 			return 1;
 		case "vector2":
-			return 8;
 		case "vector3":
-			return componentBytes(field.components);
+			return componentBytes(vectorComponents(field));
 		case "color3":
 			return 3;
 		case "cframe":
@@ -288,11 +292,11 @@ export function runLocals(field: Field, writeChecks: boolean): number {
 			// The value `writeChecks` binds to check against its range or its
 			// integer width (Transformer 5.14).
 			return writeChecks && (field.range !== undefined || widthRange(field.width) !== undefined) ? 2 : 1;
+		case "vector2":
 		case "vector3":
 			// The value the write reads its components from, read once, and under
 			// `writeChecks` each component of an integer width.
 			return 2 + (writeChecks ? checkedComponents(field.components) : 0);
-		case "vector2":
 		case "color3":
 			// The value the write reads its components from, read once.
 			return 2;
@@ -363,7 +367,7 @@ export function holdsBlob(field: Field): boolean {
 }
 
 /** How many components of `widths` are of an integer width, which `writeChecks` binds to check. */
-function checkedComponents(widths: ComponentWidths | undefined): number {
+function checkedComponents(widths: readonly NumWidth[] | undefined): number {
 	return widths === undefined ? 0 : widths.filter((width) => widthRange(width) !== undefined).length;
 }
 

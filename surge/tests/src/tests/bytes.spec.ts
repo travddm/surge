@@ -167,20 +167,22 @@ const packedTagSerializer =
 	createCodec<DataType.Packed<{ first: { mode: "off" } | { mode: "on"; level: DataType.u8 }; flag: boolean }>>();
 
 // Per-component widths: `cell` stores a `Vector3`'s three components at a
-// width each, and `placement` a `CFrame`'s position, whose rotation stays an
-// f32 triple.
+// width each, `screen` a `Vector2`'s two, and `placement` a `CFrame`'s
+// position, whose rotation stays an f32 triple.
 interface Narrowed {
-	cell: DataType.Vector<DataType.u8, DataType.i16, DataType.u24>;
+	cell: DataType.Vector3D<DataType.u8, DataType.i16, DataType.u24>;
 	placement: DataType.Transform<DataType.i16>;
+	screen: DataType.Vector2D<DataType.i16, DataType.u8>;
 }
 const narrowedSerializer = createCodec<Narrowed>();
 
 // Every argument defaulted. Rule 4 of the brand convention in
-// docs/coding-standards.md says this has to write what an unbranded `Vector3`
-// and `CFrame` write.
+// docs/coding-standards.md says this has to write what an unbranded `Vector3`,
+// `CFrame` and `Vector2` write.
 interface DefaultedComponents {
-	cell: DataType.Vector;
+	cell: DataType.Vector3D;
 	placement: DataType.Transform<DataType.f32>;
+	screen: DataType.Vector2D;
 }
 const defaultedComponentsSerializer = createCodec<DefaultedComponents>();
 
@@ -493,14 +495,17 @@ class BytesTest {
 	@Fact
 	public pinsPerComponentWidths(): void {
 		// cell: u8 | i16 | u24, whose low u16 comes first | placement: 3 x i16
-		// position, then the rotation's 3 x f32, zero with no rotation.
+		// position, then the rotation's 3 x f32, zero with no rotation |
+		// screen: i16 | u8.
 		const cell = "03" + "feff" + "030201";
 		const position = "0100" + "0200" + "0300";
+		const screen = "feff" + "c8";
 		const buffer = narrowedSerializer.serialize({
 			cell: new Vector3(3, -2, 0x010203),
 			placement: new CFrame(1, 2, 3),
+			screen: new Vector2(-2, 200),
 		});
-		Assert.equal(cell + position + string.rep("00", 12), hex(buffer));
+		Assert.equal(cell + position + string.rep("00", 12) + screen, hex(buffer));
 	}
 
 	@Fact
@@ -509,11 +514,13 @@ class BytesTest {
 		// `pinsACFrameWithNoRotation` pin for the unbranded types.
 		const cell = "0000003f" + "00000000" + "00000040";
 		const position = "0000803f" + "00000040" + "00004040";
+		const screen = "0000803f" + "000000c0";
 		const buffer = defaultedComponentsSerializer.serialize({
 			cell: new Vector3(0.5, 0, 2),
 			placement: new CFrame(1, 2, 3),
+			screen: new Vector2(1, -2),
 		});
-		Assert.equal(cell + position + string.rep("00", 12), hex(buffer));
+		Assert.equal(cell + position + string.rep("00", 12) + screen, hex(buffer));
 	}
 
 	@Fact
