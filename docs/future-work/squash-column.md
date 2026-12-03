@@ -21,21 +21,20 @@ library that consumers weigh against surge, not a new design.
 ## Why deferred
 
 The column is a new comparison, not part of the generated-code work it was
-found during, and its version has to be chosen first (below).
+found during. It waits until TypeScript typings that match the current
+Squash release are published. None match 4.x or 5.0.0: npm's
+`@rbxts/squash` is still 3.0.0-ts.0, which types Squash 3. Typings written
+by hand in this repository are not used.
 
 ## How, briefly
 
 - **Which Squash.** The current release is 5.0.0, on Wally and GitHub
-  (2026-01-04). The only npm package, `@rbxts/squash` 3.0.0-ts.0
-  (2025-06-22), is built from a separate repository,
+  (2026-01-04), and ships no typings. The only npm package, `@rbxts/squash`
+  3.0.0-ts.0 (2025-06-22), is built from a separate repository,
   `HylianBasement/rbxts-squash`, and describes Squash 3: 4.0.0
   renamed the number constructors (`uint(1)` became `u8()`) and changed how
-  integers are encoded. The column either pins the npm package and measures
-  Squash 3, or takes 5.0.0 from Wally and declares its types in this
-  repository. The survey in
-  [research/type-coverage-across-libraries.md](../research/type-coverage-across-libraries.md)
-  turned Sera down partly for being a raw Luau dependency, which the second
-  route also is.
+  integers are encoded. The column measures the current release, through
+  published typings that match it.
 - **What it cannot express.** It has no tagged union (its `table` dispatches
   on `typeof`) and no `Instance`, so the tagged union and the instance
   references rows have no cell, and the guarded union row depends on how its
