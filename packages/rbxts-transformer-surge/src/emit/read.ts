@@ -2,7 +2,16 @@
 import type ts from "typescript";
 
 import { FIXED_DATATYPES } from "../datatypes";
-import type { ComponentWidths, CountSpec, Field, FieldKey, LengthWidth, NumWidth, ObjectFieldEntry } from "../field";
+import type {
+	ComponentWidths,
+	CountSpec,
+	Field,
+	FieldKey,
+	LengthWidth,
+	NumWidth,
+	ObjectFieldEntry,
+	SetMember,
+} from "../field";
 import {
 	DEFAULT_COMPONENTS,
 	LOCALS_PER_BLOCK,
@@ -774,16 +783,35 @@ function readBitSet(ctx: EmitContext, field: Extract<Field, { kind: "bitSet" }>,
 						syntax.ExclamationEqualsEqualsToken,
 						ctx.num(0),
 					),
-					f.createExpressionStatement(
-						f.createCallExpression(f.createPropertyAccessExpression(result, "add"), undefined, [
-							ctx.literalValueExpr(member),
-						]),
-					),
+					addMember(ctx, field, member, result),
 				),
 			);
 		});
 	}
 	return result;
+}
+
+/**
+ * Adds a present member to the read `Set`, after the element's guards. A
+ * member with no check to run keeps the bare statement, so its code does not change.
+ */
+function addMember(
+	ctx: EmitContext,
+	field: Extract<Field, { kind: "bitSet" }>,
+	member: SetMember,
+	result: ts.Identifier,
+): ts.Statement {
+	const f = ctx.factory;
+	const add = f.createExpressionStatement(
+		f.createCallExpression(f.createPropertyAccessExpression(result, "add"), undefined, [
+			ctx.literalValueExpr(member),
+		]),
+	);
+	const checks: ts.Statement[] = [];
+	if (field.memberGuards !== undefined) {
+		ctx.checkGuards({ guards: field.memberGuards }, ctx.literalValueExpr(member), "read", checks);
+	}
+	return checks.length === 0 ? add : f.createBlock([...checks, add], true);
 }
 
 function readDatatype(ctx: EmitContext, name: string, out: ts.Statement[]): ts.Expression {
@@ -1263,6 +1291,7 @@ function readTaggedUnion(
 		branch.push(
 			f.createExpressionStatement(f.createBinaryExpression(result, ctx.ts_.SyntaxKind.EqualsToken, objExpr)),
 		);
+		ctx.checkGuards(variant, result, "read", branch, true);
 		return branch;
 	};
 	// Built with variant 0 as an unconditional `else` (not `else if (idx

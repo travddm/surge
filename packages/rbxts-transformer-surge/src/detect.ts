@@ -55,6 +55,14 @@ function isFromSurgePackage(declarations: ts.Declaration[] | undefined): boolean
 }
 
 /**
+ * Whether `property` is the marker `DataType.Guarded` leaves on a type, which
+ * names guards and is no property of the value.
+ */
+export function isGuardMarker(property: ts.Symbol): boolean {
+	return property.name === "_surge_guarded" && isFromSurgePackage(property.declarations);
+}
+
+/**
  * `@rbxts/types` brands every Roblox class and datatype interface with its
  * own uniquely named `_nominal_<TypeName>: unique symbol` property --
  * `Instance` and each of its subclasses, plus `Vector2`, `BrickColor`,
@@ -265,7 +273,8 @@ export interface GuardRecord {
  * union, and an index signature where it is `string` or a template literal
  * type; the last two record no key. The marker of a union is read where
  * every member carries it, as `DataType.Guarded<boolean, K>` does, and so is
- * not read on `T | undefined`, which leaves it on `T`.
+ * not read on `T | undefined`, which leaves it on `T`, nor on a union whose
+ * members carry different markers.
  */
 export function guardRecords(checker: ts.TypeChecker, type: ts.Type): GuardRecord[] {
 	const marker = checker.getPropertyOfType(type, "_surge_guarded");
@@ -273,6 +282,12 @@ export function guardRecords(checker: ts.TypeChecker, type: ts.Type): GuardRecor
 		return [];
 	}
 	const markerType = checker.getNonNullableType(checker.getTypeOfSymbol(marker));
+	// The members of a union that carry different markers, as
+	// `Guarded<string, "s"> | Guarded<number, "n">` do, guard each member on
+	// its own, so the union itself carries none.
+	if (markerType.isUnion()) {
+		return [];
+	}
 	return (markerType.isIntersection() ? markerType.types : [markerType]).map((application) => {
 		const keys = checker.getPropertiesOfType(application);
 		const value =

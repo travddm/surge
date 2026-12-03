@@ -925,6 +925,23 @@ function writeBitSet(
 	const f = ctx.factory;
 	const set = ctx.fresh("set");
 	out.push(ctx.constStatement(set, ctx.castTo(value, fieldToTypeNode(ctx, field))));
+	// The element's guards, on each member present.
+	if (field.memberGuards !== undefined) {
+		for (const member of field.members) {
+			const checks: ts.Statement[] = [];
+			ctx.checkGuards({ guards: field.memberGuards }, ctx.literalValueExpr(member), "write", checks);
+			if (checks.length > 0) {
+				out.push(
+					f.createIfStatement(
+						f.createCallExpression(f.createPropertyAccessExpression(set, "has"), undefined, [
+							ctx.literalValueExpr(member),
+						]),
+						f.createBlock(checks, true),
+					),
+				);
+			}
+		}
+	}
 	const { buf, pos, statements } = ctx.destructureAlloc("alloc", bitSetBytes(field));
 	out.push(...statements);
 	for (let byteIndex = 0; byteIndex * 8 < field.members.length; byteIndex++) {
@@ -1566,14 +1583,16 @@ function writeTaggedUnion(
 		ctx,
 		field.variants.map((variant) => ({
 			check: () => literalCheck(ctx, tag, variant.tagValue),
-			write: (branch: ts.Statement[], index: VariantIndex | undefined) =>
+			write: (branch: ts.Statement[], index: VariantIndex | undefined) => {
+				ctx.checkGuards(variant, value, "write", branch, true);
 				writeObjectInline(
 					ctx,
 					variant.fields,
 					ctx.castTo(value, objectShapeTypeNode(ctx, variant.fields)),
 					branch,
 					index,
-				),
+				);
+			},
 		})),
 		writeIndex,
 		out,

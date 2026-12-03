@@ -145,6 +145,73 @@ const ordered = createCodec<Ordered>({
 	guards: { first: logged("first", (text) => text !== "bad"), second: logged("second", () => true) },
 });
 
+// A type that extends a guarded one keeps the properties it adds.
+interface User {
+	name: string;
+}
+interface Admin extends DataType.Guarded<User, "user"> {
+	role: string;
+}
+const admin = createCodec<{ admin: Admin }>({
+	readChecks: true,
+	writeChecks: true,
+	guards: { user: logged("user", (user) => user.name !== "") },
+});
+
+// A recursive count brand over a guarded array: a recursion helper.
+type Rows = DataType.Length<DataType.Guarded<Array<Rows>, "rows">, DataType.u8>;
+const rows = createCodec<{ rows: Rows }>({
+	readChecks: true,
+	writeChecks: true,
+	guards: { rows: logged("rows", (list) => list.size() < 4) },
+});
+
+// A guard written in a method, which uses the instance it was made by.
+class Limited {
+	public constructor(private readonly longest: number) {}
+
+	public codec() {
+		return createCodec<{ name: Name }>({
+			readChecks: true,
+			guards: { name: (name) => name.size() <= this.longest },
+		});
+	}
+}
+const plainName = createCodec<{ name: string }>();
+
+// Positions the walk builds itself: an opaque member of a union, which the
+// blob channel passes through, the element of a packed `Set`, and one
+// variant of a tagged union.
+interface Opaque {
+	target: DataType.Guarded<BasePart, "part"> | Vector3;
+}
+const opaqueUnchecked = createCodec<Opaque>();
+const opaque = createCodec<Opaque>({
+	readChecks: true,
+	writeChecks: true,
+	guards: { part: logged("part", (part) => part.Name !== "bad") },
+});
+
+interface Perms {
+	flags: DataType.Packed<{ perms: Set<DataType.Guarded<"kick" | "ban", "perm">> }>;
+}
+const permsUnchecked = createCodec<Perms>();
+const perms = createCodec<Perms>({
+	readChecks: true,
+	writeChecks: true,
+	guards: { perm: logged("perm", (perm) => perm !== "ban") },
+});
+
+interface Variant {
+	pick: DataType.Guarded<{ kind: "a"; n: DataType.u8 }, "variant"> | { kind: "b" };
+}
+const plainVariant = createCodec<{ pick: { kind: "a"; n: DataType.u8 } | { kind: "b" } }>();
+const variant = createCodec<Variant>({
+	readChecks: true,
+	writeChecks: true,
+	guards: { variant: logged("variant", (pick) => pick.n < 10) },
+});
+
 /** The message of a call that raised, or `undefined` if it returned. */
 function rejection(run: () => unknown): string | undefined {
 	const [ok, err] = pcall(run);
@@ -293,6 +360,86 @@ class GuardsTest {
 			assertGuardRejected("deserialize", key, () => positions.deserialize(bytes));
 		}
 		takeCalls();
+	}
+
+	@Fact
+	public guardsAnOpaqueMemberOfAUnion(): void {
+		const part = new Instance("Part");
+		takeCalls();
+		Assert.equal(part, opaque.deserialize(opaque.serialize({ target: part })).target);
+		Assert.equal("part,part", takeCalls());
+		const vector = new Vector3(1, 2, 3);
+		Assert.equal(vector, opaque.deserialize(opaque.serialize({ target: vector })).target);
+		Assert.equal("", takeCalls());
+
+		part.Name = "bad";
+		assertGuardRejected("serialize", "part", () => opaque.serialize({ target: part }));
+		const payload = opaqueUnchecked.serialize({ target: part });
+		assertGuardRejected("deserialize", "part", () => opaque.deserialize(payload));
+		takeCalls();
+	}
+
+	// Once for each member present, on both sides.
+	@Fact
+	public guardsEachMemberOfAPackedSet(): void {
+		const value: Perms = { flags: { perms: new Set(["kick"]) } };
+		takeCalls();
+		Assert.undefined(difference(value, perms.deserialize(perms.serialize(value))));
+		Assert.equal("perm,perm", takeCalls());
+
+		const bad: Perms = { flags: { perms: new Set(["kick", "ban"]) } };
+		assertGuardRejected("serialize", "perm", () => perms.serialize(bad));
+		const bytes = permsUnchecked.serialize(bad);
+		assertGuardRejected("deserialize", "perm", () => perms.deserialize(bytes));
+		takeCalls();
+	}
+
+	// The variant keeps the bytes of the unbranded union, and the other
+	// variant calls nothing.
+	@Fact
+	public guardsOneVariantOfATaggedUnion(): void {
+		const value: Variant = { pick: { kind: "a", n: 3 } };
+		Assert.equal(hex(plainVariant.serialize(value)), hex(variant.serialize(value)));
+		takeCalls();
+		Assert.undefined(difference(value, variant.deserialize(variant.serialize(value))));
+		Assert.equal("variant,variant", takeCalls());
+		const other: Variant = { pick: { kind: "b" } };
+		Assert.undefined(difference(other, variant.deserialize(variant.serialize(other))));
+		Assert.equal("", takeCalls());
+
+		const bad: Variant = { pick: { kind: "a", n: 50 } };
+		assertGuardRejected("serialize", "variant", () => variant.serialize(bad));
+		const bytes = plainVariant.serialize(bad);
+		assertGuardRejected("deserialize", "variant", () => variant.deserialize(bytes));
+		takeCalls();
+	}
+
+	@Fact
+	public keepsThePropertiesATypeAddsToAGuardedOne(): void {
+		const value = { admin: { name: "ada", role: "owner" } };
+		takeCalls();
+		Assert.undefined(difference(value, admin.deserialize(admin.serialize(value))));
+		Assert.equal("user,user", takeCalls());
+	}
+
+	// Once per value of a recursive type: at each call of its helper, not
+	// again inside it.
+	@Fact
+	public callsTheGuardOfARecursiveTypeOncePerValue(): void {
+		const value: { rows: Rows } = { rows: [[], [[]]] };
+		takeCalls();
+		const bytes = rows.serialize(value);
+		Assert.equal(4, takeCalls().split(",").size());
+		Assert.undefined(difference(value, rows.deserialize(bytes)));
+		Assert.equal(4, takeCalls().split(",").size());
+	}
+
+	@Fact
+	public runsAGuardWithTheThisOfItsMethod(): void {
+		const codec = new Limited(3).codec();
+		Assert.equal("abc", codec.deserialize(codec.serialize({ name: "abc" })).name);
+		const long = plainName.serialize({ name: "abcd" });
+		assertGuardRejected("deserialize", "name", () => codec.deserialize(long));
 	}
 
 	@Fact

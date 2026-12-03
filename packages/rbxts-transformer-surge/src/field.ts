@@ -191,7 +191,13 @@ type FieldKind =
 	// A `Set` of literal values inside `Packed<T>`: one bit per member, in
 	// canonical literal order, and no count (Wire format 8.8 in
 	// docs/specs/wire-format.md).
-	| { readonly kind: "bitSet"; readonly members: ReadonlyArray<SetMember> }
+	// `memberGuards` are the guards of the `Set`'s element, checked on each
+	// member present.
+	| {
+			readonly kind: "bitSet";
+			readonly members: ReadonlyArray<SetMember>;
+			readonly memberGuards?: ReadonlyArray<string>;
+	  }
 	| { readonly kind: "optional"; readonly inner: Field; readonly packed: boolean }
 	// A type with one value, which writes no bytes: a literal, `undefined`, or
 	// one item of a Roblox enum.
@@ -208,6 +214,8 @@ type FieldKind =
 			readonly variants: ReadonlyArray<{
 				readonly tagValue: string | number | boolean;
 				readonly fields: ReadonlyArray<ObjectFieldEntry>;
+				// The keys of a `DataType.Guarded` on this variant alone.
+				readonly guards?: ReadonlyArray<string>;
 			}>;
 	  }
 	| { readonly kind: "guardedUnion"; readonly variants: ReadonlyArray<Field> }

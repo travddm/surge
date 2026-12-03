@@ -9,6 +9,7 @@ import {
 	guardRecords,
 	isBuiltinCollection,
 	isFromTypesPackage,
+	isGuardMarker,
 	isRobloxNominalType,
 } from "./detect";
 import type {
@@ -241,13 +242,7 @@ export class TypeWalker {
 		if (records.length === 0) {
 			return this.walkType(type, node, packed);
 		}
-		const keys: string[] = [];
-		for (const record of records) {
-			const key = this.guardKey(record, node);
-			if (key !== undefined && !keys.includes(key)) {
-				keys.push(key);
-			}
-		}
+		const keys = this.guardKeysOf(type, node);
 		const brand = getSurgeBrand(this.checker, type);
 		let field: Field;
 		if (brand?.name === "Guarded") {
@@ -255,8 +250,13 @@ export class TypeWalker {
 		} else if (brand === undefined) {
 			// A re-aliased `Guarded` with no other brand: what the innermost
 			// application wraps is the type without any of them.
+			// A type that adds properties to it, by an intersection or an
+			// `extends`, is walked whole, as an object.
 			const inner = records.find((record) => guardRecords(this.checker, record.value).length === 0);
-			field = inner ? this.walkType(inner.value, node, packed) : this.walkType(type, node, packed);
+			field =
+				inner && !this.addsProperties(type, inner.value)
+					? this.walkType(inner.value, node, packed)
+					: this.walkType(type, node, packed);
 		} else {
 			field = this.walkType(type, node, packed);
 		}
@@ -285,7 +285,7 @@ export class TypeWalker {
 		const earlier = this.guardValues.get(record.key);
 		if (earlier === undefined) {
 			this.guardValues.set(record.key, record.value);
-		} else if (earlier !== record.value) {
+		} else if (!this.sameType(earlier, record.value)) {
 			this.reportOnce(
 				`the guard "${record.key}" is named for "${this.checker.typeToString(earlier)}" and for ` +
 					`"${this.checker.typeToString(record.value)}" -- a key names one guard of one type, so give ` +
@@ -295,6 +295,50 @@ export class TypeWalker {
 			return undefined;
 		}
 		return record.key;
+	}
+
+	/**
+	 * The keys of the `DataType.Guarded` applications on `type`, innermost
+	 * first, each once.
+	 */
+	private guardKeysOf(type: ts.Type, node: ts.Node): string[] {
+		const keys: string[] = [];
+		for (const record of guardRecords(this.checker, type)) {
+			const key = this.guardKey(record, node);
+			if (key !== undefined && !keys.includes(key)) {
+				keys.push(key);
+			}
+		}
+		return keys;
+	}
+
+	/** `type`'s properties, without the marker of `DataType.Guarded`. */
+	private dataProperties(type: ts.Type): ts.Symbol[] {
+		return type.getProperties().filter((property) => !isGuardMarker(property));
+	}
+
+	/**
+	 * Whether `type` has a property that `inner`, the type a `Guarded` wraps,
+	 * does not, as an interface that extends a guarded object does. Only an
+	 * object `inner` counts: a primitive's properties are its methods, which
+	 * no data property adds to.
+	 */
+	private addsProperties(type: ts.Type, inner: ts.Type): boolean {
+		const parts = inner.isIntersection() ? inner.types : [inner];
+		if (parts.some((part) => (part.flags & this.typescript.TypeFlags.Object) === 0)) {
+			return false;
+		}
+		return this.dataProperties(type).some(
+			(property) => this.checker.getPropertyOfType(inner, property.name) === undefined,
+		);
+	}
+
+	/**
+	 * Whether two types are one type to a guard: each assignable to the other,
+	 * as two `{ x: number }` literals written apart are.
+	 */
+	private sameType(a: ts.Type, b: ts.Type): boolean {
+		return a === b || (this.checker.isTypeAssignableTo(a, b) && this.checker.isTypeAssignableTo(b, a));
 	}
 
 	/** Each key a `DataType.Guarded` in the walked type names, with the type it guards. */
@@ -604,7 +648,7 @@ export class TypeWalker {
 	// ---- objects --------------------------------------------------------
 
 	private tryWalkObject(type: ts.Type, node: ts.Node, packed: boolean): Field | undefined {
-		const properties = type.getProperties();
+		const properties = this.dataProperties(type);
 		if (properties.length === 0) {
 			return undefined;
 		}
@@ -1078,7 +1122,9 @@ export class TypeWalker {
 		const keyField = this.walk(typeArgs[0], node, packed);
 		const members = isSet && packed ? setMembers(keyField) : undefined;
 		if (members !== undefined) {
-			return { kind: "bitSet", members };
+			return keyField.guards === undefined
+				? { kind: "bitSet", members }
+				: { kind: "bitSet", members, memberGuards: keyField.guards };
 		}
 		const valueField = isSet ? undefined : this.walk(typeArgs[1], node, packed);
 		return { kind: "dict", key: keyField, value: valueField, source: isSet ? "set" : "map" };
@@ -1330,7 +1376,7 @@ export class TypeWalker {
 		// A tuple's `length` is a literal, but a tuple is not an object with a
 		// tag: walked as one, its inherited `Array` methods each fail the walk.
 		const objectLike = constituents.filter(
-			(t) => t.getProperties().length > 0 && !this.checker.isTupleType(t) && !this.checker.isArrayType(t),
+			(t) => this.dataProperties(t).length > 0 && !this.checker.isTupleType(t) && !this.checker.isArrayType(t),
 		);
 		if (walked.length === 0 && objectLike.length === constituents.length) {
 			const discriminant = this.findDiscriminant(objectLike, node);
@@ -1347,9 +1393,27 @@ export class TypeWalker {
 			return { kind: "blob" };
 		}
 		// Every opaque constituent goes through the blob channel alike, so
-		// they are one `blob` variant.
-		const opaque = all.some((f) => f.kind === "blob");
+		// they are one `blob` variant, which keeps their guards only where
+		// every one of them has the same.
+		const opaqueFields = all.filter((f) => f.kind === "blob");
+		const opaque = opaqueFields.length > 0;
 		const fields = all.filter((f) => f.kind !== "blob");
+		const blobGuards = opaqueFields[0]?.guards ?? [];
+		const unlike = opaqueFields.find((f) => (f.guards ?? []).join(",") !== blobGuards.join(","));
+		if (unlike !== undefined) {
+			const unlikeGuards = unlike.guards ?? [];
+			const key = [...unlikeGuards, ...blobGuards].find(
+				(k) => !unlikeGuards.includes(k) || !blobGuards.includes(k),
+			);
+			this.report(
+				`the guard "${key}" is on one of this union's opaque members, which the blob channel passes ` +
+					`through alike, so it cannot run on that member alone -- guard every opaque member with the ` +
+					`same keys, or the whole union.`,
+				node,
+			);
+			return { kind: "blob" };
+		}
+		const blob: Field = blobGuards.length === 0 ? { kind: "blob" } : { kind: "blob", guards: blobGuards };
 
 		// Every constituent routed to the blob channel (for
 		// example a union of `Instance` subclasses, now that they're
@@ -1358,7 +1422,7 @@ export class TypeWalker {
 		// channel writes and reads identically regardless of which variant
 		// produced the value.
 		if (opaque && fields.length === 0) {
-			return { kind: "blob" };
+			return blob;
 		}
 
 		// The write side picks a variant with a runtime type check (`guardFor`
@@ -1419,7 +1483,7 @@ export class TypeWalker {
 			return 0;
 		});
 		if (opaque) {
-			variants.push({ kind: "blob" });
+			variants.push(blob);
 		}
 		return { kind: "guardedUnion", variants };
 	}
@@ -1468,7 +1532,7 @@ export class TypeWalker {
 				propType.isStringLiteral() || propType.isNumberLiteral()
 					? propType.value
 					: checker.typeToString(propType) === "true";
-			const properties = variant.getProperties().filter((p) => p.name !== tagKey);
+			const properties = this.dataProperties(variant).filter((p) => p.name !== tagKey);
 			const names = properties.map((p) => p.name).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
 			const fields = names.map((name) => {
 				const propSymbol = properties.find((p) => p.name === name)!;
@@ -1478,7 +1542,8 @@ export class TypeWalker {
 					field: this.walk(propType2, this.nodeForProperty(propSymbol, node), packed),
 				};
 			});
-			return { tagValue, fields };
+			const guards = this.guardKeysOf(variant, node);
+			return guards.length === 0 ? { tagValue, fields } : { tagValue, fields, guards };
 		});
 		// Sorted by tag value for the same reason object properties are
 		// sorted by name (Wire format 5.1 and 5.6 in docs/specs/wire-format.md

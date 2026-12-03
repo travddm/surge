@@ -242,25 +242,33 @@ export default function transform(program: ts.Program, _config: unknown, extras:
 			}
 
 			/**
-			 * One closure local for each guard of `options` (Transformer 5.32 in
+			 * One closure parameter for each guard of `options`, with the guard
+			 * expression as its argument (Transformer 5.32 in
 			 * docs/specs/transformer.md), and the map from its key to it, or
 			 * `undefined` where a key does not match the type. A key `T` names
 			 * must be in `guards` where a flag is on, and a key in `guards` must
 			 * be one `T` names. With no flag on, `readOptions` has refused
 			 * `guards`, and no guard runs, so `T` needs none.
 			 *
-			 * Each local is annotated `Guards<T>[key]`, which gives a guard written
-			 * as an arrow function its parameter's type: moved out of the options
-			 * literal, it would lose the contextual type the literal gave it.
+			 * An argument is evaluated where the factory is called, so an arrow
+			 * function keeps the `this` of the code around the call. Each parameter
+			 * is annotated `Guards<T>[key]`, which gives such an arrow its
+			 * parameter's type, as the options literal did.
 			 */
 			function guardLocals(
 				node: ts.CallExpression,
 				typeArgumentNode: ts.TypeNode,
 				keys: ReadonlyMap<string, ts.Type>,
 				options: CallOptions,
-			): { byKey: Map<string, ts.Identifier>; decls: ts.Statement[] } | undefined {
+			):
+				| { byKey: Map<string, ts.Identifier>; params: ts.ParameterDeclaration[]; args: ts.Expression[] }
+				| undefined {
 				const f = ctx.factory;
-				const result = { byKey: new Map<string, ts.Identifier>(), decls: [] as ts.Statement[] };
+				const result = {
+					byKey: new Map<string, ts.Identifier>(),
+					params: [] as ts.ParameterDeclaration[],
+					args: [] as ts.Expression[],
+				};
 				if (!options.readChecks && !options.writeChecks) {
 					return result;
 				}
@@ -295,25 +303,19 @@ export default function transform(program: ts.Program, _config: unknown, extras:
 					index += 1;
 					const local = f.createIdentifier(importAlias(`guard${index}`));
 					result.byKey.set(key, local);
-					result.decls.push(
-						f.createVariableStatement(
+					result.params.push(
+						f.createParameterDeclaration(
 							undefined,
-							f.createVariableDeclarationList(
-								[
-									f.createVariableDeclaration(
-										local,
-										undefined,
-										f.createIndexedAccessTypeNode(
-											f.createTypeReferenceNode(importAlias(GUARDS_TYPE), [typeArgumentNode]),
-											f.createLiteralTypeNode(f.createStringLiteral(key)),
-										),
-										typescript.visitNode(expression, visit) as ts.Expression,
-									),
-								],
-								typescript.NodeFlags.Const,
+							undefined,
+							local,
+							undefined,
+							f.createIndexedAccessTypeNode(
+								f.createTypeReferenceNode(importAlias(GUARDS_TYPE), [typeArgumentNode]),
+								f.createLiteralTypeNode(f.createStringLiteral(key)),
 							),
 						),
 					);
+					result.args.push(typescript.visitNode(expression, visit) as ts.Expression);
 				}
 				return result;
 			}
@@ -720,18 +722,18 @@ export default function transform(program: ts.Program, _config: unknown, extras:
 
 				emitter.usedImports.forEach((name) => usedImports.add(name));
 
-				if (guards.decls.length > 0) {
+				if (guards.params.length > 0) {
 					usedImports.add(GUARDS_TYPE);
 				}
 				const closureDecls = [
-					...guards.decls,
 					...(needsWrite ? emitter.writeStateDecls() : []),
 					...(needsRead ? emitter.readStateDecls() : []),
 					...emitter.blobStateDecls(),
 					...emitter.getHelperDecls(),
 				];
-				// A closure that would declare nothing is not emitted (Transformer 5.1).
-				if (closureDecls.length === 0) {
+				// A closure that would declare nothing and take no guard is not emitted
+				// (Transformer 5.1).
+				if (closureDecls.length === 0 && guards.params.length === 0) {
 					return resultValue;
 				}
 				const iifeBody = [...closureDecls, f.createReturnStatement(resultValue)];
@@ -741,12 +743,12 @@ export default function transform(program: ts.Program, _config: unknown, extras:
 						undefined,
 						undefined,
 						undefined,
-						[],
+						guards.params,
 						undefined,
 						f.createBlock(iifeBody, true),
 					),
 					undefined,
-					[],
+					guards.args,
 				);
 				return iife;
 			}
