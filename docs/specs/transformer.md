@@ -1,7 +1,7 @@
 # Transformer specification
 
 Status: current
-Applies to: commit `2c09a18` (no tagged release yet)
+Applies to: commit `9a846f8` (no tagged release yet)
 
 ## 1. Scope
 
@@ -796,7 +796,7 @@ of `rbxts-transformer-surge`, cited by `describe` block. Source paths are in
 
 ## Changes
 
-- `2c09a18`: adds 4.18 (`DataType.Guarded<T, K>`, a caller's guard named at
+- `9a846f8`: adds 4.18 (`DataType.Guarded<T, K>`, a caller's guard named at
   a position) and 5.32 (the guard calls `readChecks` and `writeChecks` emit);
   3.3 takes a `guards` option, 4.1 adds its row, 4.3 resolves it first, 5.5
   counts a guarded field's local, 6.1 imports `Guards` type-only, and 7.2

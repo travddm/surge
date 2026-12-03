@@ -1,7 +1,7 @@
 # Wire format specification
 
 Status: current
-Applies to: commit `2c09a18` (no tagged release yet)
+Applies to: commit `9a846f8` (no tagged release yet)
 
 ## 1. Scope
 
@@ -404,7 +404,7 @@ in `@rbxts/surge`.
 
 ## Changes
 
-- `2c09a18`: adds 3.4 (`DataType.Guarded<T, K>` writes what `T` writes). No
+- `9a846f8`: adds 3.4 (`DataType.Guarded<T, K>` writes what `T` writes). No
   byte changes.
 - `a5d8094`: 4.6, 4.7 and 7.1 spell `DataType.Vector3D<X, Y, Z>`, where they
   spelled `DataType.Vector<X, Y, Z>`, and add `DataType.Vector2D<X, Y>` for a

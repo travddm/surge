@@ -1,7 +1,7 @@
 # Runtime API specification
 
 Status: current
-Applies to: commit `2c09a18` (no tagged release yet)
+Applies to: commit `9a846f8` (no tagged release yet)
 
 ## 1. Scope
 
@@ -440,7 +440,7 @@ A test file named `*.spec.ts` is under `tests/src/tests/`. A path starting
 
 ## Changes
 
-- `2c09a18`: adds 3.20 (`DataType.Guarded<T, K>` and the `guards` option);
+- `9a846f8`: adds 3.20 (`DataType.Guarded<T, K>` and the `guards` option);
   3.1 to 3.3 and 3.15 type the options by `T`, 3.8, 3.10, 3.11 and 4.7 name
   the guards, 3.9 lists the brand, 3.13 exports `Guards`, 5.1 imports it, and
   5.7 counts a guard as code the serializer did not generate.
