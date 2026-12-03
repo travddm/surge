@@ -54,7 +54,7 @@
 	"jest": {
 		"testEnvironment": "node",
 		"testMatch": [
-			"<rootDir>/test/**/*.test.ts"
+			"**/test/**/*.test.ts"
 		],
 		"transform": {
 			"^.+\\.ts$": [
