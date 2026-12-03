@@ -123,7 +123,20 @@ export interface ObjectFieldEntry extends FieldKey {
 	readonly field: Field;
 }
 
-export type Field =
+/**
+ * What every `Field` may carry beside its kind. `guards` holds the keys of the
+ * `DataType.Guarded` applications on the position, innermost first: the
+ * caller's guards that `readChecks` and `writeChecks` run on its value
+ * (Transformer 5.32 in docs/specs/transformer.md). It changes no byte, so
+ * nothing that sizes or lays out a field reads it.
+ */
+export interface FieldGuards {
+	readonly guards?: ReadonlyArray<string>;
+}
+
+export type Field = FieldKind & FieldGuards;
+
+type FieldKind =
 	| { readonly kind: "num"; readonly width: NumWidth; readonly range?: NumRange }
 	| { readonly kind: "bool"; readonly packed: boolean }
 	| { readonly kind: "str"; readonly length?: CountSpec }

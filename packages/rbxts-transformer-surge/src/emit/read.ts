@@ -25,6 +25,7 @@ import {
 	elementBytes,
 	exactCount,
 	fixedBytes,
+	isAllPackedBits,
 	joinedRunBytes,
 	minBytes,
 	packedBits,
@@ -32,8 +33,38 @@ import {
 	vectorComponents,
 } from "./layout";
 import { fieldToTypeNode, objectShapeTypeNode } from "./types";
+import { isLocal } from "./write";
 
+/**
+ * Reads a value of `field`, and under `readChecks` raises, before anything
+ * after it is read, unless the guards it names admit it. A field the packed
+ * region of an object holds is not read here, so `readObjectInline` runs its
+ * guards itself.
+ */
 export function readField(ctx: EmitContext, field: Field, out: ts.Statement[]): ts.Expression {
+	return guardRead(ctx, field, readKind(ctx, field, out), out);
+}
+
+/**
+ * `value`, a value of `field` just read, once the guards `field` names admit
+ * it, read into a local first unless it is one (Transformer 5.32 in
+ * docs/specs/transformer.md). `runLocals` in layout.ts counts the local.
+ */
+function guardRead(ctx: EmitContext, field: Field, value: ts.Expression, out: ts.Statement[]): ts.Expression {
+	if (field.guards === undefined || !ctx.readChecks) {
+		return value;
+	}
+	if (isLocal(ctx, value)) {
+		ctx.checkGuards(field, value, "read", out);
+		return value;
+	}
+	const read = ctx.fresh("guarded");
+	out.push(ctx.constStatement(read, value));
+	ctx.checkGuards(field, read, "read", out);
+	return read;
+}
+
+function readKind(ctx: EmitContext, field: Field, out: ts.Statement[]): ts.Expression {
 	switch (field.kind) {
 		case "num":
 			return readNum(ctx, field, out);
@@ -165,7 +196,13 @@ function readBesideRun(
 	}
 	const start = side === "before" ? ctx.takePosition("readAlloc", out) : ctx.fresh("pos");
 	const run: JoinedRead = { side, bytes, start };
-	const value = field.kind === "str" ? readStr(ctx, field, out, run) : readBuffer(ctx, field, out, run);
+	// The string is read here, not through `readField`, so its guards are checked here.
+	const value = guardRead(
+		ctx,
+		field,
+		field.kind === "str" ? readStr(ctx, field, out, run) : readBuffer(ctx, field, out, run),
+		out,
+	);
 	ctx.withAllocRun("readAlloc", bytes, readRun, start);
 	return value;
 }
@@ -1106,6 +1143,9 @@ export function readObjectInline(
 			} else {
 				expr = readField(ctx, field, itemOut);
 			}
+			if (entryBits !== undefined) {
+				expr = guardPackedRead(ctx, field, expr, itemOut);
+			}
 		});
 		items.push({ ...item, props: [{ entry, expr }] });
 	}
@@ -1149,6 +1189,33 @@ export function readObjectInline(
 	}
 	ctx.pushScoped(items, out);
 	return result;
+}
+
+/**
+ * {@link guardRead} for a property the packed region answers, which reaches
+ * no `readField` of its own: its own guards, and those of the packed
+ * `boolean` an optional holds, checked where it is present.
+ */
+function guardPackedRead(ctx: EmitContext, field: Field, value: ts.Expression, out: ts.Statement[]): ts.Expression {
+	if (!ctx.readChecks || field.kind !== "optional" || field.inner.guards === undefined || !isAllPackedBits(field)) {
+		return guardRead(ctx, field, value, out);
+	}
+	const f = ctx.factory;
+	const read = ctx.fresh("guarded");
+	out.push(ctx.constStatement(read, value));
+	const inner: ts.Statement[] = [];
+	ctx.checkGuards(field.inner, read, "read", inner);
+	out.push(
+		f.createIfStatement(
+			f.createBinaryExpression(
+				read,
+				ctx.ts_.SyntaxKind.ExclamationEqualsEqualsToken,
+				f.createIdentifier("undefined"),
+			),
+			f.createBlock(inner, true),
+		),
+	);
+	return guardRead(ctx, field, read, out);
 }
 
 function readTaggedUnion(

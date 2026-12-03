@@ -16,12 +16,12 @@ const [ok, request] = pcall(() => readRequest(input));
 
 ## Two options
 
-|                | `readChecks`                                                                                                                                                           | `writeChecks`                                                                                                                                                                                                                                                                               |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Governs        | `deserialize`, a cursor codec's included                                                                                                                               | `serialize`, a cursor codec's included                                                                                                                                                                                                                                                      |
-| Guards against | input a client crafted, read on the server                                                                                                                             | a value of the game's own that does not fit its `DataType` brands                                                                                                                                                                                                                           |
-| Rejects        | an input that is not what `serialize` returns, a read past the end, a count the rest cannot hold, an enum index past its items, a packed rotation code that names none | an `Exact<T, N>` value longer than `N`, or shorter where its elements cannot be absent, a count too large for its `u8`, `u16` or `u24` width, a number its `Range<Min, Max, W>` does not admit, a number or a `Vector2D`, `Vector3D` or `Transform` component its integer width cannot hold |
-| Taken by       | `createDeserializer`, `createCodec`, `createCursorCodec`                                                                                                               | `createSerializer`, `createCodec`, `createCursorCodec`                                                                                                                                                                                                                                      |
+|                | `readChecks`                                                                                                                                                                                                | `writeChecks`                                                                                                                                                                                                                                                                                                                    |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Governs        | `deserialize`, a cursor codec's included                                                                                                                                                                    | `serialize`, a cursor codec's included                                                                                                                                                                                                                                                                                           |
+| Guards against | input a client crafted, read on the server                                                                                                                                                                  | a value of the game's own that does not fit its `DataType` brands                                                                                                                                                                                                                                                                |
+| Rejects        | an input that is not what `serialize` returns, a read past the end, a count the rest cannot hold, an enum index past its items, a packed rotation code that names none, a value its `Guarded` guard rejects | an `Exact<T, N>` value longer than `N`, or shorter where its elements cannot be absent, a count too large for its `u8`, `u16` or `u24` width, a number its `Range<Min, Max, W>` does not admit, a number or a `Vector2D`, `Vector3D` or `Transform` component its integer width cannot hold, a value its `Guarded` guard rejects |
+| Taken by       | `createDeserializer`, `createCodec`, `createCursorCodec`                                                                                                                                                    | `createSerializer`, `createCodec`, `createCursorCodec`                                                                                                                                                                                                                                                                           |
 
 Both default to `false`, and both must be written as `true` or `false` at the
 call site, because they decide what code is generated. Every error either one
@@ -53,7 +53,10 @@ With `readChecks`, an input that passes deserializes to a value of the declared
 type. It does not follow that the value is one the game accepts. A number
 can be any number its width holds, even outside its `Range`, a string any
 string, and a count any count the input has the bytes for. Validate what the
-game depends on after the `pcall` succeeds.
+game depends on after the `pcall` succeeds, or name a guard for it at its
+position with `DataType.Guarded<T, K>` ([data-types.md](data-types.md)):
+with `readChecks`, `deserialize` calls the guard on each value it reads
+there, and raises before it reads further when the guard rejects one.
 
 A blob field holds whatever the `blobs` array holds at its position, and
 `readChecks` does not examine it. A client can put any value there, so check a
@@ -83,7 +86,8 @@ is checked against its `Range<Min, Max, W>` where it has one, and otherwise
 against what its integer width holds, each component of a `Vector2D`, a
 `Vector3D` or a `Transform` included: a value outside it, a NaN, and a fraction where it
 holds whole numbers raise. A plain `number`, an `f32` and an `f64` hold any
-number, and are not examined.
+number, and are not examined. A value at a `DataType.Guarded<T, K>` position
+is passed to its guard once, and raises where the guard rejects it.
 
 `writeChecks` guards the game's own values, not what crosses the network.
 What each option costs is in

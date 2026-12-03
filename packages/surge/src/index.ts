@@ -16,6 +16,7 @@ export {
 	Cursor,
 	CursorCodec,
 	Deserializer,
+	Guards,
 	Serialized,
 	Serializer,
 } from "./serializer";

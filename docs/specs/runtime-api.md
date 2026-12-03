@@ -1,7 +1,7 @@
 # Runtime API specification
 
 Status: current
-Applies to: commit `adf3119` (no tagged release yet)
+Applies to: commit `2c09a18` (no tagged release yet)
 
 ## 1. Scope
 
@@ -31,7 +31,7 @@ packages is in [../getting-started.md](../getting-started.md).
 
 ## 3. The consumer API
 
-**3.1** `createCodec<T>(options?: CodecOptions): Codec<T>` returns a
+**3.1** `createCodec<T>(options?: CodecOptions<T>): Codec<T>` returns a
 `serialize` and a `deserialize` function for `T`:
 
 ```ts
@@ -58,10 +58,10 @@ interface CheckedCodec<in out T> {
 type Serialized<T> = buffer | { buffer: buffer; blobs: Array<defined> };
 ```
 
-**3.2** `createSerializer<T>(options?: Pick<CodecOptions, "writeChecks">)`
+**3.2** `createSerializer<T>(options?: Pick<CodecOptions<T>, "writeChecks" | "guards">)`
 returns the `serialize` function alone, typed `Serializer<T>`.
 
-**3.3** `createDeserializer<T>(options?: Pick<CodecOptions, "readChecks">)`
+**3.3** `createDeserializer<T>(options?: Pick<CodecOptions<T>, "readChecks" | "guards">)`
 returns the `deserialize` function alone, typed `Deserializer<T>`.
 
 **3.4** Every factory call site must be replaced by the transformer at compile
@@ -87,12 +87,14 @@ the order `serialize` produced them.
 written as literals at the call site, because the transformer decides from
 them what to emit. Each defaults to `false`. `readChecks` governs
 `deserialize` (section 4) and `writeChecks` governs `serialize` (3.10 and
-3.11).
+3.11). `CodecOptions.guards` must be written as an object literal at the
+call site, and runs only under one of the two (3.20).
 
 **3.9** The package exports the `DataType` namespace of width, length
 (`Length`, `Exact`), range, per-component width (`Vector2D`, `Vector3D`,
 `Transform`),
-quantization and packing brands, and `DataType.Width`, the union of the
+quantization and packing brands, the guard brand `Guarded` (3.20), and
+`DataType.Width`, the union of the
 width brands, for a type over widths to take as a constraint. What each
 brand does to the bytes is in [wire-format.md](wire-format.md). A property
 typed `DataType.Width` itself is a diagnostic (Transformer 7.2).
@@ -110,13 +112,14 @@ integer width cannot hold, or a fraction in one, a component of a
 under `Exact<T, N>` whose element is `optional`, or a `literal` that
 includes `undefined`, may be shorter than `N`, which
 [wire-format.md](wire-format.md) 6.6 makes valid; only a longer one raises.
+It also raises for a value a guard rejects (3.20).
 
 **3.11** Without `writeChecks`, `serialize` does not examine lengths, counts
 or numbers: an `Exact<T, N>` value is truncated or padded as
 [wire-format.md](wire-format.md) 6.3 and 6.7 state, a count too large for its
 width wraps as 6.8 states, and a number outside its width wraps as 4.15
 states, whatever its `DataType.Range`. `writeChecks` examines no other value,
-and no number of a float width that has no `DataType.Range`: a plain
+except through the guards of 3.20, and no number of a float width that has no `DataType.Range`: a plain
 `number`, an `f32` and an `f64` hold any number.
 
 **3.12** `Serialized<T>` decides in the type system whether `T` can hold a
@@ -133,8 +136,8 @@ call site other than a cursor codec's whose `serialize` writes, or whose
 
 **3.13** The package's own exports are the four factories, `createCursor`,
 the types `Codec`, `CheckedCodec`, `Serializer`, `Deserializer`,
-`CheckedDeserializer`, `Serialized`, `CodecOptions`, `Cursor` and
-`CursorCodec`, and `DataType`. The helper ABI is a module of its own (5.1).
+`CheckedDeserializer`, `Serialized`, `CodecOptions`, `Guards`, `Cursor`
+and `CursorCodec`, and `DataType`. The helper ABI is a module of its own (5.1).
 
 **3.14** With checks, `createCodec` returns `CheckedCodec<T>` and
 `createDeserializer` returns `CheckedDeserializer<T>`, whose second call
@@ -142,7 +145,7 @@ signature takes `unknown` as well as the first's `Serialized<T>`.
 `deserialize` reads an input of the shape `Serialized<T>` names, as 3.7
 states, and any other input raises by 4.11.
 
-**3.15** `createCursorCodec<T>(options?: CodecOptions): CursorCodec<T>`
+**3.15** `createCursorCodec<T>(options?: CodecOptions<T>): CursorCodec<T>`
 returns functions that write values of `T` into, and read them from, a cursor
 the caller owns, which codecs of different types can share:
 
@@ -197,6 +200,24 @@ list on each call.
 `createCursor` is not a factory: the transformer does not replace a call to
 it, and 3.4 does not apply.
 
+**3.20** `DataType.Guarded<T, K extends string>` is `T` with the name `K`
+of a caller's guard on it, and writes what `T` writes. `K` is one string
+literal, and one `K` names one guard, of one `T` (Transformer 4.18).
+`CodecOptions<T>.guards`, typed `Guards<T>`, supplies the guards: an object
+with one property for each `K` that `T` names, at any depth, each a
+`(value) => boolean` that takes that `K`'s `T`. Under `readChecks`,
+`deserialize` raises `@rbxts/surge: deserialize read a value its "<K>"
+guard rejects` once it has read a value its guard returns a falsy value
+for, before it reads anything after it. Under `writeChecks`, `serialize`
+raises `@rbxts/surge: serialize given a value its "<K>" guard rejects`
+before it returns, and calls each guard once for each value at its
+position, though 5.9 reads a value twice. Where a `Guarded` wraps a
+`Guarded`, the inner guard runs first. A guard runs only under the flag of
+its side, and a `guards` given where no flag is set, a key `T` names that
+`guards` lacks while a flag is set, and a key `T` does not name are
+diagnostics (Transformer 7.3). Each guard expression is evaluated once,
+when the factory runs.
+
 ## 4. What `deserialize` does with input it did not write
 
 **4.1** Without checks, `deserialize` does not examine its input. On bytes
@@ -226,12 +247,14 @@ beginning `@rbxts/surge:`.
 **4.6** Reading a blob field from an input that has no `blobs` raises a
 string beginning `@rbxts/surge:`, with or without checks.
 
-**4.7** Checks examine lengths and counts, and the two indexes of 4.9. An input
+**4.7** Checks examine lengths and counts, the two indexes of 4.9, and what
+the guards of 3.20 accept. An input
 that passes them deserializes to a value of the right type, except in its blob
 fields: each holds whatever `blobs` holds at its position, which checks
 do not examine. Which value of the right type it is, such as a number outside
 the range a caller expects, is the caller's to check, and that includes a
 number outside its `DataType.Range<Min, Max, W>`: checks do not compare it.
+A guard (3.20) is where a caller checks the value at a position.
 
 **4.8** The input buffer and the read cursor are reset at the start of every
 `deserialize` of a `T` that reads bytes, and the blob index at the start of
@@ -260,7 +283,8 @@ the table, any input but a table whose `buffer` is a buffer and whose
 `abi` module, which it imports as `@rbxts/surge/abi`: a subpath that the
 package's `typesVersions` maps to its compiled `out/abi`, so that the import
 names no build directory. Their signatures are part of the coupling in
-section 6.
+section 6. Generated code also imports the type `Guards` (3.20) from that
+module, type-only, which compiles to nothing.
 
 | Export                                              | Called                                                                                                      | Contract                                                                                                                                                                                                                                                            |
 | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -389,6 +413,7 @@ A test file named `*.spec.ts` is under `tests/src/tests/`. A path starting
 | 3.17                        | `cursor.spec.ts`: `writesTwoCodecsIntoOneCursorAndReadsThemBackInOrder`, `appendsBlobsAfterTheOnesAlreadyInTheCursor`, `boundsAReadByTheBufferNotByTheValue`                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | 3.18                        | `cursor.spec.ts`: `givesTheConstantSizeOfATypeThatHasOne`; `rbxts-transformer-surge` `test/transform.test.ts`: a cursor codec's generated code (`size: 5`, `size: undefined`)                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | 3.19                        | `cursor.spec.ts`: `createsACursorAtTheStartOfItsBufferAndBlobs`, and every other test, whose cursors `createCursor` makes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| 3.20                        | `guards.spec.ts`: every test; `rbxts-transformer-surge` `test/transform.test.ts`: `transform guards option`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | 4.1                         | Source only: the unchecked read path under `emit/`; a statement of what is not guaranteed has nothing to pin                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | 4.2–4.4                     | `checks.spec.ts`: `rejectsATruncatedPayload`, `rejectsATruncatedPackedCFrame`, `rejectsACountTheInputCannotHold`, `rejectsACountOfElementsThatReadNoBytes`                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | 4.3 (no over-rejection)     | `checks.spec.ts`: `acceptsWhatSerializeWrote`, `acceptsEveryKindThatReadsACount`, `acceptsEmptyContainers`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
@@ -413,6 +438,9 @@ A test file named `*.spec.ts` is under `tests/src/tests/`. A path starting
 
 ## Changes
 
+- `2c09a18`: adds 3.20 (`DataType.Guarded<T, K>` and the `guards` option);
+  3.1 to 3.3 and 3.15 type the options by `T`, 3.8, 3.10, 3.11 and 4.7 name
+  the guards, 3.9 lists the brand, 3.13 exports `Guards`, and 5.1 imports it.
 - `adf3119`: 3.15 to 3.17, 3.19, 5.2 and 5.6 name a cursor codec's functions
   `serialize` and `deserialize`, where they named them `write` and `read`;
   section 2 adds the two names as terms, which cover a cursor codec's only

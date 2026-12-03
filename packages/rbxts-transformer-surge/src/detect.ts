@@ -248,6 +248,43 @@ function brandRecords(checker: ts.TypeChecker, type: ts.Type): BrandRecord[] {
 }
 
 /**
+ * One application of `DataType.Guarded<T, K>`: the key `K`, or `undefined`
+ * where `K` is not one string literal, and the `T` it guards.
+ */
+export interface GuardRecord {
+	readonly key: string | undefined;
+	readonly value: ts.Type;
+}
+
+/**
+ * Every application of `DataType.Guarded` that `type` carries, innermost
+ * first. Each maps its key to its value in `_surge_guarded`, so two
+ * applications intersect into one marker of both keys, in the order they were
+ * applied, and a re-alias still carries them. The marker of one application
+ * has one property where `K` is one string literal, several where it is a
+ * union, and an index signature where it is `string` or a template literal
+ * type; the last two record no key. The marker of a union is read where
+ * every member carries it, as `DataType.Guarded<boolean, K>` does, and so is
+ * not read on `T | undefined`, which leaves it on `T`.
+ */
+export function guardRecords(checker: ts.TypeChecker, type: ts.Type): GuardRecord[] {
+	const marker = checker.getPropertyOfType(type, "_surge_guarded");
+	if (!marker || !isFromSurgePackage(marker.declarations)) {
+		return [];
+	}
+	const markerType = checker.getNonNullableType(checker.getTypeOfSymbol(marker));
+	return (markerType.isIntersection() ? markerType.types : [markerType]).map((application) => {
+		const keys = checker.getPropertiesOfType(application);
+		const value =
+			keys.length > 0
+				? checker.getTypeOfSymbol(keys[0])
+				: (checker.getIndexInfosOfType(application)[0]?.type ?? application);
+		const single = keys.length === 1 && checker.getIndexInfosOfType(application).length === 0;
+		return { key: single ? keys[0].name : undefined, value };
+	});
+}
+
+/**
  * The outermost `DataType.*` brand on `type`, with its type arguments
  * (`Packed<T>` and `Quantized<T>` give `[T]`, `Length<T, L>` gives `[T, L]`,
  * `Exact<T, N>` gives `[T, N]`, `Vector2D<X, Y>` gives `[X, Y]`,

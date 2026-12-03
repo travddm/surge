@@ -1,0 +1,308 @@
+//!optimize 2
+import { Assert, Fact } from "@rbxts/runit";
+import { DataType, createCodec, createCursor, createCursorCodec, createSerializer } from "@rbxts/surge";
+
+import { difference, hex } from "../support";
+
+// `DataType.Guarded<T, K>` and the `guards` option (Runtime API 3.20 in
+// docs/specs/runtime-api.md): a caller's guard, named at a position, that
+// `readChecks` runs on each value `deserialize` reads there and `writeChecks`
+// on each value `serialize` is given there. It changes no byte.
+
+/** The keys of the guards called since the last {@link takeCalls}, in call order. */
+let calls = new Array<string>();
+
+function takeCalls(): string {
+	const taken = calls.join(",");
+	calls = [];
+	return taken;
+}
+
+/** A guard that records its key on each call, then admits what `admit` does. */
+function logged<T>(key: string, admit: (value: T) => boolean): (value: T) => boolean {
+	return (value) => {
+		calls.push(key);
+		return admit(value);
+	};
+}
+
+type Name = DataType.Guarded<string, "name">;
+
+// Sized exactly (Transformer 5.20 in docs/specs/transformer.md): strings, a
+// width and an array of strings.
+interface Profile {
+	name: Name;
+	level: DataType.Guarded<DataType.u8, "level">;
+	aliases: Array<Name>;
+}
+interface PlainProfile {
+	name: string;
+	level: DataType.u8;
+	aliases: Array<string>;
+}
+
+const profileGuards = {
+	name: logged<string>("name", (name) => name !== "bad"),
+	level: logged<number>("level", (level) => level < 100),
+};
+const plainProfile = createCodec<PlainProfile>();
+const profileUnchecked = createCodec<Profile>();
+const profile = createCodec<Profile>({
+	readChecks: true,
+	writeChecks: true,
+	guards: {
+		name: (name) => profileGuards.name(name),
+		level: (level) => profileGuards.level(level),
+	},
+});
+const profileReadOnly = createCodec<Profile>({
+	readChecks: true,
+	guards: { name: (name) => profileGuards.name(name), level: (level) => profileGuards.level(level) },
+});
+const profileWriteOnly = createCodec<Profile>({
+	writeChecks: true,
+	guards: { name: (name) => profileGuards.name(name), level: (level) => profileGuards.level(level) },
+});
+const profileCursor = createCursorCodec<Profile>({
+	readChecks: true,
+	writeChecks: true,
+	guards: { name: (name) => profileGuards.name(name), level: (level) => profileGuards.level(level) },
+});
+
+// Written on the scratch buffer: a `Map` and a recursion helper are not sized
+// ahead of the result.
+interface Node {
+	label: Name;
+	children: Array<Node>;
+}
+interface Scratch {
+	scores: Map<string, DataType.Guarded<number, "score">>;
+	tree: Node;
+}
+const scratch = createSerializer<Scratch>({
+	writeChecks: true,
+	guards: {
+		name: logged("name", (name) => name !== "bad"),
+		score: logged("score", (score) => score >= 0),
+	},
+});
+const scratchCodec = createCodec<Scratch>({
+	readChecks: true,
+	guards: {
+		name: logged("name", (name) => name !== "bad"),
+		score: logged("score", (score) => score >= 0),
+	},
+});
+
+// The positions a guarded value can take besides a property: a union
+// variant, an optional, and the bits of a packed region, which a packed
+// `boolean`, a packed optional and a two-variant tagged union's tag are.
+interface Positions {
+	either: Name | number;
+	maybe?: DataType.Guarded<DataType.u16, "maybe">;
+	flags: DataType.Packed<{
+		on: DataType.Guarded<boolean, "on">;
+		flag?: DataType.Guarded<boolean, "flag">;
+		pick: DataType.Guarded<{ kind: "a" } | { kind: "b"; n: DataType.u8 }, "pick">;
+	}>;
+}
+const positionGuards = {
+	name: logged<string>("name", (name) => name !== "bad"),
+	maybe: logged<number>("maybe", (maybe) => maybe !== 13),
+	on: logged<boolean>("on", (on) => on),
+	flag: logged<boolean>("flag", (flag) => flag),
+	pick: logged<{ kind: "a" } | { kind: "b"; n: number }>("pick", (pick) => pick.kind === "a" || pick.n < 10),
+};
+const positions = createCodec<Positions>({
+	readChecks: true,
+	writeChecks: true,
+	guards: {
+		name: (value) => positionGuards.name(value),
+		maybe: (value) => positionGuards.maybe(value),
+		on: (value) => positionGuards.on(value),
+		flag: (value) => positionGuards.flag(value),
+		pick: (value) => positionGuards.pick(value),
+	},
+});
+const positionsUnchecked = createCodec<Positions>();
+
+interface Nested {
+	text: DataType.Guarded<DataType.Guarded<string, "inner">, "outer">;
+}
+const nested = createCodec<Nested>({
+	readChecks: true,
+	writeChecks: true,
+	guards: { inner: logged("inner", () => true), outer: logged("outer", () => true) },
+});
+
+interface Ordered {
+	first: DataType.Guarded<string, "first">;
+	second: DataType.Guarded<string, "second">;
+}
+const orderedWriter = createCodec<Ordered>();
+const ordered = createCodec<Ordered>({
+	readChecks: true,
+	guards: { first: logged("first", (text) => text !== "bad"), second: logged("second", () => true) },
+});
+
+/** The message of a call that raised, or `undefined` if it returned. */
+function rejection(run: () => unknown): string | undefined {
+	const [ok, err] = pcall(run);
+	return ok ? undefined : tostring(err);
+}
+
+/** Asserts that `run` raised the package's error for `key`'s guard on `side`. */
+function assertGuardRejected(side: "serialize" | "deserialize", key: string, run: () => unknown): void {
+	const message = rejection(run);
+	Assert.equal(
+		side === "serialize"
+			? `@rbxts/surge: serialize given a value its "${key}" guard rejects`
+			: `@rbxts/surge: deserialize read a value its "${key}" guard rejects`,
+		message,
+	);
+}
+
+function profileValue(): Profile {
+	return { name: "ada", level: 7, aliases: ["a", "b"] };
+}
+
+function positionsValue(): Positions {
+	return { either: "ada", maybe: 2, flags: { on: true, flag: true, pick: { kind: "b", n: 3 } } };
+}
+
+class GuardsTest {
+	// A guard changes no byte, whatever the flags.
+	@Fact
+	public writesTheBytesOfTheUnbrandedType(): void {
+		const value = profileValue();
+		const plain = hex(plainProfile.serialize(value));
+		Assert.equal(plain, hex(profileUnchecked.serialize(value)));
+		Assert.equal(plain, hex(profile.serialize(value)));
+		Assert.undefined(difference(value, profile.deserialize(profile.serialize(value))));
+		takeCalls();
+	}
+
+	@Fact
+	public readRejectsAValueItsGuardRejects(): void {
+		const bytes = profileUnchecked.serialize({ name: "bad", level: 7, aliases: [] });
+		assertGuardRejected("deserialize", "name", () => profile.deserialize(bytes));
+		const high = profileUnchecked.serialize({ name: "ada", level: 200, aliases: [] });
+		assertGuardRejected("deserialize", "level", () => profile.deserialize(high));
+		takeCalls();
+	}
+
+	// A rejected value stops the read: nothing after it is read or guarded.
+	@Fact
+	public readRejectsBeforeReadingFurther(): void {
+		const bytes = orderedWriter.serialize({ first: "bad", second: "fine" });
+		takeCalls();
+		assertGuardRejected("deserialize", "first", () => ordered.deserialize(bytes));
+		Assert.equal("first", takeCalls());
+		ordered.deserialize(orderedWriter.serialize({ first: "fine", second: "fine" }));
+		Assert.equal("first,second", takeCalls());
+	}
+
+	// Rejected on each of the three write paths: sized exactly, on the scratch
+	// buffer, and into a cursor.
+	@Fact
+	public writeRejectsAValueItsGuardRejects(): void {
+		assertGuardRejected("serialize", "name", () => profile.serialize({ name: "bad", level: 1, aliases: [] }));
+		assertGuardRejected("serialize", "name", () => profile.serialize({ name: "ada", level: 1, aliases: ["bad"] }));
+		assertGuardRejected("serialize", "level", () => profile.serialize({ name: "ada", level: 100, aliases: [] }));
+		assertGuardRejected("serialize", "name", () =>
+			scratch({ scores: new Map(), tree: { label: "root", children: [{ label: "bad", children: [] }] } }),
+		);
+		assertGuardRejected("serialize", "score", () =>
+			scratch({ scores: new Map([["x", -1]]), tree: { label: "root", children: [] } }),
+		);
+		assertGuardRejected("serialize", "name", () =>
+			profileCursor.serialize(createCursor(), { name: "bad", level: 1, aliases: [] }),
+		);
+		takeCalls();
+	}
+
+	@Fact
+	public aGuardRunsOnlyUnderTheFlagOfItsSide(): void {
+		const value = profileValue();
+		takeCalls();
+		const bytes = profileReadOnly.serialize(value);
+		Assert.equal("", takeCalls());
+		profileReadOnly.deserialize(bytes);
+		Assert.equal(4, takeCalls().split(",").size());
+		profileWriteOnly.serialize(value);
+		Assert.equal(4, takeCalls().split(",").size());
+		profileWriteOnly.deserialize(bytes);
+		Assert.equal("", takeCalls());
+	}
+
+	// Once per guarded value on each path, though `serialize` reads a value
+	// twice where it sizes it first.
+	@Fact
+	public callsEachGuardOncePerValue(): void {
+		const value = profileValue();
+		takeCalls();
+		const bytes = profile.serialize(value);
+		Assert.equal(4, takeCalls().split(",").size());
+		profile.deserialize(bytes);
+		Assert.equal(4, takeCalls().split(",").size());
+
+		const cursor = createCursor();
+		profileCursor.serialize(cursor, value);
+		Assert.equal(4, takeCalls().split(",").size());
+		Assert.undefined(difference(value, profileCursor.deserialize(createCursor(cursor.buffer, cursor.blobs))));
+		Assert.equal(4, takeCalls().split(",").size());
+
+		const tree: Scratch = {
+			scores: new Map([
+				["x", 1],
+				["y", 2],
+			]),
+			tree: { label: "root", children: [{ label: "leaf", children: [] }] },
+		};
+		const written = scratch(tree);
+		Assert.equal(4, takeCalls().split(",").size());
+		Assert.undefined(difference(tree, scratchCodec.deserialize(written)));
+		Assert.equal(4, takeCalls().split(",").size());
+	}
+
+	@Fact
+	public guardsAUnionVariantAnOptionalAndPackedBits(): void {
+		const value = positionsValue();
+		takeCalls();
+		Assert.undefined(difference(value, positions.deserialize(positions.serialize(value))));
+		const both = takeCalls().split(",");
+		for (const key of ["name", "maybe", "on", "flag", "pick"]) {
+			Assert.equal(2, both.filter((called) => called === key).size());
+		}
+
+		// An absent optional, and a variant that is not the guarded one, call nothing.
+		const sparse: Positions = { either: 4, flags: { on: true, pick: { kind: "a" } } };
+		Assert.undefined(difference(sparse, positions.deserialize(positions.serialize(sparse))));
+		Assert.equal("on,pick,on,pick", takeCalls());
+
+		const rejected: Array<[string, Positions]> = [
+			["name", { ...value, either: "bad" }],
+			["maybe", { ...value, maybe: 13 }],
+			["on", { ...value, flags: { ...value.flags, on: false } }],
+			["flag", { ...value, flags: { ...value.flags, flag: false } }],
+			["pick", { ...value, flags: { ...value.flags, pick: { kind: "b", n: 50 } } }],
+		];
+		for (const [key, bad] of rejected) {
+			assertGuardRejected("serialize", key, () => positions.serialize(bad));
+			const bytes = positionsUnchecked.serialize(bad);
+			assertGuardRejected("deserialize", key, () => positions.deserialize(bytes));
+		}
+		takeCalls();
+	}
+
+	@Fact
+	public runsTheInnerGuardFirst(): void {
+		takeCalls();
+		const bytes = nested.serialize({ text: "x" });
+		Assert.equal("inner,outer", takeCalls());
+		nested.deserialize(bytes);
+		Assert.equal("inner,outer", takeCalls());
+	}
+}
+
+export = GuardsTest;

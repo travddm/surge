@@ -1042,7 +1042,7 @@ describe("transform readChecks option", () => {
 		);
 		try {
 			expect(diagnostics).toHaveLength(1);
-			expect(diagnostics[0].messageText).toContain('options take "readChecks" and "writeChecks"');
+			expect(diagnostics[0].messageText).toContain('options take "readChecks", "writeChecks" and "guards"');
 		} finally {
 			cleanup();
 		}
@@ -1125,5 +1125,260 @@ describe("transform writeChecks option", () => {
 		} finally {
 			cleanup();
 		}
+	});
+});
+
+describe("transform guards option", () => {
+	/** The diagnostics of `source`, by message, after the transform. */
+	function diagnosticsOf(source: string): string[] {
+		const { diagnostics, cleanup } = runTransform(source);
+		try {
+			return diagnostics.map((diagnostic) => ts.flattenDiagnosticMessageText(diagnostic.messageText, " "));
+		} finally {
+			cleanup();
+		}
+	}
+
+	// As the printed string literal spells them, quotes escaped.
+	const READ_REJECTS = 'deserialize read a value its \\"username\\" guard rejects';
+	const WRITE_REJECTS = 'serialize given a value its \\"username\\" guard rejects';
+
+	test.each([
+		["{ readChecks: true, guards: { username: (name) => name.size() > 0 } }", true, false],
+		["{ writeChecks: true, guards: { username: (name) => name.size() > 0 } }", false, true],
+		["{ readChecks: true, writeChecks: true, guards: { username: (name) => name.size() > 0 } }", true, true],
+	])("createCodec<P>(%s) calls the guard on the sides whose flag is on", (options, read, write) => {
+		const { printed, diagnostics, cleanup } = runTransform(
+			`import { DataType, createCodec } from "@rbxts/surge";
+			interface P { name: DataType.Guarded<string, "username">; }
+			const s = createCodec<P>(${options});`,
+		);
+		try {
+			expect(diagnostics).toHaveLength(0);
+			expect(printed.includes(READ_REJECTS)).toBe(read);
+			expect(printed.includes(WRITE_REJECTS)).toBe(write);
+		} finally {
+			cleanup();
+		}
+	});
+
+	// The guard is read once, where the factory runs, into a closure local, and
+	// the type annotation gives an arrow written in the literal its parameter's
+	// type once it has left the literal.
+	test("each guard is evaluated once into a closure local, and the generated code type-checks", () => {
+		const source = `import { DataType, createCodec } from "@rbxts/surge";
+			interface P { name: DataType.Guarded<string, "username">; alias: DataType.Guarded<string, "username">; }
+			const s = createCodec<P>({ readChecks: true, writeChecks: true, guards: { username: (name) => name.size() > 0 } });`;
+		expect(typeErrorsOfGeneratedCode(source)).toEqual([]);
+		const { printed, cleanup } = runTransform(source);
+		try {
+			expect(printed.match(/name\.size\(\) > 0/g)).toHaveLength(1);
+			expect(printed).toContain('const __surge_guard1: __surge_Guards<P>["username"] = (name) =>');
+			expect(printed).toContain("type Guards as __surge_Guards");
+			// One key at two positions: one guard, called at each.
+			expect(printed.match(/__surge_guard1\(/g)).toHaveLength(4);
+		} finally {
+			cleanup();
+		}
+	});
+
+	// Every position a guarded value can take, on both sides, including those
+	// the packed region of an object writes as bits and so never reach
+	// `writeField` or `readField`.
+	test("a guard at every kind of position type-checks and is called on both sides", () => {
+		const source = `import { DataType, createCodec } from "@rbxts/surge";
+			type Name = DataType.Guarded<string, "name">;
+			interface Node { label: Name; children: Array<Node>; }
+			interface P {
+				list: Array<DataType.Guarded<DataType.u8, "byte">>;
+				maybe?: Name;
+				either: Name | number;
+				map: Map<string, DataType.Guarded<{ x: number }, "point">>;
+				counted: DataType.Length<DataType.Guarded<Array<number>, "list">, DataType.u8>;
+				nested: DataType.Guarded<DataType.Guarded<string, "inner">, "outer">;
+				packed: DataType.Packed<{
+					on: DataType.Guarded<boolean, "on">;
+					flag?: DataType.Guarded<boolean, "flag">;
+					count?: DataType.Guarded<DataType.u8, "count">;
+					pick: DataType.Guarded<{ kind: "a" } | { kind: "b"; n: number }, "pick">;
+				}>;
+				tree: Node;
+			}
+			const s = createCodec<P>({
+				readChecks: true,
+				writeChecks: true,
+				guards: {
+					name: (value) => value.size() > 0,
+					byte: (value) => value < 200,
+					point: (value) => value.x === value.x,
+					list: (value) => value.size() < 10,
+					inner: (value) => value !== "",
+					outer: (value) => value !== "x",
+					on: (value) => value,
+					flag: (value) => value,
+					count: (value) => value > 0,
+					pick: (value) => value.kind === "a",
+				},
+			});`;
+		expect(typeErrorsOfGeneratedCode(source)).toEqual([]);
+		const { printed, cleanup } = runTransform(source);
+		try {
+			for (const key of ["name", "byte", "point", "list", "inner", "outer", "on", "flag", "count", "pick"]) {
+				expect(printed).toContain(`deserialize read a value its \\"${key}\\" guard rejects`);
+				expect(printed).toContain(`serialize given a value its \\"${key}\\" guard rejects`);
+			}
+		} finally {
+			cleanup();
+		}
+	});
+
+	// A string that shares one reservation with the fixed-size bytes beside it
+	// (Transformer 5.19) is written and read outside `writeField` and
+	// `readField`: each guard is still called once on each side.
+	test("a guarded string joined with a run is checked once on each side", () => {
+		const source = `import { DataType, createCodec } from "@rbxts/surge";
+			interface P {
+				name: DataType.Guarded<string, "name">;
+				level: DataType.u8;
+				byKey: Map<DataType.Guarded<string, "key">, DataType.u8>;
+				byValue: Map<DataType.u8, DataType.Guarded<string, "value">>;
+			}
+			const s = createCodec<P>({
+				readChecks: true,
+				writeChecks: true,
+				guards: { name: (v) => v !== "", key: (v) => v !== "", value: (v) => v !== "" },
+			});`;
+		expect(typeErrorsOfGeneratedCode(source)).toEqual([]);
+		const { printed, cleanup } = runTransform(source);
+		try {
+			for (const key of ["name", "key", "value"]) {
+				expect(printed.split(`deserialize read a value its \\"${key}\\" guard rejects`)).toHaveLength(2);
+				expect(printed.split(`serialize given a value its \\"${key}\\" guard rejects`)).toHaveLength(2);
+			}
+		} finally {
+			cleanup();
+		}
+	});
+
+	test("Guarded<Guarded<T, A>, B> runs A, then B", () => {
+		const { printed, diagnostics, cleanup } = runTransform(
+			`import { DataType, createCodec } from "@rbxts/surge";
+			type Inner = DataType.Guarded<string, "inner">;
+			interface P { text: DataType.Guarded<Inner, "outer">; }
+			const s = createCodec<P>({ readChecks: true, writeChecks: true, guards: { outer: () => true, inner: () => true } });`,
+		);
+		try {
+			expect(diagnostics).toHaveLength(0);
+			for (const side of ["serialize given", "deserialize read"]) {
+				const inner = printed.indexOf(`${side} a value its \\"inner\\" guard rejects`);
+				const outer = printed.indexOf(`${side} a value its \\"outer\\" guard rejects`);
+				expect(inner).toBeGreaterThan(-1);
+				expect(outer).toBeGreaterThan(inner);
+			}
+		} finally {
+			cleanup();
+		}
+	});
+
+	// A guard changes no byte, so without a flag the code is the unbranded type's.
+	test("without checks, a guarded type emits what its unbranded type does", () => {
+		const emitted = (property: string) => {
+			const { printed, diagnostics, cleanup } = runTransform(
+				`import { DataType, createCodec } from "@rbxts/surge";
+				interface P { ${property}; flags: DataType.Packed<{ on: boolean; off: boolean }>; }
+				const s = createCodec<P>();`,
+			);
+			try {
+				expect(diagnostics).toHaveLength(0);
+				return printed.replace(property, "");
+			} finally {
+				cleanup();
+			}
+		};
+		expect(emitted('name: DataType.Guarded<Array<string>, "names">')).toBe(emitted("name: Array<string>"));
+	});
+
+	test("a codec with no flag on needs no guards", () => {
+		expect(
+			diagnosticsOf(
+				`import { DataType, createCodec, createDeserializer } from "@rbxts/surge";
+				interface P { name: DataType.Guarded<string, "username">; }
+				const s = createCodec<P>();
+				const d = createDeserializer<P>();`,
+			),
+		).toEqual([]);
+	});
+
+	test.each([
+		[
+			"guards with no flag on",
+			`createCodec<P>({ guards: { username: () => true } })`,
+			`createCodec()'s "guards" run only under "readChecks: true" or "writeChecks: true"`,
+		],
+		[
+			"guards on createSerializer with no flag on",
+			`createSerializer<P>({ guards: { username: () => true } })`,
+			`createSerializer()'s "guards" run only under "writeChecks: true"`,
+		],
+		[
+			"a key the type names that guards lacks",
+			`createCodec<P>({ readChecks: true })`,
+			`"P" names the guards "username", which "guards" must supply`,
+		],
+		[
+			"a key guards has that the type does not name",
+			`createCodec<P>({ writeChecks: true, guards: { username: () => true, other: () => true } })`,
+			`no "DataType.Guarded" in "P" names the guard "other"`,
+		],
+		[
+			"guards that are not an object literal",
+			`createCodec<P>({ readChecks: true, guards: shared })`,
+			`"guards" must be written as an object literal`,
+		],
+		[
+			"a guard written as a spread",
+			`createCodec<P>({ readChecks: true, guards: { ...shared } })`,
+			`each guard in "guards" must be written as "key: guard"`,
+		],
+		[
+			"a guard written as a method",
+			`createCodec<P>({ readChecks: true, guards: { username(value: string) { return true; } } })`,
+			`each guard in "guards" must be written as "key: guard"`,
+		],
+	])("%s reports a diagnostic", (_name, call, message) => {
+		const diagnostics = diagnosticsOf(
+			`import { DataType, createCodec, createSerializer } from "@rbxts/surge";
+			interface P { name: DataType.Guarded<string, "username">; }
+			declare const shared: { username: (value: string) => boolean };
+			const s = ${call};`,
+		);
+		expect(diagnostics).toHaveLength(1);
+		expect(diagnostics[0]).toContain(message);
+	});
+
+	test.each([
+		["a union", `DataType.Guarded<string, "a" | "b">`],
+		["string", `DataType.Guarded<string, string>`],
+		["a template literal type", "DataType.Guarded<string, `id${string}`>"],
+		["a union, re-aliased", `Keyed`],
+	])("a key that is %s reports a diagnostic", (_name, property) => {
+		const diagnostics = diagnosticsOf(
+			`import { DataType, createCodec } from "@rbxts/surge";
+			type Keyed = DataType.Guarded<number, "x" | "y">;
+			interface P { value: ${property}; }
+			const s = createCodec<P>();`,
+		);
+		expect(diagnostics).toHaveLength(1);
+		expect(diagnostics[0]).toContain(`"DataType.Guarded"'s key must be one string literal`);
+	});
+
+	test("one key at two positions of different types reports a diagnostic", () => {
+		const diagnostics = diagnosticsOf(
+			`import { DataType, createCodec } from "@rbxts/surge";
+			interface P { a: DataType.Guarded<string, "same">; b: DataType.Guarded<number, "same">; }
+			const s = createCodec<P>();`,
+		);
+		expect(diagnostics).toHaveLength(1);
+		expect(diagnostics[0]).toContain(`the guard "same" is named for "string" and for "number"`);
 	});
 });

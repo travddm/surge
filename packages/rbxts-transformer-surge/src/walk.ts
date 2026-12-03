@@ -1,10 +1,12 @@
 import type ts from "typescript";
 
 import { isFixedDatatype } from "./datatypes";
+import type { GuardRecord } from "./detect";
 import {
 	NUM_BRAND_WIDTHS,
 	getDataTypeBrand,
 	getSurgeBrand,
+	guardRecords,
 	isBuiltinCollection,
 	isFromTypesPackage,
 	isRobloxNominalType,
@@ -172,6 +174,7 @@ export class TypeWalker {
 	private readonly resolved = new Map<ts.Type, Map<boolean, Field>>();
 	private readonly inProgress = new Set<ts.Type>();
 	private readonly helperNames = new Map<ts.Type, Map<boolean, string>>();
+	private readonly guardValues = new Map<string, ts.Type>();
 	public readonly diagnostics: WalkDiagnostic[] = [];
 
 	public constructor(
@@ -181,6 +184,17 @@ export class TypeWalker {
 
 	private report(message: string, node: ts.Node): void {
 		this.diagnostics.push({ message, node });
+	}
+
+	/**
+	 * Reports what {@link report} has not reported at `node` already. A guard's
+	 * marker is read again by the walk of each type it wraps, so its diagnostic
+	 * would otherwise be reported once for each.
+	 */
+	private reportOnce(message: string, node: ts.Node): void {
+		if (!this.diagnostics.some((diagnostic) => diagnostic.message === message && diagnostic.node === node)) {
+			this.report(message, node);
+		}
 	}
 
 	private getResolved(type: ts.Type, packed: boolean): Field | undefined {
@@ -214,7 +228,81 @@ export class TypeWalker {
 		return result;
 	}
 
+	/**
+	 * `type`'s `Field`, with the keys of the `DataType.Guarded` applications on
+	 * it in its `guards`, innermost first (Transformer 4.18 in
+	 * docs/specs/transformer.md). An application that wraps another brand, or
+	 * that another brand wraps, guards the same position, so the keys are read
+	 * from the marker every application leaves on `type`, and those the walk
+	 * of an inner type already attached are not added twice.
+	 */
 	public walk(type: ts.Type, node: ts.Node, packed: boolean): Field {
+		const records = guardRecords(this.checker, type);
+		if (records.length === 0) {
+			return this.walkType(type, node, packed);
+		}
+		const keys: string[] = [];
+		for (const record of records) {
+			const key = this.guardKey(record, node);
+			if (key !== undefined && !keys.includes(key)) {
+				keys.push(key);
+			}
+		}
+		const brand = getSurgeBrand(this.checker, type);
+		let field: Field;
+		if (brand?.name === "Guarded") {
+			field = brand.args[0] ? this.walk(brand.args[0], node, packed) : { kind: "blob" };
+		} else if (brand === undefined) {
+			// A re-aliased `Guarded` with no other brand: what the innermost
+			// application wraps is the type without any of them.
+			const inner = records.find((record) => guardRecords(this.checker, record.value).length === 0);
+			field = inner ? this.walkType(inner.value, node, packed) : this.walkType(type, node, packed);
+		} else {
+			field = this.walkType(type, node, packed);
+		}
+		const attached = field.guards ?? [];
+		const added = keys.filter((key) => !attached.includes(key));
+		return added.length === 0 ? field : { ...field, guards: [...attached, ...added] };
+	}
+
+	/**
+	 * The key of one `DataType.Guarded` application, or `undefined`, with a
+	 * diagnostic, where it names none or names a key another position guards
+	 * with a different type. A guard is one function of one type, and the
+	 * factory supplies one per key.
+	 */
+	private guardKey(record: GuardRecord, node: ts.Node): string | undefined {
+		if (record.key === undefined) {
+			this.reportOnce(
+				`"DataType.Guarded"'s key must be one string literal, as in "DataType.Guarded<string, \\"name\\">" -- ` +
+					`it names the one guard in the factory's "guards" option that checks "${this.checker.typeToString(
+						record.value,
+					)}".`,
+				node,
+			);
+			return undefined;
+		}
+		const earlier = this.guardValues.get(record.key);
+		if (earlier === undefined) {
+			this.guardValues.set(record.key, record.value);
+		} else if (earlier !== record.value) {
+			this.reportOnce(
+				`the guard "${record.key}" is named for "${this.checker.typeToString(earlier)}" and for ` +
+					`"${this.checker.typeToString(record.value)}" -- a key names one guard of one type, so give ` +
+					`each type its own key.`,
+				node,
+			);
+			return undefined;
+		}
+		return record.key;
+	}
+
+	/** Each key a `DataType.Guarded` in the walked type names, with the type it guards. */
+	public getGuardKeys(): ReadonlyMap<string, ts.Type> {
+		return this.guardValues;
+	}
+
+	private walkType(type: ts.Type, node: ts.Node, packed: boolean): Field {
 		const ts_ = this.typescript;
 		const checker = this.checker;
 

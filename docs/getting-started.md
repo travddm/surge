@@ -100,16 +100,17 @@ encoded, what goes into `blobs`, and what is rejected.
 
 ## Four factories
 
-| Factory                 | Returns                                                                                           | Options                     |
-| ----------------------- | ------------------------------------------------------------------------------------------------- | --------------------------- |
-| `createCodec<T>`        | a `Codec<T>`: `{ serialize, deserialize }`, or a `CheckedCodec<T>` with `readChecks`              | `readChecks`, `writeChecks` |
-| `createSerializer<T>`   | the `serialize` function, a `Serializer<T>`                                                       | `writeChecks`               |
-| `createDeserializer<T>` | the `deserialize` function, a `Deserializer<T>`, or a `CheckedDeserializer<T>` with `readChecks`  | `readChecks`                |
-| `createCursorCodec<T>`  | a `CursorCodec<T>`: `{ serialize, deserialize, size }`, which write into and read from a `Cursor` | `readChecks`, `writeChecks` |
+| Factory                 | Returns                                                                                           | Options                               |
+| ----------------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| `createCodec<T>`        | a `Codec<T>`: `{ serialize, deserialize }`, or a `CheckedCodec<T>` with `readChecks`              | `readChecks`, `writeChecks`, `guards` |
+| `createSerializer<T>`   | the `serialize` function, a `Serializer<T>`                                                       | `writeChecks`, `guards`               |
+| `createDeserializer<T>` | the `deserialize` function, a `Deserializer<T>`, or a `CheckedDeserializer<T>` with `readChecks`  | `readChecks`, `guards`                |
+| `createCursorCodec<T>`  | a `CursorCodec<T>`: `{ serialize, deserialize, size }`, which write into and read from a `Cursor` | `readChecks`, `writeChecks`, `guards` |
 
 Each call site generates its own code. Options are written as literals at the
 call site, such as `createDeserializer<PlayerState>({ readChecks: true })`, and
-default to `false`.
+default to `false`. `guards` supplies the guards a `DataType.Guarded<T, K>` in
+the type names, which run under those checks ([data-types.md](data-types.md)).
 
 ## Many values in one buffer
 

@@ -4,6 +4,17 @@ import { type FactoryName, declaredSerializedCarriesBlobs, resolveFactoryName } 
 import { ABI_MODULE, Emitter, constantSize, importAlias } from "./emit";
 import { TypeWalker } from "./walk";
 
+/** What a call site's options argument asks for (Transformer 3.3 in docs/specs/transformer.md). */
+interface CallOptions {
+	readChecks: boolean;
+	writeChecks: boolean;
+	/** The `guards` property, and each guard in it by key. */
+	guards?: { readonly node: ts.Node; readonly byKey: ReadonlyMap<string, ts.Expression> };
+}
+
+/** The type-only export the closure's guard locals are annotated with (Transformer 5.32). */
+const GUARDS_TYPE = "Guards";
+
 /**
  * `rbxts-transformer-surge`'s entry point. Registered in a project's
  * `tsconfig.json` `plugins` by package name (see docs/getting-started.md),
@@ -91,11 +102,8 @@ export default function transform(program: ts.Program, _config: unknown, extras:
 			 * Each option belongs to one side, so a factory that has no such side
 			 * does not take it: accepting it would say it does something.
 			 */
-			function readOptions(
-				factoryName: FactoryName,
-				node: ts.CallExpression,
-			): { readChecks: boolean; writeChecks: boolean } | undefined {
-				const result = { readChecks: false, writeChecks: false };
+			function readOptions(factoryName: FactoryName, node: ts.CallExpression): CallOptions | undefined {
+				const result: CallOptions = { readChecks: false, writeChecks: false };
 				const [options, ...rest] = node.arguments;
 				if (options === undefined) {
 					return result;
@@ -117,12 +125,21 @@ export default function transform(program: ts.Program, _config: unknown, extras:
 						: factoryName === "createDeserializer"
 							? ["readChecks"]
 							: ["readChecks", "writeChecks"];
-				const described = accepted.map((name) => `"${name}"`).join(" and ");
+				const named = [...accepted, "guards"].map((name) => `"${name}"`);
+				const described = `${named.slice(0, -1).join(", ")} and ${named[named.length - 1]}`;
 				for (const property of options.properties) {
 					const name =
 						typescript.isPropertyAssignment(property) && typescript.isIdentifier(property.name)
 							? property.name.text
 							: undefined;
+					if (name === "guards") {
+						const guards = readGuards((property as ts.PropertyAssignment).initializer);
+						if (guards === undefined) {
+							return undefined;
+						}
+						result.guards = { node: property, byKey: guards };
+						continue;
+					}
 					if (name !== "readChecks" && name !== "writeChecks") {
 						report(property, `${factoryName}()'s options take ${described}.`);
 						return undefined;
@@ -152,7 +169,54 @@ export default function transform(program: ts.Program, _config: unknown, extras:
 					}
 					result[name] = value.kind === typescript.SyntaxKind.TrueKeyword;
 				}
+				// A guard runs only under the flag of its side, so guards with
+				// neither on would say they check what nothing checks.
+				if (result.guards !== undefined && !result.readChecks && !result.writeChecks) {
+					report(
+						result.guards.node,
+						`${factoryName}()'s "guards" run only under ${accepted
+							.map((name) => `"${name}: true"`)
+							.join(" or ")} -- turn the checks on, or leave the guards out.`,
+					);
+					return undefined;
+				}
 				return result;
+			}
+
+			/**
+			 * The guards of an options argument's `guards`, by key (Transformer 3.3
+			 * in docs/specs/transformer.md): an object literal whose properties are
+			 * each a key and an expression, which the closure evaluates once.
+			 */
+			function readGuards(guards: ts.Expression): Map<string, ts.Expression> | undefined {
+				if (!typescript.isObjectLiteralExpression(guards)) {
+					report(
+						guards,
+						`"guards" must be written as an object literal at the call site, of one guard per key.`,
+					);
+					return undefined;
+				}
+				const byKey = new Map<string, ts.Expression>();
+				for (const property of guards.properties) {
+					if (typescript.isShorthandPropertyAssignment(property)) {
+						byKey.set(property.name.text, property.name);
+						continue;
+					}
+					if (
+						typescript.isPropertyAssignment(property) &&
+						(typescript.isIdentifier(property.name) || typescript.isStringLiteral(property.name))
+					) {
+						byKey.set(property.name.text, property.initializer);
+						continue;
+					}
+					report(
+						property,
+						`each guard in "guards" must be written as "key: guard", with the key as a name or a ` +
+							`string literal, as in "username: (name) => name.size() > 0".`,
+					);
+					return undefined;
+				}
+				return byKey;
 			}
 
 			function visit(node: ts.Node): ts.Node {
@@ -177,11 +241,88 @@ export default function transform(program: ts.Program, _config: unknown, extras:
 				return typescript.visitEachChild(node, visit, ctx);
 			}
 
+			/**
+			 * One closure local for each guard of `options` (Transformer 5.32 in
+			 * docs/specs/transformer.md), and the map from its key to it, or
+			 * `undefined` where a key does not match the type. A key `T` names
+			 * must be in `guards` where a flag is on, and a key in `guards` must
+			 * be one `T` names. With no flag on, `readOptions` has refused
+			 * `guards`, and no guard runs, so `T` needs none.
+			 *
+			 * Each local is annotated `Guards<T>[key]`, which gives a guard written
+			 * as an arrow function its parameter's type: moved out of the options
+			 * literal, it would lose the contextual type the literal gave it.
+			 */
+			function guardLocals(
+				node: ts.CallExpression,
+				typeArgumentNode: ts.TypeNode,
+				keys: ReadonlyMap<string, ts.Type>,
+				options: CallOptions,
+			): { byKey: Map<string, ts.Identifier>; decls: ts.Statement[] } | undefined {
+				const f = ctx.factory;
+				const result = { byKey: new Map<string, ts.Identifier>(), decls: [] as ts.Statement[] };
+				if (!options.readChecks && !options.writeChecks) {
+					return result;
+				}
+				const given = options.guards?.byKey ?? new Map<string, ts.Expression>();
+				let matches = true;
+				const missing = [...keys.keys()].filter((key) => !given.has(key));
+				if (missing.length > 0) {
+					report(
+						options.guards?.node ?? node,
+						`"${checker.typeToString(checker.getTypeFromTypeNode(typeArgumentNode))}" names the guards ` +
+							`${missing.map((key) => `"${key}"`).join(", ")}, which "guards" must supply while ` +
+							`"readChecks" or "writeChecks" is on.`,
+					);
+					matches = false;
+				}
+				for (const [key, expression] of given) {
+					if (!keys.has(key)) {
+						report(
+							expression.parent,
+							`no "DataType.Guarded" in "${checker.typeToString(
+								checker.getTypeFromTypeNode(typeArgumentNode),
+							)}" names the guard "${key}", so it would never run -- remove it, or name it in the type.`,
+						);
+						matches = false;
+					}
+				}
+				if (!matches) {
+					return undefined;
+				}
+				let index = 0;
+				for (const [key, expression] of given) {
+					index += 1;
+					const local = f.createIdentifier(importAlias(`guard${index}`));
+					result.byKey.set(key, local);
+					result.decls.push(
+						f.createVariableStatement(
+							undefined,
+							f.createVariableDeclarationList(
+								[
+									f.createVariableDeclaration(
+										local,
+										undefined,
+										f.createIndexedAccessTypeNode(
+											f.createTypeReferenceNode(importAlias(GUARDS_TYPE), [typeArgumentNode]),
+											f.createLiteralTypeNode(f.createStringLiteral(key)),
+										),
+										typescript.visitNode(expression, visit) as ts.Expression,
+									),
+								],
+								typescript.NodeFlags.Const,
+							),
+						),
+					);
+				}
+				return result;
+			}
+
 			function buildReplacement(
 				factoryName: FactoryName,
 				node: ts.CallExpression,
 				typeArgumentNode: ts.TypeNode,
-				options: { readChecks: boolean; writeChecks: boolean },
+				options: CallOptions,
 			): ts.Expression {
 				const f = ctx.factory;
 				const type = checker.getTypeFromTypeNode(typeArgumentNode);
@@ -195,6 +336,10 @@ export default function transform(program: ts.Program, _config: unknown, extras:
 					// Left untransformed: the diagnostics fail the build before emit.
 					return node;
 				}
+				const guards = guardLocals(node, typeArgumentNode, walker.getGuardKeys(), options);
+				if (guards === undefined) {
+					return node;
+				}
 
 				// Only the sides the factory returns are emitted, so the closure
 				// declares, and the file imports, only what those sides use.
@@ -204,9 +349,11 @@ export default function transform(program: ts.Program, _config: unknown, extras:
 				// (Runtime API 3 in docs/specs/runtime-api.md).
 				const isCursor = factoryName === "createCursorCodec";
 				const emitter = new Emitter(typescript, f, walker.getHelperFields(), {
-					...options,
+					readChecks: options.readChecks,
+					writeChecks: options.writeChecks,
 					sides: { write: needsWrite, read: needsRead },
 					cursor: isCursor,
+					guards: guards.byKey,
 				});
 
 				const valueParam = f.createParameterDeclaration(
@@ -573,7 +720,11 @@ export default function transform(program: ts.Program, _config: unknown, extras:
 
 				emitter.usedImports.forEach((name) => usedImports.add(name));
 
+				if (guards.decls.length > 0) {
+					usedImports.add(GUARDS_TYPE);
+				}
 				const closureDecls = [
+					...guards.decls,
 					...(needsWrite ? emitter.writeStateDecls() : []),
 					...(needsRead ? emitter.readStateDecls() : []),
 					...emitter.blobStateDecls(),
@@ -616,7 +767,7 @@ export default function transform(program: ts.Program, _config: unknown, extras:
 							.sort()
 							.map((name) =>
 								f.createImportSpecifier(
-									false,
+									name === GUARDS_TYPE,
 									f.createIdentifier(name),
 									f.createIdentifier(importAlias(name)),
 								),

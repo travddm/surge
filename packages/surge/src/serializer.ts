@@ -92,6 +92,46 @@ type PartCarriesBlobs<T, Seen extends unknown[]> = T extends string | number | b
 							: true;
 
 /**
+ * The `DataType.Guarded` markers in `T`, one object per guarded value, each
+ * mapping a key to the value it guards (Runtime API 3.20 in
+ * docs/specs/runtime-api.md). It looks through the types
+ * {@link MayCarryBlobs} does, meets each type on a recursive path once, and
+ * stops at a type the transformer encodes as itself or passes through as a
+ * blob, which can hold no marker of its own beyond its own brand.
+ */
+type GuardMarkers<T, Seen extends unknown[] = []> = T extends unknown ? PartGuardMarkers<T, Seen> : never;
+
+/** One member of a union, as {@link GuardMarkers} reads it. */
+type PartGuardMarkers<T, Seen extends unknown[]> =
+	| ("_surge_guarded" extends keyof T ? NonNullable<T["_surge_guarded" & keyof T]> : never)
+	| (T extends string | number | boolean | undefined | void | buffer | EncodedRobloxType
+			? never
+			: Includes<Seen, T> extends true
+				? never
+				: T extends ReadonlyArray<infer E>
+					? GuardMarkers<E, [...Seen, T]>
+					: T extends ReadonlyMap<infer K, infer V>
+						? GuardMarkers<K | V, [...Seen, T]>
+						: T extends ReadonlySet<infer E>
+							? GuardMarkers<E, [...Seen, T]>
+							: [Extract<keyof T, `_nominal_${string}`>] extends [never]
+								? { [K in FieldKey<T>]-?: GuardMarkers<T[K], [...Seen, T]> }[FieldKey<T>]
+								: never);
+
+/** The intersection of the members of `U`. */
+type Intersect<U> = (U extends unknown ? (part: U) => void : never) extends (all: infer I) => void ? I : never;
+
+/**
+ * The `guards` option for `T`: for each key a `DataType.Guarded` in `T`
+ * names, a function that takes the value it guards and returns whether that
+ * value is admitted. A key used at two positions takes the intersection of
+ * the two values, which the transformer also reports unless the two are the
+ * same type.
+ */
+export type Guards<T> =
+	Intersect<GuardMarkers<T>> extends infer M ? { readonly [K in keyof M]: (value: M[K]) => boolean } : never;
+
+/**
  * What `serialize` returns: the buffer alone for a `T` that can hold no blob,
  * and otherwise a table of the buffer and `blobs`, the values the buffer
  * cannot carry.
@@ -147,7 +187,7 @@ function notConfigured(): never {
  * Options read at the call site, where they must be written as literals: the
  * transformer decides what to emit from them at compile time.
  */
-export interface CodecOptions {
+export interface CodecOptions<T = unknown> {
 	/**
 	 * Check, on every read, that `deserialize` stays inside the input buffer,
 	 * and that a count it reads back is one the rest of the input could hold.
@@ -162,8 +202,9 @@ export interface CodecOptions {
 	 * can send anything. The game's own bytes, such as what the server sends a
 	 * client or what the game saved to a `DataStore`, do not need it. It costs
 	 * a branch per read, and a check of the input's shape per call. It checks lengths, counts, and the
-	 * indexes that name an enum item or a packed rotation, and no other value:
-	 * a payload that is the right shape but the wrong data still deserializes.
+	 * indexes that name an enum item or a packed rotation, and runs
+	 * {@link guards}. Past those, a payload that is the right shape but the
+	 * wrong data still deserializes.
 	 */
 	readonly readChecks?: boolean;
 	/**
@@ -180,9 +221,23 @@ export interface CodecOptions {
 	 * so it costs a branch per container and per ranged or integer-width
 	 * number, on the write side only. A type with no `DataType.Exact`, no
 	 * narrowed `DataType.Length`, no `DataType.Range` and no integer width gets
-	 * no check, and pays nothing.
+	 * no check, and pays nothing. It also runs {@link guards}.
 	 */
 	readonly writeChecks?: boolean;
+	/**
+	 * The guards each `DataType.Guarded<V, K>` in `T` names, keyed by `K`,
+	 * each `(value: V) => boolean`. Each is evaluated once, where the factory
+	 * runs, and called on a guarded value by the side whose flag is on: by
+	 * `deserialize` under `readChecks`, and by `serialize` under
+	 * `writeChecks`. A value its guard returns `false` for raises a string
+	 * beginning `@rbxts/surge: ` that names the key.
+	 *
+	 * Written as an object literal at the call site, since the transformer
+	 * reads its keys. With a flag of the factory's sides on, it holds every
+	 * key `T` names; with none on, it is left out, since no guard would run
+	 * (Runtime API 3.20 in docs/specs/runtime-api.md).
+	 */
+	readonly guards?: Guards<T>;
 }
 
 /**
@@ -190,14 +245,14 @@ export interface CodecOptions {
  * Runtime API 3.4 in docs/specs/runtime-api.md). Calling this directly means the
  * transformer isn't registered for this project.
  */
-export function createCodec<T>(options: CodecOptions & { readonly readChecks: true }): CheckedCodec<T>;
-export function createCodec<T>(options?: CodecOptions): Codec<T>;
-export function createCodec<T>(options?: CodecOptions): CheckedCodec<T> {
+export function createCodec<T>(options: CodecOptions<T> & { readonly readChecks: true }): CheckedCodec<T>;
+export function createCodec<T>(options?: CodecOptions<T>): Codec<T>;
+export function createCodec<T>(options?: CodecOptions<T>): CheckedCodec<T> {
 	return notConfigured();
 }
 
 /** See {@link createCodec}. Takes the write side of {@link CodecOptions}. */
-export function createSerializer<T>(options?: Pick<CodecOptions, "writeChecks">): Serializer<T> {
+export function createSerializer<T>(options?: Pick<CodecOptions<T>, "writeChecks" | "guards">): Serializer<T> {
 	return notConfigured();
 }
 
@@ -248,13 +303,17 @@ export interface CursorCodec<in out T> {
 }
 
 /** See {@link createCodec} and {@link CursorCodec}. Takes both sides of {@link CodecOptions}. */
-export function createCursorCodec<T>(options?: CodecOptions): CursorCodec<T> {
+export function createCursorCodec<T>(options?: CodecOptions<T>): CursorCodec<T> {
 	return notConfigured();
 }
 
 /** See {@link createCodec}. Takes the read side of {@link CodecOptions}. */
-export function createDeserializer<T>(options: { readonly readChecks: true }): CheckedDeserializer<T>;
-export function createDeserializer<T>(options?: Pick<CodecOptions, "readChecks">): Deserializer<T>;
-export function createDeserializer<T>(options?: Pick<CodecOptions, "readChecks">): CheckedDeserializer<T> {
+export function createDeserializer<T>(
+	options: Pick<CodecOptions<T>, "guards"> & { readonly readChecks: true },
+): CheckedDeserializer<T>;
+export function createDeserializer<T>(options?: Pick<CodecOptions<T>, "readChecks" | "guards">): Deserializer<T>;
+export function createDeserializer<T>(
+	options?: Pick<CodecOptions<T>, "readChecks" | "guards">,
+): CheckedDeserializer<T> {
 	return notConfigured();
 }
