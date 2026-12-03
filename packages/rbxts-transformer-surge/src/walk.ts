@@ -1394,7 +1394,8 @@ export class TypeWalker {
 		}
 		// Every opaque constituent goes through the blob channel alike, so
 		// they are one `blob` variant, which keeps their guards only where
-		// every one of them has the same.
+		// every one of them has the same. One key names one type, so that
+		// holds only where one opaque member is guarded and it is the only one.
 		const opaqueFields = all.filter((f) => f.kind === "blob");
 		const opaque = opaqueFields.length > 0;
 		const fields = all.filter((f) => f.kind !== "blob");
@@ -1407,8 +1408,7 @@ export class TypeWalker {
 			);
 			this.report(
 				`the guard "${key}" is on one of this union's opaque members, which the blob channel passes ` +
-					`through alike, so it cannot run on that member alone -- guard every opaque member with the ` +
-					`same keys, or the whole union.`,
+					`through alike, so it cannot run on that member alone -- guard the whole union instead.`,
 				node,
 			);
 			return { kind: "blob" };

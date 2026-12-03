@@ -213,8 +213,9 @@ export abstract class EmitContext {
 		side: "write" | "read",
 		out: ts.Statement[],
 		// Where the value's static type is not the guard's, as a whole tagged
-		// union's is, it is cast to the guard's parameter. A `blob`'s always is.
-		cast = field.kind === "blob",
+		// union's is, it is cast to the guard's parameter. A `blob`'s always is,
+		// and so is a union's, which reads as `unknown` where a member is opaque.
+		cast = field.kind === "blob" || field.kind === "guardedUnion",
 	): void {
 		if (field.guards === undefined || !(side === "write" ? this.writeChecks : this.readChecks)) {
 			return;

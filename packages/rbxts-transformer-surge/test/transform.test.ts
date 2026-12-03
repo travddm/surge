@@ -1437,6 +1437,35 @@ describe("transform guards on positions the walk builds itself", () => {
 		);
 		expect(checks.diagnostics).toHaveLength(1);
 		expect(checks.diagnostics[0]).toContain(`the guard "a" is on one of this union's opaque members`);
+		// One key names one type, so the only guard that can run there is on the whole union.
+		expect(checks.diagnostics[0]).toContain("-- guard the whole union instead.");
+	});
+
+	test("a guard on a whole union with opaque members runs once, and the generated code type-checks", () => {
+		const source = codec(
+			`interface P { target: DataType.Guarded<Part | Model | Vector3, "a">; }`,
+			`a: (target) => target !== undefined`,
+		);
+		const checks = checksOf(source);
+		expect(checks.diagnostics).toEqual([]);
+		expect([checks.read("a"), checks.write("a")]).toEqual([1, 1]);
+		expect(typeErrorsOfGeneratedCode(source)).toEqual([]);
+	});
+
+	test("a guarded variant of a packed tagged union keeps its guard and its bytes", () => {
+		const declaration = (variant: string) =>
+			`interface P { f: DataType.Packed<{ pick: ${variant} | { kind: "b" } }>; }`;
+		const source = codec(
+			declaration(`DataType.Guarded<{ kind: "a"; n: DataType.u8 }, "g">`),
+			`g: (pick) => pick.n < 10`,
+		);
+		const checks = checksOf(source);
+		expect(checks.diagnostics).toEqual([]);
+		expect([checks.read("g"), checks.write("g")]).toEqual([1, 1]);
+		expect(typeErrorsOfGeneratedCode(source)).toEqual([]);
+		expect(emittedWithoutChecks(declaration(`DataType.Guarded<{ kind: "a"; n: DataType.u8 }, "g">`))).toBe(
+			emittedWithoutChecks(declaration(`{ kind: "a"; n: DataType.u8 }`)),
+		);
 	});
 
 	test("the element of a packed Set keeps its guard, for each member present", () => {
