@@ -39,7 +39,8 @@ These have no dependency on the order above, and can land at any time:
   keyed by the item's `Name`, for generated code run outside Roblox, where
   the default write keyed by the item finds no index.
 - [squash-column.md](squash-column.md): Squash, the most used standalone
-  Luau serializer, as a column of the benchmark, once its version is chosen.
+  Luau serializer, as a column of the benchmark, once typings that match its
+  current release are published.
 - [flamework-macro-interop.md](flamework-macro-interop.md): a factory call
   inside the arguments of a Flamework macro that takes caller metadata, such
   as runit's `Assert.equal`, makes Flamework's transformer fail.
