@@ -70,7 +70,7 @@ declarations (4.10).
 | TypeScript type                                                                                                                                  | `Field` kind                                                                |
 | ------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
 | a type that depends on a type parameter, such as `T`, `keyof T` or `T["a"]`                                                                      | a diagnostic (4.9)                                                          |
-| a type that carries a `DataType` brand and adds a property to the type the brand is applied over                                                 | a diagnostic (4.19)                                                         |
+| a type that carries a `DataType` brand and adds a property or an index signature to the type the brand is applied over                           | a diagnostic (4.19)                                                         |
 | `DataType.Packed<T>`                                                                                                                             | `T`'s kind, with `T` walked as a packed subtree                             |
 | `DataType.Length<T, L>`                                                                                                                          | `T`'s kind, with the count `L` sets                                         |
 | `DataType.Exact<T, N>`                                                                                                                           | `T`'s kind, with the exact length `N`                                       |
@@ -257,14 +257,16 @@ for `Vector2D`, `Vector3D` or `Transform`. A type that carries a brand,
 through an intersection such as `DataType.Packed<Flags> & { coins: number }`
 or as an interface that extends a branded type, can have a property its base
 lacks, or one whose declarations are not the base's, as `inner` in
-`Packed<{ inner: { a: boolean } }> & { inner: { coins: number } }`. The
-`_surge_` markers `@rbxts/surge` declares are not counted. Where the base can
-hold a Luau table, an object, an array, a tuple, a `Map` or a `Set` that is
-not a `@rbxts/types` type, each such property is a diagnostic (7.2), because
-the brand would leave it out of the bytes; it belongs inside the type the
-brand wraps, as in `Packed<Flags & { coins: number }>`. Where the base is a
-primitive or a Roblox type, which holds no properties at run time, such a
-property is a diagnostic only when it is not a marker. A marker's type,
+`Packed<{ inner: { a: boolean } }> & { inner: { coins: number } }`. It can
+also have an index signature that its base lacks, or one with another key or
+value type. The `_surge_` markers `@rbxts/surge` declares are not counted.
+Where the base can hold a Luau table, an object, an array, a tuple, a `Map`
+or a `Set` that is not a `@rbxts/types` type, each such property and index
+signature is a diagnostic (7.2), because the brand would leave it out of the
+bytes; it belongs inside the type the brand wraps, as in
+`Packed<Flags & { coins: number }>`. Where the base is a primitive or a Roblox
+type, which holds no properties at run time, an index signature is a
+diagnostic, and a property is one only when it is not a marker. A marker's type,
 `undefined` aside, is one literal value, one enum member, a unique symbol or
 `never`, so `DataType.u32 & { readonly __brand: "PlayerId" }` walks to
 `num(u32)`. An intersection of brands where none wraps the others carries no
@@ -747,8 +749,9 @@ is the string `" surge"`, with a leading space, so roblox-ts prints it as
   with another `T` elsewhere in the walk (4.18).
 - a `Guarded` on an opaque member of a union that has another opaque member
   (4.18).
-- a property that a type carrying a brand adds to the brand's base, or
-  changes, other than a marker on a primitive or Roblox base (4.19).
+- a property or an index signature that a type carrying a brand adds to the
+  brand's base, or changes, other than a marker on a primitive or Roblox base
+  (4.19).
 
 A union with a constituent that reports one of these reports that diagnostic
 alone, and none of its own for the union.
@@ -845,9 +848,9 @@ of `rbxts-transformer-surge`, cited by `describe` block. Source paths are in
 ## Changes
 
 - `d6ade5f`: adds 4.19, with a 4.1 row, a sentence in 4.3 and a 7.2 entry: a
-  property that an intersection or an `extends` adds to a brand's type is a
-  diagnostic, where it was left out of the bytes with none, except a marker
-  on a primitive or Roblox type.
+  property or an index signature that an intersection or an `extends` adds
+  to a brand's type is a diagnostic, where it was left out of the bytes with
+  none, except a marker on a primitive or Roblox type.
 - `9a846f8`: adds 4.18 (`DataType.Guarded<T, K>`, a caller's guard named at
   a position) and 5.32 (the guard calls `readChecks` and `writeChecks` emit);
   3.3 takes a `guards` option, 4.1 adds its row, 4.3 resolves it first, 5.1

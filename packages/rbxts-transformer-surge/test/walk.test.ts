@@ -2215,6 +2215,18 @@ describe("TypeWalker brands with properties added to them", () => {
 			"a composition of brands",
 			"interface A { a: boolean; } interface T { s: DataType.Length<DataType.Packed<A[]>, DataType.u8> & { coins: number }; }",
 		],
+		[
+			"an index signature added to a packed object",
+			"interface Flags { a: boolean; } interface T { s: DataType.Packed<Flags> & Record<string, boolean>; }",
+		],
+		[
+			"an interface that extends a packed object with an index signature",
+			"interface Flags { a: boolean; } interface Save extends DataType.Packed<Flags> { [key: string]: boolean; } interface T { s: Save; }",
+		],
+		[
+			"an index signature merged into a counted Record's",
+			"interface T { s: DataType.Length<Record<string, number>, DataType.u8> & Record<string, 1>; }",
+		],
 	])("%s is reported", (_name, source) => {
 		const { field, diagnostics } = walkBrand(source);
 		expect(diagnostics.map((diagnostic) => diagnostic.message)).toEqual([
@@ -2250,6 +2262,7 @@ describe("TypeWalker brands with properties added to them", () => {
 		],
 		["a union of literals", 'interface T { s: DataType.u8 & { kind: "a" | "b" }; }'],
 		["a boolean", "interface T { s: DataType.u8 & { flag: boolean }; }"],
+		["an index signature", "interface T { s: DataType.u8 & Record<string, number>; }"],
 	])("a property that is not a marker on %s is reported", (_name, source) => {
 		const { field, diagnostics } = walkBrand(source);
 		expect(diagnostics.map((diagnostic) => diagnostic.message)).toEqual([
@@ -2310,6 +2323,12 @@ describe("TypeWalker brands with properties added to them", () => {
 		],
 		["an exact tuple of objects", "interface A { a: number; } interface T { s: DataType.Exact<[A, ...A[]], 2>; }"],
 		["a counted Map of itself", "type M = DataType.Length<Map<string, M>, DataType.u8>; interface T { s: M; }"],
+		["a counted Record", "interface T { s: DataType.Length<Record<string, number>, DataType.u8>; }"],
+		[
+			"a counted Record of itself",
+			"type R = DataType.Length<Record<string, R>, DataType.u8>; interface T { s: R; }",
+		],
+		["a counted array", "interface T { s: DataType.Length<string[], DataType.u8>; }"],
 	])("%s is not reported", (_name, source) => {
 		const { field, diagnostics } = walkBrand(source);
 		expect(diagnostics).toHaveLength(0);

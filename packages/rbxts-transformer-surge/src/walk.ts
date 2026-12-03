@@ -784,8 +784,8 @@ export class TypeWalker {
 	// ---- properties added to a brand --------------------------------------
 
 	/**
-	 * Reports the properties that an intersection or an `extends` adds to a
-	 * brand's type, or whose type it changes (Transformer 4.19 in
+	 * Reports the properties and index signatures that an intersection or an
+	 * `extends` adds to a brand's type, or whose type it changes (Transformer 4.19 in
 	 * docs/specs/transformer.md). The brand walks only the type it is applied
 	 * over, so each would be left out of the bytes. A number, a string, a
 	 * boolean or a Roblox type holds no properties at run time, so there a
@@ -828,23 +828,35 @@ export class TypeWalker {
 			}
 			return table || !this.isMarkerProperty(property);
 		});
-		if (added.length === 0) {
+		// An index signature is never a marker. One that the base and the
+		// added type both declare is merged into a new one, so the value
+		// types are compared.
+		const baseIndexes = checker.getIndexInfosOfType(base);
+		const addedIndexes = checker
+			.getIndexInfosOfType(type)
+			.filter((info) => !baseIndexes.some((b) => b.keyType === info.keyType && b.type === info.type));
+		const names = [
+			...added.map((property) => `"${checker.symbolToString(property)}"`),
+			...addedIndexes.map((info) => `"[key: ${checker.typeToString(info.keyType)}]"`),
+		];
+		if (names.length === 0) {
 			return false;
 		}
-		const names = added.map((property) => `"${checker.symbolToString(property)}"`).join(", ");
+		const listed = names.join(", ");
+		const pronoun = names.length === 1 ? "it" : "them";
 		const baseName = checker.typeToString(base);
 		if (table) {
 			this.report(
 				`"DataType.${brand.name}" encodes only the type it wraps, "${baseName}", and this type adds to it or ` +
-					`changes ${names}, which would not be written -- move ${added.length === 1 ? "it" : "them"} ` +
-					`inside the type the brand wraps, as in "DataType.Packed<Flags & { coins: number }>", or into an ` +
-					`object that holds the branded value.`,
+					`changes ${listed}, which would not be written -- move ${pronoun} inside the object the brand ` +
+					`wraps, as in "DataType.Packed<Flags & { coins: number }>", or into an object that holds the ` +
+					`branded value.`,
 				node,
 			);
 		} else {
 			this.report(
-				`"${baseName}" holds no properties of its own at run time, so ${names}, added to ` +
-					`"DataType.${brand.name}", would not be written -- remove ${added.length === 1 ? "it" : "them"}, ` +
+				`"${baseName}" holds no properties of its own at run time, so ${listed}, added to ` +
+					`"DataType.${brand.name}", would not be written -- remove ${pronoun}, ` +
 					`or make each a marker whose type is one literal, a unique symbol or "never", such as ` +
 					`"readonly __brand: \\"PlayerId\\"".`,
 				node,
