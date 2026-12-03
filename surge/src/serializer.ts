@@ -233,16 +233,17 @@ export function createCursor(bytes: buffer = buffer.create(0), blobs: Array<defi
  * Writes values of `T` into a {@link Cursor} and reads them back from one
  * (Runtime API 3.15 to 3.18 in docs/specs/runtime-api.md).
  *
- * `write` writes at `cursor.offset` and moves it past the value. A value that
- * does not fit grows the buffer: `cursor.buffer` is then a new buffer that
- * holds every byte before the value, so read it back after each write. Blobs
- * are appended to `cursor.blobs`. `read` reads at `cursor.offset`, takes blobs
- * from `cursor.blobIndex`, and moves both past the value. `size` is the bytes
- * every value of `T` writes, or `undefined` where that depends on the value.
+ * `serialize` writes at `cursor.offset` and moves it past the value. A value
+ * that does not fit grows the buffer: `cursor.buffer` is then a new buffer
+ * that holds every byte before the value, so read it back after each write.
+ * Blobs are appended to `cursor.blobs`. `deserialize` reads at
+ * `cursor.offset`, takes blobs from `cursor.blobIndex`, and moves both past
+ * the value. `size` is the bytes every value of `T` writes, or `undefined`
+ * where that depends on the value.
  */
 export interface CursorCodec<in out T> {
-	write: (cursor: Cursor, value: T) => void;
-	read: (cursor: Cursor) => T;
+	serialize: (cursor: Cursor, value: T) => void;
+	deserialize: (cursor: Cursor) => T;
 	size: number | undefined;
 }
 

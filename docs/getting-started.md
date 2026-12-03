@@ -100,12 +100,12 @@ encoded, what goes into `blobs`, and what is rejected.
 
 ## Four factories
 
-| Factory                 | Returns                                                                                          | Options                     |
-| ----------------------- | ------------------------------------------------------------------------------------------------ | --------------------------- |
-| `createCodec<T>`        | a `Codec<T>`: `{ serialize, deserialize }`, or a `CheckedCodec<T>` with `readChecks`             | `readChecks`, `writeChecks` |
-| `createSerializer<T>`   | the `serialize` function, a `Serializer<T>`                                                      | `writeChecks`               |
-| `createDeserializer<T>` | the `deserialize` function, a `Deserializer<T>`, or a `CheckedDeserializer<T>` with `readChecks` | `readChecks`                |
-| `createCursorCodec<T>`  | a `CursorCodec<T>`: `{ write, read, size }`, which write into and read from a `Cursor`           | `readChecks`, `writeChecks` |
+| Factory                 | Returns                                                                                           | Options                     |
+| ----------------------- | ------------------------------------------------------------------------------------------------- | --------------------------- |
+| `createCodec<T>`        | a `Codec<T>`: `{ serialize, deserialize }`, or a `CheckedCodec<T>` with `readChecks`              | `readChecks`, `writeChecks` |
+| `createSerializer<T>`   | the `serialize` function, a `Serializer<T>`                                                       | `writeChecks`               |
+| `createDeserializer<T>` | the `deserialize` function, a `Deserializer<T>`, or a `CheckedDeserializer<T>` with `readChecks`  | `readChecks`                |
+| `createCursorCodec<T>`  | a `CursorCodec<T>`: `{ serialize, deserialize, size }`, which write into and read from a `Cursor` | `readChecks`, `writeChecks` |
 
 Each call site generates its own code. Options are written as literals at the
 call site, such as `createDeserializer<PlayerState>({ readChecks: true })`, and
@@ -123,15 +123,17 @@ const moves = createCursorCodec<Move>();
 const chats = createCursorCodec<Chat>();
 
 const out = createCursor();
-moves.write(out, move);
-chats.write(out, chat);
+moves.serialize(out, move);
+chats.serialize(out, chat);
 // `out.buffer` holds both, up to `out.offset`; send them, and `out.blobs`.
 
 const input = createCursor(received, receivedBlobs);
-const firstMove = moves.read(input);
-const firstChat = chats.read(input);
+const firstMove = moves.deserialize(input);
+const firstChat = chats.deserialize(input);
 ```
 
+A cursor codec's `serialize` and `deserialize` take the cursor first, and
+`serialize` returns nothing: it moves the cursor past the value it wrote.
 `createCursor` starts a cursor at offset 0 of the buffer and the blob list it
 is given, or of new empty ones. A write that does not fit grows the buffer,
 so read `cursor.buffer` back after writing rather than keeping the buffer you

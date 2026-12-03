@@ -1,7 +1,7 @@
 # Runtime API specification
 
 Status: current
-Applies to: commit `a5d8094` (no tagged release yet)
+Applies to: commit `adf3119` (no tagged release yet)
 
 ## 1. Scope
 
@@ -17,6 +17,9 @@ packages is in [../getting-started.md](../getting-started.md).
 
 - **Factory**: `createCodec`, `createSerializer`, `createDeserializer`, or
   `createCursorCodec`.
+- **`serialize`** and **`deserialize`**: the functions 3.1 to 3.3 return. A
+  cursor codec's functions have the same names (3.15), and a statement covers
+  them only where it names a cursor codec.
 - **Call site**: one call of a factory with a type argument, which the
   transformer replaces with a serializer generated for that type.
 - **Generated code**: the Luau the transformer emits in place of a call site.
@@ -152,31 +155,32 @@ interface Cursor {
 }
 
 interface CursorCodec<in out T> {
-	write: (cursor: Cursor, value: T) => void;
-	read: (cursor: Cursor) => T;
+	serialize: (cursor: Cursor, value: T) => void;
+	deserialize: (cursor: Cursor) => T;
 	size: number | undefined;
 }
 ```
 
-**3.16** `write(cursor, value)` writes at `cursor.offset` of `cursor.buffer`
-the bytes `serialize` writes for `value`, and sets `cursor.offset` past them.
-Where they do not fit, `cursor.buffer` becomes a new buffer that holds every
-byte of the old one before `cursor.offset`, followed by the value; a buffer
-the caller read from `cursor.buffer` before the call is then not the one
-written to. `write` appends the value's blobs to `cursor.blobs`, after the
-values already in it, in the order 3.6 states. `writeChecks` governs `write`
-as it governs `serialize` (3.10 and 3.11). `write` does not check the
-cursor, which the caller builds: for a `T` that writes bytes, an `offset` past
-the buffer's length raises a Luau error, not one of the package's.
+**3.16** A cursor codec's `serialize(cursor, value)` writes at
+`cursor.offset` of `cursor.buffer` the bytes `serialize(value)` writes for
+`value`, and sets `cursor.offset` past them. Where they do not fit,
+`cursor.buffer` becomes a new buffer that holds every byte of the old one
+before `cursor.offset`, followed by the value; a buffer the caller read from
+`cursor.buffer` before the call is then not the one written to. It appends
+the value's blobs to `cursor.blobs`, after the values already in it, in the
+order 3.6 states. `writeChecks` governs it as it governs `serialize(value)`
+(3.10 and 3.11). It does not check the cursor, which the caller builds: for
+a `T` that writes bytes, an `offset` past the buffer's length raises a Luau
+error, not one of the package's.
 
-**3.17** `read(cursor)` reads a value of `T` at `cursor.offset` of
-`cursor.buffer`, takes its blobs from `cursor.blobs` starting at
-`cursor.blobIndex`, and sets both past what it read. Under `readChecks`, each
-read is bounded against the length of `cursor.buffer`, and a count against
-the bytes after the read cursor in it (4.2 and 4.3), not against the end of
-the value: a count that the bytes of later values can hold is admitted, and
-those bytes are read as its elements. `read` does not check the cursor
-itself, which the caller builds.
+**3.17** A cursor codec's `deserialize(cursor)` reads a value of `T` at
+`cursor.offset` of `cursor.buffer`, takes its blobs from `cursor.blobs`
+starting at `cursor.blobIndex`, and sets both past what it read. Under
+`readChecks`, each read is bounded against the length of `cursor.buffer`, and
+a count against the bytes after the read cursor in it (4.2 and 4.3), not
+against the end of the value: a count that the bytes of later values can
+hold is admitted, and those bytes are read as its elements. It does not check
+the cursor itself, which the caller builds.
 
 **3.18** `size` is the number of bytes every value of `T` writes, where that
 does not depend on the value, and `undefined` otherwise: the size of
@@ -188,7 +192,8 @@ even where every value writes the same bytes.
 returns a new cursor whose `buffer` is `bytes`, whose `blobs` is `blobs`, and
 whose `offset` and `blobIndex` are 0. It holds `bytes` and `blobs`
 themselves, not copies. `bytes` defaults to a buffer of no bytes, which a
-`write` grows as 3.16 states, and `blobs` to a new empty list on each call.
+cursor codec's `serialize` grows as 3.16 states, and `blobs` to a new empty
+list on each call.
 `createCursor` is not a factory: the transformer does not replace a call to
 it, and 3.4 does not apply.
 
@@ -278,7 +283,7 @@ and so does a `deserialize` of a `T` that holds no recursive type
 (Transformer 4.2 and 5.3). A `serialize` of such a `T` that is not sized
 exactly declares its own cursor, and copies the scratch buffer and its
 capacity from the closure on each call and stores them back before it
-returns. A cursor codec's `write` and `read` take this
+returns. A cursor codec's `serialize` and `deserialize` take this
 state from the cursor on each call, as locals of their own where `T` holds no
 recursive type, and into the closure otherwise (3.16 and 3.17).
 
@@ -308,16 +313,17 @@ created at, unless `table.create` does not accept the answer, which raises.
 `serialize` must not start while a `serialize` of the same serializer is
 running, and a `deserialize` must not start while a `deserialize` of the same
 serializer is running, whatever `T` is, and neither may a cursor codec's
-`write` or `read` while a call of the same function of that codec is running.
-No `write` or `read` may start into a cursor while another `write` or `read`
-into the same cursor is running, whatever codec makes it: each takes the
-cursor's offset when it starts and stores its own back when it ends, so the
-running call overwrites what the other wrote or read. A call that starts
-anyway resets the cursor that the running call uses, where the serializer
-holds it, and a `serialize` that copies the scratch buffer from the closure
-(5.2) writes over the bytes the running call has written in it. The running
-`serialize` then returns wrong bytes without an error, and the running
-`deserialize` reads the rest of its value from the other call's input.
+`serialize` or `deserialize` while a call of the same function of that codec
+is running. No cursor codec's `serialize` or `deserialize` may start into a
+cursor while another into the same cursor is running, whatever codec makes
+it: each takes the cursor's offset when it starts and stores its own back
+when it ends, so the running call overwrites what the other wrote or read.
+A call that starts anyway resets the cursor that the running call uses,
+where the serializer holds it, and a `serialize` that copies the scratch
+buffer from the closure (5.2) writes over the bytes the running call has
+written in it. The running `serialize` then returns wrong bytes without an
+error, and the running `deserialize` reads the rest of its value from the
+other call's input.
 
 **5.7** A serializer runs code that it did not generate only through the
 metamethods of a table it is given. Only a metamethod can therefore start a
@@ -407,6 +413,10 @@ A test file named `*.spec.ts` is under `tests/src/tests/`. A path starting
 
 ## Changes
 
+- `adf3119`: 3.15 to 3.17, 3.19, 5.2 and 5.6 name a cursor codec's functions
+  `serialize` and `deserialize`, where they named them `write` and `read`;
+  section 2 adds the two names as terms, which cover a cursor codec's only
+  where a statement names one.
 - `a5d8094`: 3.9 and 3.10 name `DataType.Vector2D<X, Y>`, and spell
   `DataType.Vector3D<X, Y, Z>` where they spelled `DataType.Vector<X, Y, Z>`.
 - `bc9b386`: 3.10 and 4.7 spell `DataType.Range<Min, Max, W>`.

@@ -553,12 +553,12 @@ test("a cursor codec writes into the caller's buffer and gives its state back", 
 	const luau = readCompiledLuau("tests/cursor.spec.luau");
 	assert.match(
 		luau,
-		/write = function[(]cursor, value[)]\n\s+local __surge_scratch = cursor[.]buffer\n\s+local __surge_capacity = buffer[.]len[(]__surge_scratch[)]\n\s+local __surge_cursor = cursor[.]offset$/m,
+		/serialize = function[(]cursor, value[)]\n\s+local __surge_scratch = cursor[.]buffer\n\s+local __surge_capacity = buffer[.]len[(]__surge_scratch[)]\n\s+local __surge_cursor = cursor[.]offset$/m,
 	);
 	assert.match(luau, /\n\s+cursor[.]buffer = __surge_scratch\n\s+cursor[.]offset = __surge_cursor\n\s+end,/);
 	assert.match(
 		luau,
-		/read = function[(]cursor[)]\n\s+local __surge_input = cursor[.]buffer\n\s+local __surge_readCursor = cursor[.]offset$/m,
+		/deserialize = function[(]cursor[)]\n\s+local __surge_input = cursor[.]buffer\n\s+local __surge_readCursor = cursor[.]offset$/m,
 	);
 	assert.match(luau, /local __surge_writeBlobCount = #__surge_writeBlobs$/m);
 	assert.match(luau, /\n\s+cursor[.]blobIndex = __surge_readBlobIndex\n/);

@@ -24,14 +24,14 @@ export function cursorAdapter<T>(codec: CursorCodec<T>): Adapter<T> {
 			if (cursor.blobs.size() > 0) {
 				table.clear(cursor.blobs);
 			}
-			codec.write(cursor, value);
+			codec.serialize(cursor, value);
 			return { bytes: cursor.offset, side: cursor.blobs.size(), payload: cursor };
 		},
 		decode: (payload) => {
 			const input = payload as Cursor;
 			input.offset = 0;
 			input.blobIndex = 0;
-			return codec.read(input);
+			return codec.deserialize(input);
 		},
 	};
 }

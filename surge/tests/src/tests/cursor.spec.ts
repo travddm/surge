@@ -78,12 +78,12 @@ class CursorTest {
 		createCursor().blobs.push("other");
 		Assert.equal(0, out.blobs.size());
 		const model = new Instance("Part");
-		spawned.write(out, { model, health: 3 });
+		spawned.serialize(out, { model, health: 3 });
 		// It holds the buffer and the list it is given, not copies.
 		const input = createCursor(out.buffer, out.blobs);
 		Assert.equal(true, input.buffer === out.buffer);
 		Assert.equal(true, input.blobs === out.blobs);
-		const back = spawned.read(input);
+		const back = spawned.deserialize(input);
 		Assert.equal(model, back.model);
 		Assert.equal(3, back.health);
 		Assert.equal(out.offset, input.offset);
@@ -95,18 +95,18 @@ class CursorTest {
 		const second: Chat = { text: "hello", channel: 2 };
 		const third: Move = { id: 65535, at: new Vector3(-1, 0.5, 4) };
 		const cursor = cursorOf(64);
-		move.write(cursor, first);
-		chat.write(cursor, second);
-		move.write(cursor, third);
+		move.serialize(cursor, first);
+		chat.serialize(cursor, second);
+		move.serialize(cursor, third);
 		// The same bytes, one after another, as `serialize` writes for each.
 		Assert.equal(
 			hex(moveCodec.serialize(first)) + hex(chatCodec.serialize(second)) + hex(moveCodec.serialize(third)),
 			hex(written(cursor)),
 		);
 		const back = reading(cursor);
-		Assert.equal(undefined, difference(first, move.read(back)));
-		Assert.equal(undefined, difference(second, chat.read(back)));
-		Assert.equal(undefined, difference(third, move.read(back)));
+		Assert.equal(undefined, difference(first, move.deserialize(back)));
+		Assert.equal(undefined, difference(second, chat.deserialize(back)));
+		Assert.equal(undefined, difference(third, move.deserialize(back)));
 		Assert.equal(cursor.offset, back.offset);
 	}
 
@@ -118,12 +118,12 @@ class CursorTest {
 			for (const i of $range(1, 20)) {
 				const value: Chat = { text: string.rep("x", i), channel: i };
 				values.push(value);
-				chat.write(cursor, value);
+				chat.serialize(cursor, value);
 			}
 			Assert.equal(true, buffer.len(cursor.buffer) >= cursor.offset);
 			const back = reading(cursor);
 			for (const value of values) {
-				Assert.equal(undefined, difference(value, chat.read(back)));
+				Assert.equal(undefined, difference(value, chat.deserialize(back)));
 			}
 			Assert.equal(cursor.offset, back.offset);
 		}
@@ -152,17 +152,17 @@ class CursorTest {
 		const second = new Instance("Folder");
 		const cursor = cursorOf(16);
 		cursor.blobs.push("before");
-		move.write(cursor, { id: 1, at: Vector3.zero });
-		spawned.write(cursor, { model: first, health: 10 });
-		spawned.write(cursor, { model: second, health: 20, tag: "tagged" });
+		move.serialize(cursor, { id: 1, at: Vector3.zero });
+		spawned.serialize(cursor, { model: first, health: 10 });
+		spawned.serialize(cursor, { model: second, health: 20, tag: "tagged" });
 		Assert.equal(4, cursor.blobs.size());
 		const back = reading(cursor);
 		back.blobIndex = 1;
-		Assert.equal(1, move.read(back).id);
-		const one = spawned.read(back);
+		Assert.equal(1, move.deserialize(back).id);
+		const one = spawned.deserialize(back);
 		Assert.equal(first, one.model);
 		Assert.equal(undefined, one.tag);
-		const two = spawned.read(back);
+		const two = spawned.deserialize(back);
 		Assert.equal(second, two.model);
 		Assert.equal("tagged", two.tag);
 		Assert.equal(4, back.blobIndex);
@@ -181,12 +181,12 @@ class CursorTest {
 		};
 		const cursor = cursorOf(0);
 		// Twice, so state left over from the first write would show in the second.
-		node.write(cursor, value);
-		node.write(cursor, value);
+		node.serialize(cursor, value);
+		node.serialize(cursor, value);
 		Assert.equal(6, cursor.blobs.size());
 		const back = reading(cursor);
 		for (const _ of $range(1, 2)) {
-			const result = node.read(back);
+			const result = node.deserialize(back);
 			Assert.equal(parts[0], result.part);
 			Assert.equal(3, result.children[1].id);
 			Assert.equal(parts[2], result.children[1].part);
@@ -208,11 +208,11 @@ class CursorTest {
 		// fits the buffer, which holds the second value after it, so it is read,
 		// and its third element is the first byte of the second value's count.
 		const cursor = cursorOf(32);
-		countedChecked.write(cursor, { list: [1, 2] });
-		countedChecked.write(cursor, { list: [3] });
+		countedChecked.serialize(cursor, { list: [1, 2] });
+		countedChecked.serialize(cursor, { list: [3] });
 		buffer.writeu8(cursor.buffer, 0, 3);
 		const back = reading(cursor);
-		Assert.equal(undefined, difference({ list: [1, 2, 1] }, countedChecked.read(back)));
+		Assert.equal(undefined, difference({ list: [1, 2, 1] }, countedChecked.deserialize(back)));
 	}
 }
 

@@ -18,7 +18,7 @@ const [ok, request] = pcall(() => readRequest(input));
 
 |                | `readChecks`                                                                                                                                                           | `writeChecks`                                                                                                                                                                                                                                                                               |
 | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Governs        | `deserialize`, and a cursor codec's `read`                                                                                                                             | `serialize`, and a cursor codec's `write`                                                                                                                                                                                                                                                   |
+| Governs        | `deserialize`, a cursor codec's included                                                                                                                               | `serialize`, a cursor codec's included                                                                                                                                                                                                                                                      |
 | Guards against | input a client crafted, read on the server                                                                                                                             | a value of the game's own that does not fit its `DataType` brands                                                                                                                                                                                                                           |
 | Rejects        | an input that is not what `serialize` returns, a read past the end, a count the rest cannot hold, an enum index past its items, a packed rotation code that names none | an `Exact<T, N>` value longer than `N`, or shorter where its elements cannot be absent, a count too large for its `u8`, `u16` or `u24` width, a number its `Range<Min, Max, W>` does not admit, a number or a `Vector2D`, `Vector3D` or `Transform` component its integer width cannot hold |
 | Taken by       | `createDeserializer`, `createCodec`, `createCursorCodec`                                                                                                               | `createSerializer`, `createCodec`, `createCursorCodec`                                                                                                                                                                                                                                      |
@@ -61,10 +61,11 @@ blob field's type before using it. Reading past the end of `blobs` raises
 with or without `readChecks`, and so does reading a blob field from an input
 with no `blobs` array.
 
-A cursor codec's `read` with `readChecks` stays inside `cursor.buffer`, not
-inside the value it reads. In a buffer that holds several values, a count in
-one value can reach into the values after it, and `read` reads their bytes as
-its elements. It does not check the cursor, which the caller builds.
+A cursor codec's `deserialize` with `readChecks` stays inside
+`cursor.buffer`, not inside the value it reads. In a buffer that holds
+several values, a count in one value can reach into the values after it, and
+`deserialize` reads their bytes as its elements. It does not check the
+cursor, which the caller builds.
 
 After a call that raised, the serializer is ready for the next call: nothing
 it keeps between calls is left half-read.
@@ -116,14 +117,15 @@ A serializer can keep its buffer and cursors between calls. A `serialize` must
 not start while the same serializer's `serialize` is running, whatever its
 type: the second call can reset the cursor the first one uses, or write over
 the bytes the first has written in the buffer they share, and the first then
-returns wrong bytes without an error. The same holds for `deserialize`,
-and for a cursor codec's `write` and `read`.
+returns wrong bytes without an error. The same holds for `deserialize`, and
+for a cursor codec's `serialize` and `deserialize`.
 
 Two different serializers may overlap: one may run inside a call of the
 other, and each returns what it returns when it runs alone. A cursor is the
-exception: no `write` or `read` into a cursor may start while another into the
-same cursor is running, whatever codec makes it, because each takes the
-cursor's offset when it starts and stores its own back when it ends.
+exception: no `serialize` or `deserialize` into a cursor may start while
+another into the same cursor is running, whatever codec makes it, because
+each takes the cursor's offset when it starts and stores its own back when it
+ends.
 
 A serializer runs code it did not generate only through the metamethods of a
 table it is given, so the rule matters only for a value with a metatable:

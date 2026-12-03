@@ -795,7 +795,7 @@ describe("transform generated code", () => {
 		const { printed, cleanup } = runTransform(source(""));
 		try {
 			expect(printed).toMatch(
-				/write: \(cursor: \{[^]*?\}, value: T\) => \{\n\s+let __surge_scratch = cursor\.buffer;/,
+				/serialize: \(cursor: \{[^]*?\}, value: T\) => \{\n\s+let __surge_scratch = cursor\.buffer;/,
 			);
 			expect(printed).toContain("let __surge_capacity = buffer.len(__surge_scratch);");
 			expect(printed).toContain("let __surge_cursor = cursor.offset;");
@@ -815,7 +815,7 @@ describe("transform generated code", () => {
 			expect(printed).toContain("size: 5");
 			expect(printed).toContain("size: undefined");
 			// A shape that writes and reads nothing uses nothing of the cursor.
-			expect(printed).toMatch(/write: \(_cursor: /);
+			expect(printed).toMatch(/serialize: \(_cursor: /);
 		} finally {
 			cleanup();
 		}
