@@ -635,7 +635,9 @@ region is read and before the region is written, and the inner `bool` of a
 packed `optional` only where the value is present. A guarded `str` or
 `buffer` that shares its reservation with a run (5.19) is checked before the
 run's fields. Without the flag of its side, a guard is not called and the
-side emits what the unbranded type emits.
+side emits what the unbranded type emits, except that 5.5 counts a guarded
+field's local whatever the flags, so a run near the limit of locals may end
+sooner.
 
 ## 6. Injected imports
 

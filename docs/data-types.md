@@ -146,7 +146,7 @@ interface Profile {
 
 export const profile = createCodec<Profile>({
 	readChecks: true,
-	guards: { username: (name) => utf8.len(name)[0] !== false },
+	guards: { username: (name) => typeIs(utf8.len(name)[0], "number") },
 });
 ```
 
