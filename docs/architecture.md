@@ -20,11 +20,11 @@ the faster design is in
 
 ## Two packages, one repository
 
-- **`@rbxts/surge`** (`surge/`) is the runtime package the generated code
+- **`@rbxts/surge`** (`packages/surge/`) is the runtime package the generated code
   calls: the scratch-buffer helpers, the packed `CFrame` codec, and the
   `DataType` brands. roblox-ts compiles it to Luau.
   [specs/runtime-api.md](specs/runtime-api.md) specifies it.
-- **`rbxts-transformer-surge`** (`rbxts-transformer-surge/`) is the
+- **`rbxts-transformer-surge`** (`packages/rbxts-transformer-surge/`) is the
   TypeScript transformer that replaces each factory call with generated code.
   It is plain Node, runs only at compile time, and has no run-time code.
   [specs/transformer.md](specs/transformer.md) specifies it.
@@ -55,20 +55,21 @@ its own directory
 ## Repository layout
 
 ```text
-surge/                        the repository
-├── surge/                    @rbxts/surge
-│   ├── src/                  the runtime package, compiled by roblox-ts to out/
-│   ├── test/                 golden checks on the compiled Luau (plain Node)
-│   └── tests/                a standalone npm project: the round-trip suite and
-│       ├── src/tests/        the benchmark harness, built through the real
-│       ├── src/bench/        transformer and this package
-│       └── scripts/          the Lune shim and runners, and the Studio runner
-├── rbxts-transformer-surge/  the transformer
-│   ├── src/                  detection, the walk, the Field IR, and the emitter
-│   └── test/                 Jest suites, which compile against surge's own src/
-├── docs/                     all documentation for both packages
-├── scripts/                  the tag script CI runs once the checks pass
-├── AGENTS.md                 the entry point for contributors
+surge/                            the repository
+├── packages/                     the two packages
+│   ├── surge/                    @rbxts/surge
+│   │   ├── src/                  the runtime package, compiled by roblox-ts to out/
+│   │   ├── test/                 golden checks on the compiled Luau (plain Node)
+│   │   └── tests/                a standalone npm project: the round-trip suite and
+│   │       ├── src/tests/        the benchmark harness, built through the real
+│   │       ├── src/bench/        transformer and this package
+│   │       └── scripts/          the Lune shim and runners, and the Studio runner
+│   └── rbxts-transformer-surge/  the transformer
+│       ├── src/                  detection, the walk, the Field IR, and the emitter
+│       └── test/                 Jest suites, which compile against surge's own src/
+├── docs/                         all documentation for both packages
+├── scripts/                      the tag script CI runs once the checks pass
+├── AGENTS.md                     the entry point for contributors
 └── mise.toml, package.json, cspell.json, cspell.shared.json, .prettierrc,
     .markdownlint.json, .github/workflows/, .vscode/, .githooks/,
     surge.code-workspace
@@ -84,7 +85,7 @@ workspace.
 
 ## How the two are built together
 
-`surge/tests/` depends on both packages, on surge through `file:..` and on
+`packages/surge/tests/` depends on both packages, on surge through `file:..` and on
 the transformer through `file:../../rbxts-transformer-surge`.
 `tests/.npmrc` sets `install-links=true`, so each is packed and built by its
 own `prepare` script exactly as a consumer's install builds it, rather than

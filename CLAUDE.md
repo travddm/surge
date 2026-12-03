@@ -12,7 +12,7 @@ wins. This file adds only what is particular to Claude Code:
   commit message with a word cspell does not know fails the next
   `mise run ci`, so write commit messages in words it knows, or add a real
   word to `cspell.shared.json`.
-- The two packages are `surge/` and `rbxts-transformer-surge/`. Run
+- The two packages are `packages/surge/` and `packages/rbxts-transformer-surge/`. Run
   `mise run ci` at the repository root, which checks the root files and
   both packages; inside a package's directory, the same command checks only
   that package. The spell step that reads the commit message is the root's.

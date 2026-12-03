@@ -116,8 +116,8 @@ files are part of the release's documentation.
 
 ### Publishing
 
-- `@rbxts/surge` publishes from `surge/` with `--access public`, and
-  `rbxts-transformer-surge` publishes from `rbxts-transformer-surge/`. Each
+- `@rbxts/surge` publishes from `packages/surge/` with `--access public`, and
+  `rbxts-transformer-surge` publishes from `packages/rbxts-transformer-surge/`. Each
   package drops `"private": true`. `prepare` builds the compiled output
   before a publish, as it does for a git install.
 - Every publish is staged. The release run uses npm's staged publishing

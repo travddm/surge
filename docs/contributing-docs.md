@@ -50,7 +50,7 @@ Prose, in every document and in code comments:
 - A path in prose, such as `tests/src/tests/`, is relative to the directory
   of the package it belongs to, and a path such as `docs/specs/` is relative
   to the repository root. Name the package's directory, as in
-  `surge/tests/`, where the page does not make the package clear.
+  `packages/surge/tests/`, where the page does not make the package clear.
 - `mise run lint:fix` and `mise run format:fix` before the change is
   finished. markdownlint holds a line to 100 columns outside tables and code
   blocks, and `mise run spell` checks every word — add a real one to

@@ -2,30 +2,30 @@
 
 The entry point for anyone changing `rbxts-transformer-surge`, person or
 agent. This directory holds the transformer only. The repository's
-[AGENTS.md](../AGENTS.md) holds the rules and the commands for both packages.
-The documentation is in [docs/](../docs/), the runtime package the
-transformer generates calls to is in [surge/](../surge/), and the tests that
-run what it generates are in `surge/tests/`.
+[AGENTS.md](../../AGENTS.md) holds the rules and the commands for both packages.
+The documentation is in [docs/](../../docs/), the runtime package the
+transformer generates calls to is in [packages/surge/](../surge/), and the tests that
+run what it generates are in `packages/surge/tests/`.
 
 ## Documentation
 
 Every document is in the repository's `docs/`. The ones this package answers to:
 
-| Document                                             | Owns                                                                   |
-| ---------------------------------------------------- | ---------------------------------------------------------------------- |
-| [specs/transformer.md](../docs/specs/transformer.md) | What the transformer detects, classifies, emits and reports            |
-| [specs/wire-format.md](../docs/specs/wire-format.md) | The bytes the generated code writes                                    |
-| [specs/runtime-api.md](../docs/specs/runtime-api.md) | The runtime functions the generated code calls                         |
-| [supported-types.md](../docs/supported-types.md)     | What a user is told about each type                                    |
-| [contributing.md](../docs/contributing.md)           | Setup, every task, and working across both packages                    |
-| [coding-standards.md](../docs/coding-standards.md)   | Formatting, types, naming, file organization and comments              |
-| [testing.md](../docs/testing.md)                     | What `mise run ci` checks, and how to write a test                     |
-| [AGENTS.md](../AGENTS.md)                            | the repository's rules, and which document each kind of change updates |
+| Document                                                | Owns                                                                   |
+| ------------------------------------------------------- | ---------------------------------------------------------------------- |
+| [specs/transformer.md](../../docs/specs/transformer.md) | What the transformer detects, classifies, emits and reports            |
+| [specs/wire-format.md](../../docs/specs/wire-format.md) | The bytes the generated code writes                                    |
+| [specs/runtime-api.md](../../docs/specs/runtime-api.md) | The runtime functions the generated code calls                         |
+| [supported-types.md](../../docs/supported-types.md)     | What a user is told about each type                                    |
+| [contributing.md](../../docs/contributing.md)           | Setup, every task, and working across both packages                    |
+| [coding-standards.md](../../docs/coding-standards.md)   | Formatting, types, naming, file organization and comments              |
+| [testing.md](../../docs/testing.md)                     | What `mise run ci` checks, and how to write a test                     |
+| [AGENTS.md](../../AGENTS.md)                            | the repository's rules, and which document each kind of change updates |
 
 ## Setup
 
 Run `mise run setup` at the repository root;
-[contributing.md](../docs/contributing.md) has the rest.
+[contributing.md](../../docs/contributing.md) has the rest.
 
 ## Commands
 
@@ -47,11 +47,11 @@ and `mise run format:fix` also cover surge and the root files:
   kind needs. `src/index.ts` finds call sites and reads their options, and
   `src/detect.ts` recognizes surge's factories and brands.
 - The Jest suites under `test/` compile their fixtures against surge's own
-  declarations in `surge/src/`, which `test/harness.ts` maps to
+  declarations in `packages/surge/src/`, which `test/harness.ts` maps to
   `@rbxts/surge` and `@rbxts/surge/abi`. Only the tests read them: this
   package depends on nothing in surge at run time.
 - What the generated code does when it runs is tested by surge's round-trip
-  suite in `surge/tests/`, which compiles through this transformer. Run
+  suite in `packages/surge/tests/`, which compiles through this transformer. Run
   `mise run ci` at the repository root after a change here: it checks this
   package, then surge, whose `tests:install` copies this package first.
 
@@ -64,7 +64,7 @@ and `mise run format:fix` also cover surge and the root files:
   fall back to something that compiles but is wrong.
 - A change to what the generated code does, or to a diagnostic, changes
   the specifications in `docs/specs/` in the same commit; see the
-  repository's [AGENTS.md](../AGENTS.md).
+  repository's [AGENTS.md](../../AGENTS.md).
 - Review a snapshot change before accepting it with `npx jest -u`.
 
 ## Verifying changes

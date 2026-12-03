@@ -1,7 +1,7 @@
 # Transformer specification
 
 Status: current
-Applies to: commit `adf3119` (no tagged release yet)
+Applies to: commit `86d986c` (no tagged release yet)
 
 ## 1. Scope
 
@@ -677,7 +677,7 @@ throws only on a broken internal invariant.
 `walk`, `emit`, `fold`, `transform` and `detect` below are the `test/*.test.ts` files
 of `rbxts-transformer-surge`, cited by `describe` block. Source paths are in
 `rbxts-transformer-surge` unless they name `@rbxts/surge`, and
-`test/golden.test.mjs` and `tests/src/tests/` are in `surge/`.
+`test/golden.test.mjs` and `tests/src/tests/` are in `packages/surge/`.
 
 | Statement | Pinned by                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -744,6 +744,8 @@ of `rbxts-transformer-surge`, cited by `describe` block. Source paths are in
 
 ## Changes
 
+- `86d986c`: Conformance places the golden checks and the suites in
+  `packages/surge/`, where it placed them in `surge/`.
 - `adf3119`: 5.3 and 5.30 name a cursor codec's functions `serialize` and
   `deserialize`, where they named them `write` and `read`; section 2 takes the
   two names as terms from Runtime API section 2.

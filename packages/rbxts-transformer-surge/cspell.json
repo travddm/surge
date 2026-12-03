@@ -1,6 +1,6 @@
 {
 	"version": "0.2",
-	"import": ["../cspell.shared.json"],
+	"import": ["../../cspell.shared.json"],
 	"files": ["*.{md,txt,yaml,yml}", "**/*.{md,txt,yaml,yml}", "LICENSE"],
 	"useGitignore": true,
 	"cache": {
@@ -8,5 +8,5 @@
 		"cacheLocation": "node_modules/.cache/cspell/.cspellcache",
 		"cacheStrategy": "content"
 	},
-	"ignorePaths": [".gitignore", ".vscode/**", "/package.json"]
+	"ignorePaths": [".gitignore", ".vscode/**", "*.snap", "/package.json"]
 }

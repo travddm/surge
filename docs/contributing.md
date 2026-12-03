@@ -8,8 +8,8 @@ git clone https://github.com/travddm/surge
 cd surge && mise run setup && mise run ci
 ```
 
-The repository holds two packages, each in a directory of its own: `surge/`
-is `@rbxts/surge`, and `rbxts-transformer-surge/` is the transformer.
+The repository holds two packages, each in a directory of its own: `packages/surge/`
+is `@rbxts/surge`, and `packages/rbxts-transformer-surge/` is the transformer.
 `docs/` and the files at the root belong to both. `mise run setup` installs
 the tools that the root's `mise.toml` pins (Node) and each package's
 (surge's Rojo, Lune, `run-in-roblox`, Blink and Zap), and runs `npm install`
@@ -55,15 +55,15 @@ surge only:
 
 ## Working across both packages
 
-- `surge/tests/` holds copies of both packages, not links. After a change to
+- `packages/surge/tests/` holds copies of both packages, not links. After a change to
   either one, `mise run tests:install` copies it again; `mise run ci` and the
   benchmark tasks that build `tests/` do that first
   ([specs/test-harness.md](specs/test-harness.md) section 6).
 - A change that spans both packages is one commit. CI checks both packages
   at the same commit (see CI in [testing.md](testing.md)).
 - The transformer's Jest suites compile against surge's declarations in
-  `surge/src/`, so a change there can fail them. `mise run ci` at the root
-  runs them; inside `surge/`, it does not.
+  `packages/surge/src/`, so a change there can fail them. `mise run ci` at the root
+  runs them; inside `packages/surge/`, it does not.
 - A change that moves bytes changes `tests/src/tests/bytes.spec.ts` and the
   size table in the same commit.
 - Documentation changes in the same commit as the code it describes; the
@@ -114,7 +114,7 @@ a Windows shell override to Git Bash, because the tasks assume a POSIX shell.
 
 `surge.code-workspace` opens three folders in one window: surge, the
 transformer, and the repository root, which shows `docs/` and the root files
-and hides the two package directories. It carries its own `settings` block
+and hides `packages/`. It carries its own `settings` block
 because VS Code reads window-scoped settings, such as the task buttons, the
 TypeScript SDK path and the icon theme, only from the workspace file when
 more than one folder is open. The labels carry each folder's name so that

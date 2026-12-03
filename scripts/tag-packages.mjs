@@ -26,8 +26,8 @@ import { execFileSync } from "node:child_process";
 import { isDeepStrictEqual } from "node:util";
 
 const PACKAGES = [
-	{ directory: "surge", prefix: "surge" },
-	{ directory: "rbxts-transformer-surge", prefix: "transformer" },
+	{ directory: "packages/surge", prefix: "surge" },
+	{ directory: "packages/rbxts-transformer-surge", prefix: "transformer" },
 ];
 
 const RELEASE_TAG_PATTERN = "v[0-9]*";

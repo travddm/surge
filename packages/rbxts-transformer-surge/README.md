@@ -35,9 +35,9 @@ and the bytes its code writes are
 
 ## Contributing
 
-This package is the `rbxts-transformer-surge/` directory of the
+This package is the `packages/rbxts-transformer-surge/` directory of the
 [surge repository](https://github.com/travddm/surge). Start with its
-[AGENTS.md](https://github.com/travddm/surge/blob/master/rbxts-transformer-surge/AGENTS.md),
+[AGENTS.md](https://github.com/travddm/surge/blob/master/packages/rbxts-transformer-surge/AGENTS.md),
 then, in this directory:
 
 ```sh

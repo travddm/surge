@@ -1,5 +1,5 @@
 // Runs the speed tier (section 6 of docs/specs/benchmark-harness.md) and writes
-// ../../docs/benchmarks/speed.md from what it printed, via `mise run bench:speed`.
+// ../../../docs/benchmarks/speed.md from what it printed, via `mise run bench:speed`.
 //
 // A Roblox process cannot write a file, so src/bench/speed.spec.ts prints one `BENCH_ROW:` line
 // per fixture, library, and half, carrying every trial's rate, and src/index.ts closes with
@@ -58,13 +58,13 @@ const RESULT_PREFIX = "BENCH_RESULT:";
 const CHECK_PREFIX = "BENCH_CHECK:";
 
 /** The repository root, from tests/, where npm runs this file. */
-const REPOSITORY_ROOT = "../..";
+const REPOSITORY_ROOT = "../../..";
 /**
  * The root's Prettier, which formats the tables an `out=` run writes as `npm run bench:speed`
  * formats speed.md. Run through Node rather than `npx`, which Windows starts only through a shell.
  */
 const PRETTIER_PATH = resolve(REPOSITORY_ROOT, "node_modules/prettier/bin/prettier.cjs");
-const OUTPUT_PATH = "../../docs/benchmarks/speed.md";
+const OUTPUT_PATH = "../../../docs/benchmarks/speed.md";
 /**
  * Every trial behind `OUTPUT_PATH`, one line each, under the facts of the run. That file carries a
  * median and a spread per cell and two drift figures for the whole table, which is what a reader
@@ -74,9 +74,9 @@ const OUTPUT_PATH = "../../docs/benchmarks/speed.md";
  * compared with this one at trial level and not only at its medians, and so that `--render` can
  * write the table again.
  */
-const TRIALS_PATH = "../../docs/benchmarks/speed-trials.tsv";
+const TRIALS_PATH = "../../../docs/benchmarks/speed-trials.tsv";
 /** The size table, whose round-trip column the suite's checks are compared with. */
-const SIZE_PATH = "../../docs/benchmarks/size.md";
+const SIZE_PATH = "../../../docs/benchmarks/size.md";
 /** How many times the size table's difference a cell's round trip may reach in Roblox. */
 const CHECK_SLACK = 10;
 const BASELINE = "surge";

@@ -2,7 +2,7 @@
 
 Binary serializers for roblox-ts, generated from a TypeScript type at compile
 time. This is the runtime package that the generated code calls.
-[`rbxts-transformer-surge`](https://github.com/travddm/surge/tree/master/rbxts-transformer-surge)
+[`rbxts-transformer-surge`](https://github.com/travddm/surge/tree/master/packages/rbxts-transformer-surge)
 generates that code. Neither package is released yet; until the first
 release, a project installs a pre-release build of both from the surge
 repository, at the same build.

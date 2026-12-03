@@ -21,7 +21,6 @@
 		"**/.git/!(COMMIT_EDITMSG)",
 		"**/.git/!(COMMIT_EDITMSG)/**",
 		"/package.json",
-		"surge/**",
-		"rbxts-transformer-surge/**"
+		"packages/**"
 	]
 }
