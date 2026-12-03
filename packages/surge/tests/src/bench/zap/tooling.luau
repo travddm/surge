@@ -85,6 +85,59 @@ return function(remote_instance, player, incoming_buff, incoming_inst)
 		end
 		return value
 	end
+	function types.read_Entities()
+		local value;
+		value = {  }
+		local len_1 = buffer.readu16(incoming_buff, read(2))
+		assert(len_1 >= 0, "value is less than 0!")
+		assert(len_1 <= 1000, "value is more than 1000!")
+		value["entities"] = table.create(len_1)
+		for i_1 = 1, len_1 do
+			local val_1
+			val_1 = {  }
+			val_1["a"] = buffer.readu8(incoming_buff, read(1))
+			val_1["b"] = buffer.readu8(incoming_buff, read(1))
+			val_1["c"] = buffer.readu8(incoming_buff, read(1))
+			val_1["d"] = buffer.readu8(incoming_buff, read(1))
+			val_1["e"] = buffer.readu8(incoming_buff, read(1))
+			val_1["f"] = buffer.readu8(incoming_buff, read(1))
+			value["entities"][i_1] = val_1
+		end
+		return value
+	end
+	function types.read_Entity()
+		local value;
+		value = {  }
+		value["a"] = buffer.readu8(incoming_buff, read(1))
+		value["b"] = buffer.readu8(incoming_buff, read(1))
+		value["c"] = buffer.readu8(incoming_buff, read(1))
+		value["d"] = buffer.readu8(incoming_buff, read(1))
+		value["e"] = buffer.readu8(incoming_buff, read(1))
+		value["f"] = buffer.readu8(incoming_buff, read(1))
+		return value
+	end
+	function types.read_Event()
+		local value;
+		local bool_1 = buffer.readu8(incoming_buff, read(1))
+		if bit32.btest(bool_1, 0b0000000000000001) then
+			value = { ["kind"] = "spawn" }
+			value["id"] = buffer.readu32(incoming_buff, read(4))
+			value["at"] = vector.create(buffer.readf32(incoming_buff, read(4)), buffer.readf32(incoming_buff, read(4)), buffer.readf32(incoming_buff, read(4)))
+		elseif bit32.btest(bool_1, 0b0000000000000010) then
+			value = { ["kind"] = "damage" }
+			value["id"] = buffer.readu32(incoming_buff, read(4))
+			value["amount"] = buffer.readu16(incoming_buff, read(2))
+		elseif bit32.btest(bool_1, 0b0000000000000100) then
+			value = { ["kind"] = "chat" }
+			value["id"] = buffer.readu32(incoming_buff, read(4))
+			local len_1 = buffer.readu16(incoming_buff, read(2))
+			value["text"] = buffer.readstring(incoming_buff, read(len_1), len_1)
+		elseif bit32.btest(bool_1, 0b0000000000001000) then
+			value = { ["kind"] = "despawn" }
+			value["id"] = buffer.readu32(incoming_buff, read(4))
+		end
+		return value
+	end
 	function types.read_First()
 		local value;
 		local bool_1 = buffer.readu8(incoming_buff, read(1))
@@ -101,6 +154,85 @@ return function(remote_instance, player, incoming_buff, incoming_inst)
 		value["label"] = buffer.readstring(incoming_buff, read(len_2), len_2)
 		return value
 	end
+	function types.read_GuardedUnion()
+		local value;
+		value = {  }
+		local len_1 = buffer.readu16(incoming_buff, read(2))
+		value["values"] = table.create(len_1)
+		for i_1 = 1, len_1 do
+			local bool_1 = buffer.readu8(incoming_buff, read(1))
+			local val_1
+			if bit32.btest(bool_1, 0b0000000000000001) then
+				local len_2 = buffer.readu16(incoming_buff, read(2))
+				val_1 = buffer.readstring(incoming_buff, read(len_2), len_2)
+			elseif bit32.btest(bool_1, 0b0000000000000010) then
+				val_1 = buffer.readf64(incoming_buff, read(8))
+			elseif bit32.btest(bool_1, 0b0000000000000100) then
+				val_1 = bit32.btest(bool_1, 0b0000000000001000)
+			end
+			value["values"][i_1] = val_1
+		end
+		return value
+	end
+	function types.read_IdSet()
+		local value;
+		local bool_1 = buffer.readu8(incoming_buff, read(1))
+		value = {  }
+		value["ids"] = {  }
+		if not bit32.btest(bool_1, 0b0000000000000001) then
+			for _ = 1, buffer.readu16(incoming_buff, read(2)) + 1 do
+				local key_1
+				key_1 = buffer.readu16(incoming_buff, read(2))
+				value["ids"][key_1] = true
+			end
+		end
+		return value
+	end
+	function types.read_LargeArray()
+		local value;
+		value = {  }
+		local len_1 = buffer.readu16(incoming_buff, read(2))
+		value["values"] = table.create(len_1)
+		for i_1 = 1, len_1 do
+			local val_1
+			val_1 = buffer.readu16(incoming_buff, read(2))
+			value["values"][i_1] = val_1
+		end
+		return value
+	end
+	function types.read_LargeRecord()
+		local value;
+		local bool_1 = buffer.readu8(incoming_buff, read(1))
+		value = {  }
+		value["entries"] = {  }
+		if not bit32.btest(bool_1, 0b0000000000000001) then
+			for _ = 1, buffer.readu16(incoming_buff, read(2)) + 1 do
+				local key_1
+				local val_1
+				local len_1 = buffer.readu16(incoming_buff, read(2))
+				key_1 = buffer.readstring(incoming_buff, read(len_1), len_1)
+				val_1 = buffer.readu8(incoming_buff, read(1))
+				value["entries"][key_1] = val_1
+			end
+		end
+		return value
+	end
+	function types.read_Leaderboard()
+		local value;
+		value = {  }
+		local len_1 = buffer.readu16(incoming_buff, read(2))
+		value["entries"] = table.create(len_1)
+		for i_1 = 1, len_1 do
+			local val_1
+			val_1 = {  }
+			local len_2 = buffer.readu16(incoming_buff, read(2))
+			val_1["name"] = buffer.readstring(incoming_buff, read(len_2), len_2)
+			val_1["score"] = buffer.readu32(incoming_buff, read(4))
+			val_1["userId"] = buffer.readf64(incoming_buff, read(8))
+			value["entries"][i_1] = val_1
+		end
+		return value
+	end
 	function types.read_LeaderboardEntry()
 		local value;
 		value = {  }
@@ -108,6 +240,131 @@ return function(remote_instance, player, incoming_buff, incoming_inst)
 		value["name"] = buffer.readstring(incoming_buff, read(len_1), len_1)
 		value["score"] = buffer.readu32(incoming_buff, read(4))
 		value["userId"] = buffer.readf64(incoming_buff, read(8))
+		return value
+	end
+	function types.read_Leaf()
+		local value;
+		value = {  }
+		local len_1 = buffer.readu16(incoming_buff, read(2))
+		value["name"] = buffer.readstring(incoming_buff, read(len_1), len_1)
+		value["weight"] = buffer.readf32(incoming_buff, read(4))
+		return value
+	end
+	function types.read_NestedArrays()
+		local value;
+		value = {  }
+		local len_1 = buffer.readu16(incoming_buff, read(2))
+		value["rows"] = table.create(len_1)
+		for i_1 = 1, len_1 do
+			local val_1
+			local len_2 = buffer.readu16(incoming_buff, read(2))
+			val_1 = table.create(len_2)
+			for i_2 = 1, len_2 do
+				local val_2
+				val_2 = buffer.readu16(incoming_buff, read(2))
+				val_1[i_2] = val_2
+			end
+			value["rows"][i_1] = val_1
+		end
+		return value
+	end
+	function types.read_NestedObject()
+		local value;
+		local bool_1 = buffer.readu8(incoming_buff, read(1))
+		value = {  }
+		value["root"] = {  }
+		value["root"]["inner"] = {  }
+		value["root"]["inner"]["inner"] = {  }
+		value["root"]["inner"]["inner"]["leaf"] = {  }
+		local len_1 = buffer.readu16(incoming_buff, read(2))
+		value["root"]["inner"]["inner"]["leaf"]["name"] = buffer.readstring(incoming_buff, read(len_1), len_1)
+		value["root"]["inner"]["inner"]["leaf"]["weight"] = buffer.readf32(incoming_buff, read(4))
+		value["root"]["inner"]["inner"]["flag"] = bit32.btest(bool_1, 0b0000000000000001)
+		value["root"]["inner"]["count"] = buffer.readu16(incoming_buff, read(2))
+		local len_2 = buffer.readu16(incoming_buff, read(2))
+		value["root"]["label"] = buffer.readstring(incoming_buff, read(len_2), len_2)
+		value["version"] = buffer.readu8(incoming_buff, read(1))
+		return value
+	end
+	function types.read_Second()
+		local value;
+		local bool_1 = buffer.readu8(incoming_buff, read(1))
+		value = {  }
+		value["inner"] = {  }
+		value["inner"]["leaf"] = {  }
+		local len_1 = buffer.readu16(incoming_buff, read(2))
+		value["inner"]["leaf"]["name"] = buffer.readstring(incoming_buff, read(len_1), len_1)
+		value["inner"]["leaf"]["weight"] = buffer.readf32(incoming_buff, read(4))
+		value["inner"]["flag"] = bit32.btest(bool_1, 0b0000000000000001)
+		value["count"] = buffer.readu16(incoming_buff, read(2))
+		return value
+	end
+	function types.read_SmallFlatStruct()
+		local value;
+		local bool_1 = buffer.readu8(incoming_buff, read(1))
+		value = {  }
+		value["id"] = buffer.readu32(incoming_buff, read(4))
+		value["x"] = buffer.readf32(incoming_buff, read(4))
+		value["y"] = buffer.readf32(incoming_buff, read(4))
+		value["z"] = buffer.readf32(incoming_buff, read(4))
+		value["active"] = bit32.btest(bool_1, 0b0000000000000001)
+		return value
+	end
+	function types.read_SparseUpdates()
+		local value;
+		value = {  }
+		local len_1 = buffer.readu16(incoming_buff, read(2))
+		value["updates"] = table.create(len_1)
+		for i_1 = 1, len_1 do
+			local bool_1 = buffer.readu8(incoming_buff, read(1))
+			local val_1
+			val_1 = {  }
+			val_1["id"] = buffer.readu16(incoming_buff, read(2))
+			if bit32.btest(bool_1, 0b0000000000000001) then
+				val_1["health"] = buffer.readu16(incoming_buff, read(2))
+			else
+				val_1["health"] = nil
+			end
+			if bit32.btest(bool_1, 0b0000000000000010) then
+				local len_2 = buffer.readu16(incoming_buff, read(2))
+				val_1["name"] = buffer.readstring(incoming_buff, read(len_2), len_2)
+			else
+				val_1["name"] = nil
+			end
+			if bit32.btest(bool_1, 0b0000000000000100) then
+				val_1["position"] = vector.create(buffer.readf32(incoming_buff, read(4)), buffer.readf32(incoming_buff, read(4)), buffer.readf32(incoming_buff, read(4)))
+			else
+				val_1["position"] = nil
+			end
+			if bit32.btest(bool_1, 0b0000000000001000) then
+				if bit32.btest(bool_1, 0b0000000000010000) then
+					val_1["state"] = "idle"
+				elseif bit32.btest(bool_1, 0b0000000000100000) then
+					val_1["state"] = "walking"
+				elseif bit32.btest(bool_1, 0b0000000001000000) then
+					val_1["state"] = "running"
+				elseif bit32.btest(bool_1, 0b0000000010000000) then
+					val_1["state"] = "dead"
+				end
+			else
+				val_1["state"] = nil
+			end
+			value["updates"][i_1] = val_1
+		end
+		return value
+	end
+	function types.read_State()
+		local value;
+		local bool_1 = buffer.readu8(incoming_buff, read(1))
+		if bit32.btest(bool_1, 0b0000000000000001) then
+			value = "idle"
+		elseif bit32.btest(bool_1, 0b0000000000000010) then
+			value = "walking"
+		elseif bit32.btest(bool_1, 0b0000000000000100) then
+			value = "running"
+		elseif bit32.btest(bool_1, 0b0000000000001000) then
+			value = "dead"
+		end
 		return value
 	end
 	function types.read_StringHeavy()
@@ -124,6 +381,142 @@ return function(remote_instance, player, incoming_buff, incoming_inst)
 			local len_4 = buffer.readu16(incoming_buff, read(2))
 			val_1 = buffer.readstring(incoming_buff, read(len_4), len_4)
 			value["lines"][i_1] = val_1
+		end
+		return value
+	end
+	function types.read_TaggedUnion()
+		local value;
+		value = {  }
+		local len_1 = buffer.readu16(incoming_buff, read(2))
+		value["events"] = table.create(len_1)
+		for i_1 = 1, len_1 do
+			local bool_1 = buffer.readu8(incoming_buff, read(1))
+			local val_1
+			if bit32.btest(bool_1, 0b0000000000000001) then
+				val_1 = { ["kind"] = "spawn" }
+				val_1["id"] = buffer.readu32(incoming_buff, read(4))
+				val_1["at"] = vector.create(buffer.readf32(incoming_buff, read(4)), buffer.readf32(incoming_buff, read(4)), buffer.readf32(incoming_buff, read(4)))
+			elseif bit32.btest(bool_1, 0b0000000000000010) then
+				val_1 = { ["kind"] = "damage" }
+				val_1["id"] = buffer.readu32(incoming_buff, read(4))
+				val_1["amount"] = buffer.readu16(incoming_buff, read(2))
+			elseif bit32.btest(bool_1, 0b0000000000000100) then
+				val_1 = { ["kind"] = "chat" }
+				val_1["id"] = buffer.readu32(incoming_buff, read(4))
+				local len_2 = buffer.readu16(incoming_buff, read(2))
+				val_1["text"] = buffer.readstring(incoming_buff, read(len_2), len_2)
+			elseif bit32.btest(bool_1, 0b0000000000001000) then
+				val_1 = { ["kind"] = "despawn" }
+				val_1["id"] = buffer.readu32(incoming_buff, read(4))
+			end
+			value["events"][i_1] = val_1
+		end
+		return value
+	end
+	function types.read_Third()
+		local value;
+		local bool_1 = buffer.readu8(incoming_buff, read(1))
+		value = {  }
+		value["leaf"] = {  }
+		local len_1 = buffer.readu16(incoming_buff, read(2))
+		value["leaf"]["name"] = buffer.readstring(incoming_buff, read(len_1), len_1)
+		value["leaf"]["weight"] = buffer.readf32(incoming_buff, read(4))
+		value["flag"] = bit32.btest(bool_1, 0b0000000000000001)
+		return value
+	end
+	function types.read_Toggles()
+		local value;
+		local bool_1 = buffer.readu16(incoming_buff, read(2))
+		value = {  }
+		value["a"] = bit32.btest(bool_1, 0b0000000000000001)
+		value["b"] = bit32.btest(bool_1, 0b0000000000000010)
+		value["c"] = bit32.btest(bool_1, 0b0000000000000100)
+		value["d"] = bit32.btest(bool_1, 0b0000000000001000)
+		value["e"] = bit32.btest(bool_1, 0b0000000000010000)
+		value["f"] = bit32.btest(bool_1, 0b0000000000100000)
+		value["g"] = bit32.btest(bool_1, 0b0000000001000000)
+		value["h"] = bit32.btest(bool_1, 0b0000000010000000)
+		value["i"] = bit32.btest(bool_1, 0b0000000100000000)
+		value["j"] = bit32.btest(bool_1, 0b0000001000000000)
+		value["level"] = buffer.readu8(incoming_buff, read(1))
+		if bit32.btest(bool_1, 0b0000010000000000) then
+			local len_1 = buffer.readu16(incoming_buff, read(2))
+			value["label"] = buffer.readstring(incoming_buff, read(len_1), len_1)
+		else
+			value["label"] = nil
+		end
+		if bit32.btest(bool_1, 0b0000100000000000) then
+			value["offset"] = buffer.readi16(incoming_buff, read(2))
+		else
+			value["offset"] = nil
+		end
+		return value
+	end
+	function types.read_Transforms()
+		local value;
+		value = {  }
+		local len_1 = buffer.readu16(incoming_buff, read(2))
+		value["list"] = table.create(len_1)
+		for i_1 = 1, len_1 do
+			local val_1
+			local pos_1 = Vector3.new(buffer.readf32(incoming_buff, read(4)), buffer.readf32(incoming_buff, read(4)), buffer.readf32(incoming_buff, read(4)))
+			local axisangle_1 = Vector3.new(buffer.readf32(incoming_buff, read(4)), buffer.readf32(incoming_buff, read(4)), buffer.readf32(incoming_buff, read(4)))
+			local angle_1 = axisangle_1.Magnitude
+			if angle_1 ~= 0 then
+				val_1 = CFrame.fromAxisAngle(axisangle_1, angle_1) + pos_1
+			else
+				val_1 = CFrame.new(pos_1)
+			end
+			value["list"][i_1] = val_1
+		end
+		return value
+	end
+	function types.read_Update()
+		local value;
+		local bool_1 = buffer.readu8(incoming_buff, read(1))
+		value = {  }
+		value["id"] = buffer.readu16(incoming_buff, read(2))
+		if bit32.btest(bool_1, 0b0000000000000001) then
+			value["health"] = buffer.readu16(incoming_buff, read(2))
+		else
+			value["health"] = nil
+		end
+		if bit32.btest(bool_1, 0b0000000000000010) then
+			local len_1 = buffer.readu16(incoming_buff, read(2))
+			value["name"] = buffer.readstring(incoming_buff, read(len_1), len_1)
+		else
+			value["name"] = nil
+		end
+		if bit32.btest(bool_1, 0b0000000000000100) then
+			value["position"] = vector.create(buffer.readf32(incoming_buff, read(4)), buffer.readf32(incoming_buff, read(4)), buffer.readf32(incoming_buff, read(4)))
+		else
+			value["position"] = nil
+		end
+		if bit32.btest(bool_1, 0b0000000000001000) then
+			if bit32.btest(bool_1, 0b0000000000010000) then
+				value["state"] = "idle"
+			elseif bit32.btest(bool_1, 0b0000000000100000) then
+				value["state"] = "walking"
+			elseif bit32.btest(bool_1, 0b0000000001000000) then
+				value["state"] = "running"
+			elseif bit32.btest(bool_1, 0b0000000010000000) then
+				value["state"] = "dead"
+			end
+		else
+			value["state"] = nil
+		end
+		return value
+	end
+	function types.read_Value()
+		local value;
+		local bool_1 = buffer.readu8(incoming_buff, read(1))
+		if bit32.btest(bool_1, 0b0000000000000001) then
+			local len_1 = buffer.readu16(incoming_buff, read(2))
+			value = buffer.readstring(incoming_buff, read(len_1), len_1)
+		elseif bit32.btest(bool_1, 0b0000000000000010) then
+			value = buffer.readf64(incoming_buff, read(8))
+		elseif bit32.btest(bool_1, 0b0000000000000100) then
+			value = bit32.btest(bool_1, 0b0000000000001000)
 		end
 		return value
 	end
@@ -180,399 +573,6 @@ return function(remote_instance, player, incoming_buff, incoming_inst)
 		value["f48"] = buffer.readf32(incoming_buff, read(4))
 		value["f49"] = buffer.readf32(incoming_buff, read(4))
 		value["f50"] = buffer.readf32(incoming_buff, read(4))
-		return value
-	end
-	function types.read_Second()
-		local value;
-		local bool_1 = buffer.readu8(incoming_buff, read(1))
-		value = {  }
-		value["inner"] = {  }
-		value["inner"]["leaf"] = {  }
-		local len_1 = buffer.readu16(incoming_buff, read(2))
-		value["inner"]["leaf"]["name"] = buffer.readstring(incoming_buff, read(len_1), len_1)
-		value["inner"]["leaf"]["weight"] = buffer.readf32(incoming_buff, read(4))
-		value["inner"]["flag"] = bit32.btest(bool_1, 0b0000000000000001)
-		value["count"] = buffer.readu16(incoming_buff, read(2))
-		return value
-	end
-	function types.read_Event()
-		local value;
-		local bool_1 = buffer.readu8(incoming_buff, read(1))
-		if bit32.btest(bool_1, 0b0000000000000001) then
-			value = { ["kind"] = "spawn" }
-			value["id"] = buffer.readu32(incoming_buff, read(4))
-			value["at"] = vector.create(buffer.readf32(incoming_buff, read(4)), buffer.readf32(incoming_buff, read(4)), buffer.readf32(incoming_buff, read(4)))
-		elseif bit32.btest(bool_1, 0b0000000000000010) then
-			value = { ["kind"] = "damage" }
-			value["id"] = buffer.readu32(incoming_buff, read(4))
-			value["amount"] = buffer.readu16(incoming_buff, read(2))
-		elseif bit32.btest(bool_1, 0b0000000000000100) then
-			value = { ["kind"] = "chat" }
-			value["id"] = buffer.readu32(incoming_buff, read(4))
-			local len_1 = buffer.readu16(incoming_buff, read(2))
-			value["text"] = buffer.readstring(incoming_buff, read(len_1), len_1)
-		elseif bit32.btest(bool_1, 0b0000000000001000) then
-			value = { ["kind"] = "despawn" }
-			value["id"] = buffer.readu32(incoming_buff, read(4))
-		end
-		return value
-	end
-	function types.read_State()
-		local value;
-		local bool_1 = buffer.readu8(incoming_buff, read(1))
-		if bit32.btest(bool_1, 0b0000000000000001) then
-			value = "idle"
-		elseif bit32.btest(bool_1, 0b0000000000000010) then
-			value = "walking"
-		elseif bit32.btest(bool_1, 0b0000000000000100) then
-			value = "running"
-		elseif bit32.btest(bool_1, 0b0000000000001000) then
-			value = "dead"
-		end
-		return value
-	end
-	function types.read_SmallFlatStruct()
-		local value;
-		local bool_1 = buffer.readu8(incoming_buff, read(1))
-		value = {  }
-		value["id"] = buffer.readu32(incoming_buff, read(4))
-		value["x"] = buffer.readf32(incoming_buff, read(4))
-		value["y"] = buffer.readf32(incoming_buff, read(4))
-		value["z"] = buffer.readf32(incoming_buff, read(4))
-		value["active"] = bit32.btest(bool_1, 0b0000000000000001)
-		return value
-	end
-	function types.read_NestedArrays()
-		local value;
-		value = {  }
-		local len_1 = buffer.readu16(incoming_buff, read(2))
-		value["rows"] = table.create(len_1)
-		for i_1 = 1, len_1 do
-			local val_1
-			local len_2 = buffer.readu16(incoming_buff, read(2))
-			val_1 = table.create(len_2)
-			for i_2 = 1, len_2 do
-				local val_2
-				val_2 = buffer.readu16(incoming_buff, read(2))
-				val_1[i_2] = val_2
-			end
-			value["rows"][i_1] = val_1
-		end
-		return value
-	end
-	function types.read_Leaderboard()
-		local value;
-		value = {  }
-		local len_1 = buffer.readu16(incoming_buff, read(2))
-		value["entries"] = table.create(len_1)
-		for i_1 = 1, len_1 do
-			local val_1
-			val_1 = {  }
-			local len_2 = buffer.readu16(incoming_buff, read(2))
-			val_1["name"] = buffer.readstring(incoming_buff, read(len_2), len_2)
-			val_1["score"] = buffer.readu32(incoming_buff, read(4))
-			val_1["userId"] = buffer.readf64(incoming_buff, read(8))
-			value["entries"][i_1] = val_1
-		end
-		return value
-	end
-	function types.read_Value()
-		local value;
-		local bool_1 = buffer.readu8(incoming_buff, read(1))
-		if bit32.btest(bool_1, 0b0000000000000001) then
-			local len_1 = buffer.readu16(incoming_buff, read(2))
-			value = buffer.readstring(incoming_buff, read(len_1), len_1)
-		elseif bit32.btest(bool_1, 0b0000000000000010) then
-			value = buffer.readf64(incoming_buff, read(8))
-		elseif bit32.btest(bool_1, 0b0000000000000100) then
-			value = bit32.btest(bool_1, 0b0000000000001000)
-		end
-		return value
-	end
-	function types.read_Entities()
-		local value;
-		value = {  }
-		local len_1 = buffer.readu16(incoming_buff, read(2))
-		assert(len_1 >= 0, "value is less than 0!")
-		assert(len_1 <= 1000, "value is more than 1000!")
-		value["entities"] = table.create(len_1)
-		for i_1 = 1, len_1 do
-			local val_1
-			val_1 = {  }
-			val_1["a"] = buffer.readu8(incoming_buff, read(1))
-			val_1["b"] = buffer.readu8(incoming_buff, read(1))
-			val_1["c"] = buffer.readu8(incoming_buff, read(1))
-			val_1["d"] = buffer.readu8(incoming_buff, read(1))
-			val_1["e"] = buffer.readu8(incoming_buff, read(1))
-			val_1["f"] = buffer.readu8(incoming_buff, read(1))
-			value["entities"][i_1] = val_1
-		end
-		return value
-	end
-	function types.read_Third()
-		local value;
-		local bool_1 = buffer.readu8(incoming_buff, read(1))
-		value = {  }
-		value["leaf"] = {  }
-		local len_1 = buffer.readu16(incoming_buff, read(2))
-		value["leaf"]["name"] = buffer.readstring(incoming_buff, read(len_1), len_1)
-		value["leaf"]["weight"] = buffer.readf32(incoming_buff, read(4))
-		value["flag"] = bit32.btest(bool_1, 0b0000000000000001)
-		return value
-	end
-	function types.read_TaggedUnion()
-		local value;
-		value = {  }
-		local len_1 = buffer.readu16(incoming_buff, read(2))
-		value["events"] = table.create(len_1)
-		for i_1 = 1, len_1 do
-			local bool_1 = buffer.readu8(incoming_buff, read(1))
-			local val_1
-			if bit32.btest(bool_1, 0b0000000000000001) then
-				val_1 = { ["kind"] = "spawn" }
-				val_1["id"] = buffer.readu32(incoming_buff, read(4))
-				val_1["at"] = vector.create(buffer.readf32(incoming_buff, read(4)), buffer.readf32(incoming_buff, read(4)), buffer.readf32(incoming_buff, read(4)))
-			elseif bit32.btest(bool_1, 0b0000000000000010) then
-				val_1 = { ["kind"] = "damage" }
-				val_1["id"] = buffer.readu32(incoming_buff, read(4))
-				val_1["amount"] = buffer.readu16(incoming_buff, read(2))
-			elseif bit32.btest(bool_1, 0b0000000000000100) then
-				val_1 = { ["kind"] = "chat" }
-				val_1["id"] = buffer.readu32(incoming_buff, read(4))
-				local len_2 = buffer.readu16(incoming_buff, read(2))
-				val_1["text"] = buffer.readstring(incoming_buff, read(len_2), len_2)
-			elseif bit32.btest(bool_1, 0b0000000000001000) then
-				val_1 = { ["kind"] = "despawn" }
-				val_1["id"] = buffer.readu32(incoming_buff, read(4))
-			end
-			value["events"][i_1] = val_1
-		end
-		return value
-	end
-	function types.read_Toggles()
-		local value;
-		local bool_1 = buffer.readu16(incoming_buff, read(2))
-		value = {  }
-		value["a"] = bit32.btest(bool_1, 0b0000000000000001)
-		value["b"] = bit32.btest(bool_1, 0b0000000000000010)
-		value["c"] = bit32.btest(bool_1, 0b0000000000000100)
-		value["d"] = bit32.btest(bool_1, 0b0000000000001000)
-		value["e"] = bit32.btest(bool_1, 0b0000000000010000)
-		value["f"] = bit32.btest(bool_1, 0b0000000000100000)
-		value["g"] = bit32.btest(bool_1, 0b0000000001000000)
-		value["h"] = bit32.btest(bool_1, 0b0000000010000000)
-		value["i"] = bit32.btest(bool_1, 0b0000000100000000)
-		value["j"] = bit32.btest(bool_1, 0b0000001000000000)
-		value["level"] = buffer.readu8(incoming_buff, read(1))
-		if bit32.btest(bool_1, 0b0000010000000000) then
-			local len_1 = buffer.readu16(incoming_buff, read(2))
-			value["label"] = buffer.readstring(incoming_buff, read(len_1), len_1)
-		else
-			value["label"] = nil
-		end
-		if bit32.btest(bool_1, 0b0000100000000000) then
-			value["offset"] = buffer.readi16(incoming_buff, read(2))
-		else
-			value["offset"] = nil
-		end
-		return value
-	end
-	function types.read_Transforms()
-		local value;
-		value = {  }
-		local len_1 = buffer.readu16(incoming_buff, read(2))
-		value["list"] = table.create(len_1)
-		for i_1 = 1, len_1 do
-			local val_1
-			local pos_1 = Vector3.new(buffer.readf32(incoming_buff, read(4)), buffer.readf32(incoming_buff, read(4)), buffer.readf32(incoming_buff, read(4)))
-			local axisangle_1 = Vector3.new(buffer.readf32(incoming_buff, read(4)), buffer.readf32(incoming_buff, read(4)), buffer.readf32(incoming_buff, read(4)))
-			local angle_1 = axisangle_1.Magnitude
-			if angle_1 ~= 0 then
-				val_1 = CFrame.fromAxisAngle(axisangle_1, angle_1) + pos_1
-			else
-				val_1 = CFrame.new(pos_1)
-			end
-			value["list"][i_1] = val_1
-		end
-		return value
-	end
-	function types.read_NestedObject()
-		local value;
-		local bool_1 = buffer.readu8(incoming_buff, read(1))
-		value = {  }
-		value["root"] = {  }
-		value["root"]["inner"] = {  }
-		value["root"]["inner"]["inner"] = {  }
-		value["root"]["inner"]["inner"]["leaf"] = {  }
-		local len_1 = buffer.readu16(incoming_buff, read(2))
-		value["root"]["inner"]["inner"]["leaf"]["name"] = buffer.readstring(incoming_buff, read(len_1), len_1)
-		value["root"]["inner"]["inner"]["leaf"]["weight"] = buffer.readf32(incoming_buff, read(4))
-		value["root"]["inner"]["inner"]["flag"] = bit32.btest(bool_1, 0b0000000000000001)
-		value["root"]["inner"]["count"] = buffer.readu16(incoming_buff, read(2))
-		local len_2 = buffer.readu16(incoming_buff, read(2))
-		value["root"]["label"] = buffer.readstring(incoming_buff, read(len_2), len_2)
-		value["version"] = buffer.readu8(incoming_buff, read(1))
-		return value
-	end
-	function types.read_LargeArray()
-		local value;
-		value = {  }
-		local len_1 = buffer.readu16(incoming_buff, read(2))
-		value["values"] = table.create(len_1)
-		for i_1 = 1, len_1 do
-			local val_1
-			val_1 = buffer.readu16(incoming_buff, read(2))
-			value["values"][i_1] = val_1
-		end
-		return value
-	end
-	function types.read_SparseUpdates()
-		local value;
-		value = {  }
-		local len_1 = buffer.readu16(incoming_buff, read(2))
-		value["updates"] = table.create(len_1)
-		for i_1 = 1, len_1 do
-			local bool_1 = buffer.readu8(incoming_buff, read(1))
-			local val_1
-			val_1 = {  }
-			val_1["id"] = buffer.readu16(incoming_buff, read(2))
-			if bit32.btest(bool_1, 0b0000000000000001) then
-				val_1["health"] = buffer.readu16(incoming_buff, read(2))
-			else
-				val_1["health"] = nil
-			end
-			if bit32.btest(bool_1, 0b0000000000000010) then
-				local len_2 = buffer.readu16(incoming_buff, read(2))
-				val_1["name"] = buffer.readstring(incoming_buff, read(len_2), len_2)
-			else
-				val_1["name"] = nil
-			end
-			if bit32.btest(bool_1, 0b0000000000000100) then
-				val_1["position"] = vector.create(buffer.readf32(incoming_buff, read(4)), buffer.readf32(incoming_buff, read(4)), buffer.readf32(incoming_buff, read(4)))
-			else
-				val_1["position"] = nil
-			end
-			if bit32.btest(bool_1, 0b0000000000001000) then
-				if bit32.btest(bool_1, 0b0000000000010000) then
-					val_1["state"] = "idle"
-				elseif bit32.btest(bool_1, 0b0000000000100000) then
-					val_1["state"] = "walking"
-				elseif bit32.btest(bool_1, 0b0000000001000000) then
-					val_1["state"] = "running"
-				elseif bit32.btest(bool_1, 0b0000000010000000) then
-					val_1["state"] = "dead"
-				end
-			else
-				val_1["state"] = nil
-			end
-			value["updates"][i_1] = val_1
-		end
-		return value
-	end
-	function types.read_LargeRecord()
-		local value;
-		local bool_1 = buffer.readu8(incoming_buff, read(1))
-		value = {  }
-		value["entries"] = {  }
-		if not bit32.btest(bool_1, 0b0000000000000001) then
-			for _ = 1, buffer.readu16(incoming_buff, read(2)) + 1 do
-				local key_1
-				local val_1
-				local len_1 = buffer.readu16(incoming_buff, read(2))
-				key_1 = buffer.readstring(incoming_buff, read(len_1), len_1)
-				val_1 = buffer.readu8(incoming_buff, read(1))
-				value["entries"][key_1] = val_1
-			end
-		end
-		return value
-	end
-	function types.read_IdSet()
-		local value;
-		local bool_1 = buffer.readu8(incoming_buff, read(1))
-		value = {  }
-		value["ids"] = {  }
-		if not bit32.btest(bool_1, 0b0000000000000001) then
-			for _ = 1, buffer.readu16(incoming_buff, read(2)) + 1 do
-				local key_1
-				key_1 = buffer.readu16(incoming_buff, read(2))
-				value["ids"][key_1] = true
-			end
-		end
-		return value
-	end
-	function types.read_GuardedUnion()
-		local value;
-		value = {  }
-		local len_1 = buffer.readu16(incoming_buff, read(2))
-		value["values"] = table.create(len_1)
-		for i_1 = 1, len_1 do
-			local bool_1 = buffer.readu8(incoming_buff, read(1))
-			local val_1
-			if bit32.btest(bool_1, 0b0000000000000001) then
-				local len_2 = buffer.readu16(incoming_buff, read(2))
-				val_1 = buffer.readstring(incoming_buff, read(len_2), len_2)
-			elseif bit32.btest(bool_1, 0b0000000000000010) then
-				val_1 = buffer.readf64(incoming_buff, read(8))
-			elseif bit32.btest(bool_1, 0b0000000000000100) then
-				val_1 = bit32.btest(bool_1, 0b0000000000001000)
-			end
-			value["values"][i_1] = val_1
-		end
-		return value
-	end
-	function types.read_Entity()
-		local value;
-		value = {  }
-		value["a"] = buffer.readu8(incoming_buff, read(1))
-		value["b"] = buffer.readu8(incoming_buff, read(1))
-		value["c"] = buffer.readu8(incoming_buff, read(1))
-		value["d"] = buffer.readu8(incoming_buff, read(1))
-		value["e"] = buffer.readu8(incoming_buff, read(1))
-		value["f"] = buffer.readu8(incoming_buff, read(1))
-		return value
-	end
-	function types.read_Update()
-		local value;
-		local bool_1 = buffer.readu8(incoming_buff, read(1))
-		value = {  }
-		value["id"] = buffer.readu16(incoming_buff, read(2))
-		if bit32.btest(bool_1, 0b0000000000000001) then
-			value["health"] = buffer.readu16(incoming_buff, read(2))
-		else
-			value["health"] = nil
-		end
-		if bit32.btest(bool_1, 0b0000000000000010) then
-			local len_1 = buffer.readu16(incoming_buff, read(2))
-			value["name"] = buffer.readstring(incoming_buff, read(len_1), len_1)
-		else
-			value["name"] = nil
-		end
-		if bit32.btest(bool_1, 0b0000000000000100) then
-			value["position"] = vector.create(buffer.readf32(incoming_buff, read(4)), buffer.readf32(incoming_buff, read(4)), buffer.readf32(incoming_buff, read(4)))
-		else
-			value["position"] = nil
-		end
-		if bit32.btest(bool_1, 0b0000000000001000) then
-			if bit32.btest(bool_1, 0b0000000000010000) then
-				value["state"] = "idle"
-			elseif bit32.btest(bool_1, 0b0000000000100000) then
-				value["state"] = "walking"
-			elseif bit32.btest(bool_1, 0b0000000001000000) then
-				value["state"] = "running"
-			elseif bit32.btest(bool_1, 0b0000000010000000) then
-				value["state"] = "dead"
-			end
-		else
-			value["state"] = nil
-		end
-		return value
-	end
-	function types.read_Leaf()
-		local value;
-		value = {  }
-		local len_1 = buffer.readu16(incoming_buff, read(2))
-		value["name"] = buffer.readstring(incoming_buff, read(len_1), len_1)
-		value["weight"] = buffer.readf32(incoming_buff, read(4))
 		return value
 	end
 
