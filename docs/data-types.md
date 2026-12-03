@@ -165,6 +165,11 @@ with no flag on, are build errors. Each guard is evaluated once, where the
 factory runs, so `username: t.string` or a function you declared elsewhere
 works as well as an arrow written in place.
 
+A guard that yields, as one that calls `TextService:FilterStringAsync` does,
+in a type with a recursion helper falls under the rule in
+[One call at a time](errors-and-guarantees.md#one-call-at-a-time): no other
+call of the same serializer may start before the guard resumes.
+
 ## Combining brands
 
 Brands nest: `Packed<{ list: Length<Array<DataType.u8>, DataType.u16> }>`
