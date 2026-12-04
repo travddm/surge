@@ -68,7 +68,8 @@ have to invent an answer:
    unbranded value still assigns to a branded field.
 2. Parameters are types, never values. A width is one of the width brands,
    except that `Range`'s width may be `number`, for the narrowest one; a
-   count or a bound is a number literal type.
+   count or a bound is a number literal type; and a name, as `Guarded`'s
+   `K`, is one string literal type.
 3. The first parameter is the value type, and configuration follows it. A
    brand that fixes its own value type, as `Vector2D<X, Y>`,
    `Vector3D<X, Y, Z>`, `Transform<X, Y, Z>` and `Range<Min, Max, W>` do, takes configuration
@@ -92,7 +93,11 @@ shadow for the rest of the namespace.
 A brand is declared in surge's `src/data-type.ts`. One that takes arguments
 is also a row of `PARAMETERIZED_BRANDS` in the transformer's `detect.ts`,
 which recognizes it by alias and, re-aliased, by its brand property
-([specs/transformer.md](specs/transformer.md) 4.3).
+([specs/transformer.md](specs/transformer.md) 4.3). `Guarded<T, K>` is the
+exception: it changes no byte and resolves no kind, so `guardRecords` in
+`detect.ts` reads it from its brand property alone, before any other brand
+(4.18). Its property is an object with one property named `K`, of type `T`,
+so that two applications intersect into one object that keeps both keys.
 
 ## Package boundaries
 

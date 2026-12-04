@@ -1,6 +1,6 @@
 import type ts from "typescript";
 
-import type { ConstValue, Field, FieldKey, LengthWidth, NumWidth } from "../field";
+import type { ConstValue, Field, FieldGuards, FieldKey, LengthWidth, NumWidth } from "../field";
 import {
 	CAPACITY,
 	CURSOR,
@@ -127,6 +127,12 @@ export interface EmitOptions {
 	 * place of a scratch buffer of their own and an input read from its start.
 	 */
 	readonly cursor?: boolean;
+	/**
+	 * The closure local that holds each guard of the factory's `guards`
+	 * option, by key, where a side runs them (Transformer 5.32 in
+	 * docs/specs/transformer.md).
+	 */
+	readonly guards?: ReadonlyMap<string, ts.Identifier>;
 }
 
 export abstract class EmitContext {
@@ -186,6 +192,7 @@ export abstract class EmitContext {
 		this.writeChecks = options.writeChecks ?? false;
 		this.sides = options.sides ?? BOTH_SIDES;
 		this.cursor = options.cursor ?? false;
+		this.guards = options.guards ?? new Map();
 	}
 
 	/** See {@link EmitOptions}. */
@@ -193,6 +200,55 @@ export abstract class EmitContext {
 	public readonly writeChecks: boolean;
 	public readonly sides: EmitSides;
 	public readonly cursor: boolean;
+	private readonly guards: ReadonlyMap<string, ts.Identifier>;
+
+	/**
+	 * Raises, for `side`, unless each guard `field` names admits `value`, in
+	 * the order the field lists them (Transformer 5.32). Emits nothing where
+	 * the side's flag is off, or the field names no guard.
+	 */
+	public checkGuards(
+		field: FieldGuards & { readonly kind?: string },
+		value: ts.Expression,
+		side: "write" | "read",
+		out: ts.Statement[],
+		// Where the value's static type is not the guard's, as a whole tagged
+		// union's is, it is cast to the guard's parameter. A `blob`'s always is,
+		// and so is a union's, which reads as `unknown` where a member is opaque.
+		cast = field.kind === "blob" || field.kind === "guardedUnion",
+	): void {
+		if (field.guards === undefined || !(side === "write" ? this.writeChecks : this.readChecks)) {
+			return;
+		}
+		for (const key of field.guards) {
+			const guard = this.guards.get(key);
+			if (guard === undefined) {
+				throw new Error(`surge: internal error -- no local for the guard "${key}"`);
+			}
+			out.push(
+				this.throwIf(
+					this.factory.createLogicalNot(
+						this.factory.createCallExpression(guard, undefined, [
+							cast
+								? this.castTo(
+										value,
+										this.factory.createIndexedAccessTypeNode(
+											this.factory.createTypeReferenceNode("Parameters", [
+												this.factory.createTypeQueryNode(guard),
+											]),
+											this.factory.createLiteralTypeNode(this.factory.createNumericLiteral(0)),
+										),
+									)
+								: value,
+						]),
+					),
+					side === "write"
+						? `serialize given a value its "${key}" guard rejects`
+						: `deserialize read a value its "${key}" guard rejects`,
+				),
+			);
+		}
+	}
 
 	/**
 	 * Runs `attempt`, and gives back the names and locals it took when it

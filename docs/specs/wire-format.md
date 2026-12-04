@@ -1,7 +1,7 @@
 # Wire format specification
 
 Status: current
-Applies to: commit `a5d8094` (no tagged release yet)
+Applies to: commit `9a846f8` (no tagged release yet)
 
 ## 1. Scope
 
@@ -44,6 +44,9 @@ region and a `bitSet` (section 8) are rounded up to whole bytes.
 
 **3.3** The bytes identify neither the shape nor a version. Reading them
 requires a deserializer generated for the same type.
+
+**3.4** A `DataType.Guarded<T, K>` writes what `T` writes. A guard changes no
+byte, whatever the flags (Runtime API 3.20).
 
 ## 4. Scalars
 
@@ -357,6 +360,7 @@ in `@rbxts/surge`.
 | 3.1, 4.1           | `bytes.spec.ts`: `pinsPrimitivesInNameOrder`, `pinsFloats`, `pinsFixedSizeDatatypes`; the `u32` and `i32` widths: round trip only, `numbers.spec.ts`: `roundTripsRandomIntegers`                                                                                                                                                                                                                                    |
 | 3.2, 5.1           | `bytes.spec.ts`: `pinsPrimitivesInNameOrder`                                                                                                                                                                                                                                                                                                                                                                        |
 | 3.3                | Source only: the emitter writes no header                                                                                                                                                                                                                                                                                                                                                                           |
+| 3.4                | `guards.spec.ts`: `writesTheBytesOfTheUnbrandedType`; `rbxts-transformer-surge` `test/transform.test.ts`, `transform guards option`: without checks, a guarded type emits what its unbranded type does                                                                                                                                                                                                              |
 | 4.2                | `bytes.spec.ts`: `pinsThe24BitWidths`; the sign extension on read: `numbers.spec.ts`: `roundTripsRandomIntegers`                                                                                                                                                                                                                                                                                                    |
 | 4.3, 5.5           | `bytes.spec.ts`: `pinsPrimitivesInNameOrder`, `pinsAnOptional`; an unpacked `false`: source only, `writeBool` in `emit/write.ts`                                                                                                                                                                                                                                                                                    |
 | 4.4, 5.2, 5.3, 6.1 | `bytes.spec.ts`: `pinsContainers`, `pinsABuffer`                                                                                                                                                                                                                                                                                                                                                                    |
@@ -400,6 +404,8 @@ in `@rbxts/surge`.
 
 ## Changes
 
+- `9a846f8`: adds 3.4 (`DataType.Guarded<T, K>` writes what `T` writes). No
+  byte changes.
 - `a5d8094`: 4.6, 4.7 and 7.1 spell `DataType.Vector3D<X, Y, Z>`, where they
   spelled `DataType.Vector<X, Y, Z>`, and add `DataType.Vector2D<X, Y>` for a
   `Vector2`'s widths; 7.2 leaves `f64` out of the component widths. No byte

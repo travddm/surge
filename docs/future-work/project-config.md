@@ -60,10 +60,11 @@ Two cases are likely diagnostics for every build, not strict rules:
   roblox-ts transformers take their options. A file adds discovery across
   the tsconfigs of one repository and a schema to validate, and gives a reader
   a second place to look.
-- Every planned option that changes what a codec does is written at the call
-  site ([guard-brands.md](guard-brands.md), [enum-name-keys.md](enum-name-keys.md),
-  [raw-reads.md](raw-reads.md), [schema-fingerprint.md](schema-fingerprint.md)),
-  so a reader of a call site sees what its codec does. A strict rule changes
+- Every option that changes what a codec does is written at the call site,
+  as `guards` is ([data-types.md](../data-types.md)), and so is every planned
+  one ([enum-name-keys.md](enum-name-keys.md), [raw-reads.md](raw-reads.md),
+  [schema-fingerprint.md](schema-fingerprint.md)), so a reader of a call site
+  sees what its codec does. A strict rule changes
   no codec: it only rejects a build.
 
 ## How, briefly

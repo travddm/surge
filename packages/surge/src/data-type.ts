@@ -179,4 +179,27 @@ export namespace DataType {
 	 * of docs/specs/wire-format.md.
 	 */
 	export type Packed<T> = T & { readonly _surge_packed?: [T] };
+
+	/**
+	 * Names a guard, a caller's check on a value of `T`, as `K`. The factory
+	 * that serializes `T` supplies it in its `guards` option, keyed by `K`, as
+	 * `(value: T) => boolean`; a `t.check<T>` from `@rbxts/t` is one. `K` is
+	 * one string literal, and a key used at two positions guards the same `T`
+	 * at both.
+	 *
+	 * It changes no byte: a guarded value is written as `T` is. With
+	 * `readChecks`, `deserialize` raises once it has read a value its guard
+	 * rejects, before it reads what follows. With `writeChecks`, `serialize`
+	 * raises for such a value before it returns. Without the flag of its side,
+	 * the guard does not run. `Guarded<Guarded<T, A>, B>` runs both, `A`
+	 * first. See Runtime API 3.20 in docs/specs/runtime-api.md.
+	 *
+	 * The marker maps `K` to `T`, not a tuple as the other brands record, so
+	 * that two guards on one value intersect into one object of both keys,
+	 * which {@link Guards} in serializer.ts reads back.
+	 *
+	 * @typeParam T the value the guard checks
+	 * @typeParam K the guard's key in the factory's `guards` option
+	 */
+	export type Guarded<T, K extends string> = T & { readonly _surge_guarded?: { readonly [P in K]: T } };
 }

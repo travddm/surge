@@ -132,6 +132,44 @@ way.
 Packing saves bytes. What it does to speed differs between the bits and a
 `CFrame`, and is in [performance.md](performance.md#what-to-expect).
 
+## Guards: `Guarded<T, K>`
+
+`DataType.Guarded<T, K>` names a guard of yours, `K`, at a position of `T`.
+The factory's `guards` option supplies it, as a function that takes a `T`
+and returns whether the value is acceptable:
+
+```ts
+interface Profile {
+	name: DataType.Guarded<string, "username">;
+	friends: Array<DataType.Guarded<string, "username">>;
+}
+
+export const profile = createCodec<Profile>({
+	readChecks: true,
+	guards: { username: (name) => typeIs(utf8.len(name)[0], "number") },
+});
+```
+
+The guard writes no bytes. Under `readChecks`, `deserialize` calls it on each
+value it reads at a position named `K`, and raises as soon as the guard
+rejects one, before it reads the rest. Under `writeChecks`, `serialize`
+calls it on each value it is given there, once, before it returns. Without
+the flag of its side, the guard is not called
+([errors-and-guarantees.md](errors-and-guarantees.md)).
+
+`K` is one string literal, and one key names one guard of one type: the
+same `K` at several positions calls the same guard. `guards` is an object
+literal at the call site, with one guard for each `K` the type names. A key
+it lacks while a flag is on, a key the type does not name, and `guards`
+with no flag on, are build errors. Each guard is evaluated once, where the
+factory runs, so `username: t.string` or a function you declared elsewhere
+works as well as an arrow written in place.
+
+A guard that yields, as one that calls `TextService:FilterStringAsync` does,
+in a type with a recursion helper falls under the rule in
+[One call at a time](errors-and-guarantees.md#one-call-at-a-time): no other
+call of the same serializer may start before the guard resumes.
+
 ## Combining brands
 
 Brands nest: `Packed<{ list: Length<Array<DataType.u8>, DataType.u16> }>`
@@ -145,3 +183,6 @@ where the outer brand applies to that type:
 `Exact<Length<string[], DataType.u8>, 3>` is exactly 3 elements with no
 count, and `Length<Ids, DataType.u16>` gives an alias `Ids` a `u16` count
 whatever count it had.
+
+`Guarded` combines with every brand, inside or outside it, and changes none
+of them. `Guarded<Guarded<string, "a">, "b">` calls the guard `a`, then `b`.

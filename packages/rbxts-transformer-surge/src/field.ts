@@ -123,7 +123,20 @@ export interface ObjectFieldEntry extends FieldKey {
 	readonly field: Field;
 }
 
-export type Field =
+/**
+ * What every `Field` may carry beside its kind. `guards` holds the keys of the
+ * `DataType.Guarded` applications on the position, innermost first: the
+ * caller's guards that `readChecks` and `writeChecks` run on its value
+ * (Transformer 5.32 in docs/specs/transformer.md). It changes no byte, so
+ * nothing that sizes or lays out a field reads it.
+ */
+export interface FieldGuards {
+	readonly guards?: ReadonlyArray<string>;
+}
+
+export type Field = FieldKind & FieldGuards;
+
+type FieldKind =
 	| { readonly kind: "num"; readonly width: NumWidth; readonly range?: NumRange }
 	| { readonly kind: "bool"; readonly packed: boolean }
 	| { readonly kind: "str"; readonly length?: CountSpec }
@@ -178,7 +191,13 @@ export type Field =
 	// A `Set` of literal values inside `Packed<T>`: one bit per member, in
 	// canonical literal order, and no count (Wire format 8.8 in
 	// docs/specs/wire-format.md).
-	| { readonly kind: "bitSet"; readonly members: ReadonlyArray<SetMember> }
+	// `memberGuards` are the guards of the `Set`'s element, checked on each
+	// member present.
+	| {
+			readonly kind: "bitSet";
+			readonly members: ReadonlyArray<SetMember>;
+			readonly memberGuards?: ReadonlyArray<string>;
+	  }
 	| { readonly kind: "optional"; readonly inner: Field; readonly packed: boolean }
 	// A type with one value, which writes no bytes: a literal, `undefined`, or
 	// one item of a Roblox enum.
@@ -195,6 +214,8 @@ export type Field =
 			readonly variants: ReadonlyArray<{
 				readonly tagValue: string | number | boolean;
 				readonly fields: ReadonlyArray<ObjectFieldEntry>;
+				// The keys of a `DataType.Guarded` on this variant alone.
+				readonly guards?: ReadonlyArray<string>;
 			}>;
 	  }
 	| { readonly kind: "guardedUnion"; readonly variants: ReadonlyArray<Field> }

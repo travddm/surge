@@ -16,3 +16,5 @@ export {
 	writeLongCount,
 	writeLongString,
 } from "./count";
+// The type the transformer annotates each closure local of a guard with.
+export type { Guards } from "./serializer";

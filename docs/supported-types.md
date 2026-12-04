@@ -91,7 +91,12 @@ of these, and the call is left as it was:
 - `EnumItem` with no specific enum;
 - a tuple whose rest element is not last;
 - a union the generated code cannot tell apart at run time, listed below;
-- a misused `DataType` brand, such as `Length` on a type that has no count.
+- a misused `DataType` brand, such as `Length` on a type that has no count,
+  or a `Guarded<T, K>` whose `K` is not one string literal, or names guards of
+  two different types, or that guards one opaque member of a union that has
+  another;
+- a `guards` option that lacks a guard the type names, has one it does not
+  name, or is given with no check turned on.
 
 ## Unions the code can tell apart
 

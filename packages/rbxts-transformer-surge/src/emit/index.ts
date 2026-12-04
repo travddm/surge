@@ -56,10 +56,14 @@ export class Emitter extends EmitContext {
 			return;
 		}
 		this.generatedHelpers.add(name);
-		const field = this.helperFields.get(name);
-		if (!field) {
+		const resolved = this.helperFields.get(name);
+		if (!resolved) {
 			throw new Error(`surge: internal error -- no resolved field for recursive helper "${name}"`);
 		}
+		// Every call of the helper is a field of its type, which carries the
+		// type's guards and checks them at the call, so the body does not check
+		// them again (Transformer 5.32 in docs/specs/transformer.md).
+		const field: Field = resolved.guards === undefined ? resolved : { ...resolved, guards: undefined };
 		// Building this body can never recurse into this same helper: for an
 		// `object`, `field.fields` is used directly below (`writeObjectInline`/
 		// `readObjectInline`), bypassing the `field.helperName` check that

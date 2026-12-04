@@ -36,7 +36,17 @@ import {
 } from "./layout";
 import { fieldToTypeNode, objectShapeTypeNode } from "./types";
 
+/**
+ * Writes `value` as `field`, after the guards it names admit it under
+ * `writeChecks`. A field the packed region of an object holds is not written
+ * here, so `writeObjectInline` runs its guards itself (`checkPackedGuards`).
+ */
 export function writeField(ctx: EmitContext, field: Field, value: ts.Expression, out: ts.Statement[]): void {
+	ctx.checkGuards(field, ctx.boundBySize(value)?.value ?? value, "write", out);
+	writeKind(ctx, field, value, out);
+}
+
+function writeKind(ctx: EmitContext, field: Field, value: ts.Expression, out: ts.Statement[]): void {
 	switch (field.kind) {
 		case "num":
 			return writeNum(ctx, field, value, out);
@@ -407,6 +417,8 @@ function writeBesideRun(
 	if (exactCount(field.length) !== undefined) {
 		throw new Error("surge: a run joined to a string or buffer that writes no count");
 	}
+	// The string is written here, not through `writeField`, so its guards are checked here.
+	ctx.checkGuards(field, ctx.boundBySize(value)?.value ?? value, "write", out);
 	if (field.kind === "str") {
 		writeStr(ctx, field, value, out, run);
 	} else {
@@ -913,6 +925,23 @@ function writeBitSet(
 	const f = ctx.factory;
 	const set = ctx.fresh("set");
 	out.push(ctx.constStatement(set, ctx.castTo(value, fieldToTypeNode(ctx, field))));
+	// The element's guards, on each member present.
+	if (field.memberGuards !== undefined) {
+		for (const member of field.members) {
+			const checks: ts.Statement[] = [];
+			ctx.checkGuards({ guards: field.memberGuards }, ctx.literalValueExpr(member), "write", checks);
+			if (checks.length > 0) {
+				out.push(
+					f.createIfStatement(
+						f.createCallExpression(f.createPropertyAccessExpression(set, "has"), undefined, [
+							ctx.literalValueExpr(member),
+						]),
+						f.createBlock(checks, true),
+					),
+				);
+			}
+		}
+	}
 	const { buf, pos, statements } = ctx.destructureAlloc("alloc", bitSetBytes(field));
 	out.push(...statements);
 	for (let byteIndex = 0; byteIndex * 8 < field.members.length; byteIndex++) {
@@ -1292,7 +1321,12 @@ export function writeObjectInline(
 		pendingLead = undefined;
 	}
 	if (bits.length > 0) {
-		items.push(ctx.measure((itemOut) => writePackedBits(ctx, bits, value, itemOut)));
+		items.push(
+			ctx.measure((itemOut) => {
+				checkPackedGuards(ctx, bits, value, itemOut);
+				writePackedBits(ctx, bits, value, itemOut);
+			}),
+		);
 	}
 	for (let g = 0; g < groups.length; g++) {
 		const group = groups[g];
@@ -1385,6 +1419,42 @@ export function writeObjectInline(
 		);
 	}
 	ctx.pushScoped(items, out);
+}
+
+/**
+ * The guards of the properties the packed region writes a bit of, which reach
+ * no `writeField` of their own: a packed `boolean`, a packed `optional`, and
+ * a tagged union whose tag is a bit, and the packed `boolean` an optional
+ * holds, checked where it is present.
+ */
+function checkPackedGuards(
+	ctx: EmitContext,
+	bits: ReadonlyArray<PackedBit>,
+	value: ts.Expression,
+	out: ts.Statement[],
+): void {
+	const f = ctx.factory;
+	for (const entry of new Set(bits.map((bit) => bit.entry))) {
+		const property = ctx.propertyAccess(value, entry);
+		ctx.checkGuards(entry.field, property, "write", out);
+		const field = entry.field;
+		if (field.kind === "optional" && isAllPackedBits(field)) {
+			const inner: ts.Statement[] = [];
+			ctx.checkGuards(field.inner, property, "write", inner);
+			if (inner.length > 0) {
+				out.push(
+					f.createIfStatement(
+						f.createBinaryExpression(
+							property,
+							ctx.ts_.SyntaxKind.ExclamationEqualsEqualsToken,
+							f.createIdentifier("undefined"),
+						),
+						f.createBlock(inner, true),
+					),
+				);
+			}
+		}
+	}
 }
 
 function writeOptional(
@@ -1513,14 +1583,16 @@ function writeTaggedUnion(
 		ctx,
 		field.variants.map((variant) => ({
 			check: () => literalCheck(ctx, tag, variant.tagValue),
-			write: (branch: ts.Statement[], index: VariantIndex | undefined) =>
+			write: (branch: ts.Statement[], index: VariantIndex | undefined) => {
+				ctx.checkGuards(variant, value, "write", branch, true);
 				writeObjectInline(
 					ctx,
 					variant.fields,
 					ctx.castTo(value, objectShapeTypeNode(ctx, variant.fields)),
 					branch,
 					index,
-				),
+				);
+			},
 		})),
 		writeIndex,
 		out,

@@ -265,9 +265,15 @@ export function fixedBytes(field: Field): number | undefined {
  * compiles it to, on whichever side declares more, under the call site's
  * `writeChecks`: the position it takes from the run, and what its write or
  * read binds besides. A nested object declares what the properties it holds
- * at any depth declare.
+ * at any depth declare. A field with guards counts one more, the value the
+ * read binds to call them on, whatever the flags: the read side's are not
+ * passed here, and a run that ends early writes the same bytes.
  */
 export function runLocals(field: Field, writeChecks: boolean): number {
+	return kindLocals(field, writeChecks) + (field.guards === undefined ? 0 : 1);
+}
+
+function kindLocals(field: Field, writeChecks: boolean): number {
 	switch (field.kind) {
 		case "object":
 			return field.fields.reduce((total, entry) => total + runLocals(entry.field, writeChecks), 0);
