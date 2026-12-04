@@ -33,6 +33,9 @@ export interface WalkDiagnostic {
 	readonly node: ts.Node;
 }
 
+/** The brands whose first type argument is the type they wrap, and so the type their value has. */
+const WRAPPING_BRANDS: ReadonlySet<string> = new Set(["Packed", "Length", "Exact", "Quantized"]);
+
 const ROBLOX_SCALAR_KINDS: Readonly<Record<string, Field["kind"]>> = {
 	Vector2: "vector2",
 	Vector3: "vector3",
@@ -277,12 +280,20 @@ export class TypeWalker {
 			// A re-aliased `Guarded` with no other brand: what the innermost
 			// application wraps is the type without any of them.
 			// A type that adds properties to it, by an intersection or an
-			// `extends`, is walked whole, as an object.
+			// `extends`, is walked whole, as an object. A mapped type that
+			// changes its properties would give the guard a value of another
+			// type.
 			const inner = records.find((record) => guardRecords(this.checker, record.value).length === 0);
-			field =
-				inner && !this.addsProperties(type, inner.value)
-					? this.walkType(inner.value, node, packed)
-					: this.walkType(type, node, packed);
+			if (inner && this.reshapesBrand(type, inner.value)) {
+				this.reportReshapedBrand(type, "Guarded", inner.value, node);
+				field = { kind: "blob" };
+				this.unwritten.add(field);
+			} else {
+				field =
+					inner && !this.addsProperties(type, inner.value)
+						? this.walkType(inner.value, node, packed)
+						: this.walkType(type, node, packed);
+			}
 		} else {
 			field = this.walkType(type, node, packed);
 		}
@@ -398,6 +409,37 @@ export class TypeWalker {
 	}
 
 	/**
+	 * Whether `type`, which carries the brand property of a brand that wraps
+	 * `base`, holds values that are not `base`'s, as a mapped type over the
+	 * brand gives: `Partial` makes a property optional, `Omit` leaves one
+	 * out, and a mapped type of its own may change a property's type, while
+	 * each keeps the brand property. A mapped type keeps the declarations of
+	 * the properties it maps, so only their types can tell. `Readonly`, an
+	 * intersection, an `extends` and a brand applied again each leave a
+	 * value of `base`.
+	 */
+	private reshapesBrand(type: ts.Type, base: ts.Type): boolean {
+		return !this.checker.isTypeAssignableTo(type, base);
+	}
+
+	/**
+	 * Reports `type`, which carries the brand property of `DataType.<brand>`
+	 * but holds values that are not `base`'s, the type the brand wraps
+	 * ({@link reshapesBrand}). The brand would encode `base` as it is, and a
+	 * guard would be given a value that is not a `base`.
+	 */
+	private reportReshapedBrand(type: ts.Type, brand: string, base: ts.Type, node: ts.Node): void {
+		const checker = this.checker;
+		this.report(
+			`"${checker.typeToString(type)}" changes the properties of the type "DataType.${brand}" wraps, ` +
+				`"${checker.typeToString(base)}", which the brand takes as it is -- a property made optional or left ` +
+				`out would still be written. Apply the mapped type to the brand's argument instead, as in ` +
+				`"DataType.Packed<Partial<T>>".`,
+			node,
+		);
+	}
+
+	/**
 	 * Whether two types are one type to a guard: each assignable to the other,
 	 * as two `{ x: number }` literals written apart are. `any` is assignable
 	 * both ways to every type, so a type that holds an `any` is one type with
@@ -472,6 +514,13 @@ export class TypeWalker {
 		// before anything else can misclassify them (a plain `number & {...}`
 		// brand would otherwise just look like `number`).
 		const surgeBrand = getSurgeBrand(checker, type);
+		const wrapped = surgeBrand && WRAPPING_BRANDS.has(surgeBrand.name) ? surgeBrand.args[0] : undefined;
+		if (surgeBrand && wrapped && this.reshapesBrand(type, wrapped)) {
+			this.reportReshapedBrand(type, surgeBrand.name, wrapped, node);
+			const blob: Field = { kind: "blob" };
+			this.unwritten.add(blob);
+			return blob;
+		}
 		if (surgeBrand !== undefined && this.reportAddedProperties(type, surgeBrand, node)) {
 			const blob: Field = { kind: "blob" };
 			this.unwritten.add(blob);

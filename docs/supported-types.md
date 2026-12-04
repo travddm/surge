@@ -106,6 +106,9 @@ of these, and the call is left as it was:
   Roblox `EnumItem`, such as `Enum.Material.Plastic`, is not one. On an
   object, put the marker inside the brand too, typed as a string literal:
   `DataType.Packed<Flags & { readonly __brand: "Save" }>`.
+- a mapped type such as `Partial` or `Omit` over a `Packed`, `Length`,
+  `Exact`, `Quantized` or `Guarded`. Apply it to the type inside the brand,
+  as in `DataType.Packed<Partial<Flags>>`;
 - a `guards` option that lacks a guard the type names, has one it does not
   name, or is given with no check turned on.
 

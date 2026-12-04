@@ -1348,6 +1348,144 @@ describe("TypeWalker Packed<T>", () => {
 	});
 });
 
+// A mapped type over a brand that wraps a type, such as "Partial" or "Omit",
+// keeps the brand property while it changes or drops the properties the
+// brand wraps (Transformer 4.20 in docs/specs/transformer.md).
+describe("TypeWalker a mapped type over a brand", () => {
+	const fixture = (shape: string) =>
+		walkDeclaration(
+			`import { DataType } from "@rbxts/surge";
+			interface F { a: boolean; b: boolean; }
+			interface Move { kind: "move"; x: number; }
+			interface Chat { kind: "chat"; text: string; }
+			type PF = DataType.Packed<F>;
+			type PU = DataType.Packed<Move | Chat>;
+			interface XF extends DataType.Packed<F> {}
+			interface T { v: ${shape}; }`,
+			"T",
+			{ surge: true, roblox: true },
+		);
+
+	test.each([
+		"Partial<DataType.Packed<F>>",
+		"Partial<PF>",
+		`Omit<DataType.Packed<F>, "b">`,
+		`Pick<DataType.Packed<F>, "a" | "_surge_packed">`,
+		`Omit<PU, "x">`,
+		"Partial<DataType.Packed<boolean>>",
+		"Partial<DataType.Packed<boolean[]>>",
+		"Partial<DataType.Packed<[boolean, boolean]>>",
+		"Partial<DataType.Packed<Record<string, boolean>>>",
+		"Partial<DataType.Packed<Map<string, boolean>>>",
+		"Partial<DataType.Length<string[], DataType.u8>>",
+		"Partial<DataType.Length<string, DataType.u8>>",
+		"Partial<DataType.Length<DataType.Packed<F[]>, DataType.u8>>",
+		"Partial<DataType.Exact<string[], 2>>",
+		"Partial<DataType.Quantized<CFrame>>",
+		`Partial<DataType.Packed<DataType.Guarded<F, "k">>>`,
+	])("%s is a diagnostic", (shape) => {
+		const { field, diagnostics } = fixture(shape);
+		expect(diagnostics.map((d) => d.message)).toEqual([
+			expect.stringContaining("changes the properties of the type"),
+		]);
+		// A guard inside the brand still names its key, so the walk records it.
+		expect(field).toMatchObject({ kind: "object", fields: [{ name: "v", field: { kind: "blob" } }] });
+	});
+
+	const packedF = {
+		kind: "object",
+		fields: [
+			{ name: "a", field: { kind: "bool", packed: true } },
+			{ name: "b", field: { kind: "bool", packed: true } },
+		],
+	};
+	const packedPartialF = {
+		kind: "object",
+		fields: [
+			{ name: "a", field: { kind: "optional", inner: { kind: "bool", packed: true }, packed: true } },
+			{ name: "b", field: { kind: "optional", inner: { kind: "bool", packed: true }, packed: true } },
+		],
+	};
+	test.each([
+		["Readonly<DataType.Packed<F>>", packedF],
+		["DataType.Packed<Readonly<F>>", packedF],
+		["Readonly<PF>", packedF],
+		["XF", packedF],
+		["Readonly<XF>", packedF],
+		["DataType.Packed<Partial<F>>", packedPartialF],
+		// Each value of it is a value of the brand's argument, which the walk writes.
+		["Required<DataType.Packed<Partial<F>>>", packedPartialF],
+		["Readonly<DataType.Packed<boolean[]>>", { kind: "array", element: { kind: "bool", packed: true } }],
+		[
+			"Readonly<DataType.Packed<[boolean, boolean]>>",
+			{
+				kind: "tuple",
+				fixed: [
+					{ kind: "bool", packed: true },
+					{ kind: "bool", packed: true },
+				],
+			},
+		],
+		[
+			"Readonly<DataType.Packed<Record<string, boolean>>>",
+			{ kind: "dict", key: { kind: "str" }, value: { kind: "bool", packed: true }, source: "record" },
+		],
+		["Readonly<DataType.Length<string[], DataType.u8>>", { kind: "array", element: { kind: "str" }, length: "u8" }],
+		[`Readonly<DataType.Packed<DataType.Guarded<F, "k">>>`, { ...packedF, guards: ["k"] }],
+	])("%s walks as the brand does", (shape, expected) => {
+		const { field, diagnostics } = fixture(shape);
+		expect(diagnostics).toEqual([]);
+		expect(field).toEqual({ kind: "object", fields: [{ name: "v", field: expected }] });
+	});
+
+	test("a re-aliased Packed union and a Readonly over it walk as the brand does", () => {
+		const plain = fixture("PU");
+		const readonly = fixture("Readonly<PU>");
+		expect(plain.diagnostics).toEqual([]);
+		expect(readonly.diagnostics).toEqual([]);
+		expect(plain.field).toMatchObject({ fields: [{ field: { kind: "taggedUnion" } }] });
+		expect(readonly.field).toEqual(plain.field);
+	});
+
+	test.each([
+		`Partial<DataType.Guarded<F, "k">>`,
+		`Omit<DataType.Guarded<F, "k">, "b">`,
+		`Partial<DataType.Guarded<DataType.u8, "k">>`,
+	])("%s is a diagnostic, and keeps the guard's key", (shape) => {
+		const { field, diagnostics } = fixture(shape);
+		expect(diagnostics.map((d) => d.message)).toEqual([
+			expect.stringContaining('changes the properties of the type "DataType.Guarded" wraps'),
+		]);
+		expect(field).toEqual({ kind: "object", fields: [{ name: "v", field: { kind: "blob", guards: ["k"] } }] });
+	});
+
+	const bool = { kind: "bool", packed: false };
+	const optionalBool = { kind: "optional", inner: bool, packed: false };
+	test.each([
+		[`Readonly<DataType.Guarded<F, "k">>`, bool],
+		[`Required<DataType.Guarded<Partial<F>, "k">>`, optionalBool],
+	])("%s walks the type the guard wraps, with the guard", (shape, flag) => {
+		const { field, diagnostics } = fixture(shape);
+		expect(diagnostics).toEqual([]);
+		expect(field).toEqual({
+			kind: "object",
+			fields: [
+				{
+					name: "v",
+					field: {
+						kind: "object",
+						fields: [
+							{ name: "a", field: flag },
+							{ name: "b", field: flag },
+						],
+						guards: ["k"],
+					},
+				},
+			],
+		});
+	});
+});
+
 describe("TypeWalker Length<T, L> and Exact<T, N>", () => {
 	/** The `length` each named field of `T` carries, `undefined` where it carries none. */
 	function lengths(source: string): Map<string, unknown> {

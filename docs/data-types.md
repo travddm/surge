@@ -195,3 +195,9 @@ whatever count it had.
 
 `Guarded` combines with every brand, inside or outside it, and changes none
 of them. `Guarded<Guarded<string, "a">, "b">` calls the guard `a`, then `b`.
+
+A mapped type goes inside a brand: `Packed<Partial<Flags>>` packs a `Flags`
+whose fields are each optional. Outside it, as in `Partial<Packed<Flags>>` or
+`Omit<Guarded<Profile, "profile">, "name">`, the brand would still write
+every field of the type it wraps, so the build fails. `Readonly` changes no
+value, and is accepted on either side.
