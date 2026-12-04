@@ -1369,6 +1369,16 @@ describe("TypeWalker a mapped type over a brand", () => {
 			interface H { m: Map<string, F> }
 			interface Link { v: boolean; next?: Link }
 			interface Tree { v: boolean; kids: Tree[] }
+			type DR<T> = { readonly [K in keyof T]: K extends \`_surge_\${string}\` ? T[K] : DR<T[K]> };
+			interface D0 { xs: number[]; f: boolean; back?: D3 }
+			interface D1 { a: D0; b: D0 }
+			interface D2 { a: D1; b: D1 }
+			interface D3 { a: D2; b: D2 }
+			interface C0 { back: C1; g: boolean }
+			interface C1 { a: C0; h: boolean }
+			type UndefinedC<T> = {
+				[K in keyof T]: K extends "g" ? T[K] | undefined : K extends \`_surge_\${string}\` ? T[K] : UndefinedC<T[K]>;
+			};
 			type PartialKids<T> = { [K in keyof T]: K extends "kids" ? Partial<Tree>[] : T[K] };
 			interface HX { outer: { m: Map<string, F> } }
 			interface HS { s: Set<"x" | "y"> }
@@ -1478,14 +1488,28 @@ describe("TypeWalker a mapped type over a brand", () => {
 
 	// A recursive type meets a pair again, which is taken to hold. The walk
 	// names its helpers after the mapped type, so only the kind is compared.
-	test.each(["DeepReadonly<DataType.Packed<Link>>", "DeepReadonly<DataType.Packed<Tree>>"])(
-		"%s walks with no diagnostic",
-		(shape) => {
-			const { field, diagnostics } = fixture(shape);
-			expect(diagnostics.map((d) => d.message)).toEqual([]);
-			expect(field).toMatchObject({ kind: "object", fields: [{ name: "v", field: { kind: "object" } }] });
-		},
-	);
+	test.each([
+		"DeepReadonly<DataType.Packed<Link>>",
+		"DeepReadonly<DataType.Packed<Tree>>",
+		"DR<DataType.Packed<D3>>",
+	])("%s walks with no diagnostic", (shape) => {
+		const { field, diagnostics } = fixture(shape);
+		expect(diagnostics.map((d) => d.message)).toEqual([]);
+		expect(field).toMatchObject({ kind: "object", fields: [{ name: "v", field: { kind: "object" } }] });
+	});
+
+	// The first field finds that `UndefinedC<C1>` holds `C1` while it takes
+	// `UndefinedC<C0>` to hold `C0`, which then fails on `g`. The second
+	// field meets the first pair again and must compare it again.
+	test("a pair compared while a pair further up was taken to hold is compared again", () => {
+		const { diagnostics } = fixture(
+			"UndefinedC<DataType.Packed<{ x: C0 }>>; w: UndefinedC<DataType.Packed<{ y: C1 }>>",
+		);
+		expect(diagnostics.map((d) => d.message)).toEqual([
+			expect.stringContaining("changes the properties of the type"),
+			expect.stringContaining("changes the properties of the type"),
+		]);
+	});
 
 	// The walk keeps a pair that failed, and the second field reports it too.
 	test("a recursive type that a mapped type changes is reported at each position", () => {

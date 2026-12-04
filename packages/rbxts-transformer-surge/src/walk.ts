@@ -205,8 +205,18 @@ export class TypeWalker {
 	private readonly unwritten = new WeakSet<Field>();
 	/** The pairs {@link holds} has compared, with each result. */
 	private readonly comparedPairs = new WeakMap<ts.Type, Map<ts.Type, boolean>>();
-	/** How many times {@link holds} has taken a pair further up to hold. */
-	private assumedPairs = 0;
+	/**
+	 * The pairs {@link holds} has found to hold while it took a pair further
+	 * up to hold, with the depth of the shallowest such pair, in the order
+	 * found. Each is kept in `comparedPairs` once that pair holds, and
+	 * dropped if it does not.
+	 */
+	private readonly provisionalPairs = new Map<ts.Type, Map<ts.Type, number>>();
+	private readonly provisionalOrder: [ts.Type, ts.Type][] = [];
+	/** The depth of the shallowest pair taken to hold within the current comparison. */
+	private assumedDepth = Infinity;
+	/** How many pairs {@link holds} is comparing, each inside the one before. */
+	private comparisonDepth = 0;
 	public readonly diagnostics: WalkDiagnostic[] = [];
 
 	public constructor(
@@ -458,10 +468,11 @@ export class TypeWalker {
 	 * failed is compared again where it is met again. A pair's result is kept
 	 * in `comparedPairs` for the rest of the walk, so a type that shares a
 	 * subtree, as a mapped type over a tree of shared objects does, compares
-	 * it once. A pair that held only because a pair further up was taken to
-	 * hold is not kept, since that pair may still fail.
+	 * it once. A pair that held while a pair further up was taken to hold is
+	 * kept in `provisionalPairs` until that pair is decided: it is reused
+	 * meanwhile, kept if that pair holds, and dropped if it does not.
 	 */
-	private holds(type: ts.Type, base: ts.Type, seen: Map<ts.Type, Set<ts.Type>>): boolean {
+	private holds(type: ts.Type, base: ts.Type, seen: Map<ts.Type, Map<ts.Type, number>>): boolean {
 		if (this.checker.isTypeAssignableTo(type, base)) {
 			return true;
 		}
@@ -472,7 +483,7 @@ export class TypeWalker {
 	}
 
 	/** Whether `type`, not a union, holds `base`, not a union ({@link holds}). */
-	private holdsMember(type: ts.Type, base: ts.Type, seen: Map<ts.Type, Set<ts.Type>>): boolean {
+	private holdsMember(type: ts.Type, base: ts.Type, seen: Map<ts.Type, Map<ts.Type, number>>): boolean {
 		const { Object: ObjectFlag, Undefined, Null, Void } = this.typescript.TypeFlags;
 		const objectLike = (candidate: ts.Type): boolean =>
 			(candidate.flags & ObjectFlag) !== 0 || (candidate.isIntersection() && candidate.types.some(objectLike));
@@ -486,13 +497,17 @@ export class TypeWalker {
 		if (compared !== undefined) {
 			return compared;
 		}
-		const pairs = seen.get(type) ?? new Set();
-		if (pairs.has(base)) {
-			this.assumedPairs++;
+		const assumedAt = this.provisionalPairs.get(type)?.get(base) ?? seen.get(type)?.get(base);
+		if (assumedAt !== undefined) {
+			this.assumedDepth = Math.min(this.assumedDepth, assumedAt);
 			return true;
 		}
-		seen.set(type, pairs.add(base));
-		const assumed = this.assumedPairs;
+		const depth = this.comparisonDepth++;
+		const pairs = seen.get(type) ?? new Map<ts.Type, number>();
+		seen.set(type, pairs.set(base, depth));
+		const outerAssumedDepth = this.assumedDepth;
+		this.assumedDepth = Infinity;
+		const firstProvisional = this.provisionalOrder.length;
 		const baseArguments = this.collectionArguments(base);
 		let held: boolean;
 		if (baseArguments === undefined) {
@@ -505,10 +520,31 @@ export class TypeWalker {
 				heldArguments.every((argument, index) => this.holds(argument, baseArguments[index], seen));
 		}
 		pairs.delete(base);
-		if (!held || this.assumedPairs === assumed) {
-			const results = this.comparedPairs.get(type) ?? new Map<ts.Type, boolean>();
-			this.comparedPairs.set(type, results.set(base, held));
+		this.comparisonDepth--;
+		const assumedDepth = this.assumedDepth;
+		const keep = (keptType: ts.Type, keptBase: ts.Type, result: boolean): void => {
+			const results = this.comparedPairs.get(keptType) ?? new Map<ts.Type, boolean>();
+			this.comparedPairs.set(keptType, results.set(keptBase, result));
+		};
+		if (held && assumedDepth < depth) {
+			// This pair, and each found since it began, rests on a pair further up.
+			this.provisionalOrder.push([type, base]);
+			for (const [provisionalType, provisionalBase] of this.provisionalOrder.slice(firstProvisional)) {
+				const results = this.provisionalPairs.get(provisionalType) ?? new Map<ts.Type, number>();
+				this.provisionalPairs.set(provisionalType, results.set(provisionalBase, assumedDepth));
+			}
+			this.assumedDepth = Math.min(outerAssumedDepth, assumedDepth);
+			return true;
 		}
+		// Each pair found since this one began rests on it, or on one inside it.
+		for (const [provisionalType, provisionalBase] of this.provisionalOrder.splice(firstProvisional)) {
+			this.provisionalPairs.get(provisionalType)?.delete(provisionalBase);
+			if (held) {
+				keep(provisionalType, provisionalBase, true);
+			}
+		}
+		keep(type, base, held);
+		this.assumedDepth = outerAssumedDepth;
 		return held;
 	}
 
@@ -538,7 +574,7 @@ export class TypeWalker {
 	 * type that recurses, as a `DeepReadonly` does, maps a method to an
 	 * object.
 	 */
-	private reshapesMember(type: ts.Type, base: ts.Type, seen: Map<ts.Type, Set<ts.Type>>): boolean {
+	private reshapesMember(type: ts.Type, base: ts.Type, seen: Map<ts.Type, Map<ts.Type, number>>): boolean {
 		const checker = this.checker;
 		const optional = this.typescript.SymbolFlags.Optional;
 		const admitsUndefined = (candidate: ts.Type): boolean =>
