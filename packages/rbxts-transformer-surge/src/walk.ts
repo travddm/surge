@@ -203,6 +203,10 @@ export class TypeWalker {
 	// The blobs that 4.19's reports leave in place of a brand's type: the
 	// brand around one reports nothing more for it.
 	private readonly unwritten = new WeakSet<Field>();
+	/** The pairs {@link holds} has compared, with each result. */
+	private readonly comparedPairs = new WeakMap<ts.Type, Map<ts.Type, boolean>>();
+	/** How many times {@link holds} has taken a pair further up to hold. */
+	private assumedPairs = 0;
 	public readonly diagnostics: WalkDiagnostic[] = [];
 
 	public constructor(
@@ -423,46 +427,87 @@ export class TypeWalker {
 	 * Whether each value of `type` is one the walk of `base` writes. A type
 	 * assignable to `base` is. So is an object that holds each property of
 	 * `base`, or of its apparent type where `base` is a primitive other
-	 * than `undefined` or `null` ({@link reshapesMember}). Properties are
-	 * compared, not the whole type: a mapped type over a brand on a
-	 * primitive or a tuple with a rest element is an object, never
-	 * assignable to the primitive or the tuple, while `Readonly` over it
-	 * holds each of its values, and `readonly`, which a mapped type may add
-	 * at every depth, is not part of a value. A union holds each of its
-	 * members in one member of `base`, since a mapped type over a union maps
-	 * each member.
+	 * than `undefined` or `null` ({@link reshapesMember}), and a `Map` or a
+	 * `Set`, read-only or not, whose type arguments hold `base`'s, where
+	 * `base` is one. Properties are compared, not the whole type: a mapped
+	 * type over a brand on a primitive or a tuple with a rest element is an
+	 * object, never assignable to the primitive or the tuple, while
+	 * `Readonly` over it holds each of its values, and `readonly`, which a
+	 * mapped type may add at every depth, is not part of a value. A union
+	 * holds each of its members in one member of `base`, since a mapped type
+	 * over a union maps each member.
 	 *
 	 * `seen` holds the pairs being compared further up, which a recursive
 	 * type meets again; such a pair is taken to hold, and the comparison
 	 * further up decides. A pair leaves `seen` once compared, so a pair that
-	 * failed is compared again where it is met again.
+	 * failed is compared again where it is met again. A pair's result is kept
+	 * in `comparedPairs` for the rest of the walk, so a type that shares a
+	 * subtree, as a mapped type over a tree of shared objects does, compares
+	 * it once. A pair that held only because a pair further up was taken to
+	 * hold is not kept, since that pair may still fail.
 	 */
 	private holds(type: ts.Type, base: ts.Type, seen: Map<ts.Type, Set<ts.Type>>): boolean {
-		const checker = this.checker;
-		const objectLike = (candidate: ts.Type): boolean =>
-			(candidate.flags & this.typescript.TypeFlags.Object) !== 0 ||
-			(candidate.isIntersection() && candidate.types.some(objectLike));
-		const { Undefined, Null, Void } = this.typescript.TypeFlags;
-		const nullish = Undefined | Null | Void;
+		if (this.checker.isTypeAssignableTo(type, base)) {
+			return true;
+		}
 		const bases = base.isUnion() ? base.types : [base];
 		return (type.isUnion() ? type.types : [type]).every((member) =>
-			bases.some((baseMember) => {
-				if (checker.isTypeAssignableTo(member, baseMember)) {
-					return true;
-				}
-				if (!objectLike(member) || (baseMember.flags & nullish) !== 0) {
-					return false;
-				}
-				const pairs = seen.get(member) ?? new Set();
-				if (pairs.has(baseMember)) {
-					return true;
-				}
-				seen.set(member, pairs.add(baseMember));
-				const held = !this.reshapesMember(member, baseMember, seen);
-				pairs.delete(baseMember);
-				return held;
-			}),
+			bases.some((baseMember) => this.holdsMember(member, baseMember, seen)),
 		);
+	}
+
+	/** Whether `type`, not a union, holds `base`, not a union ({@link holds}). */
+	private holdsMember(type: ts.Type, base: ts.Type, seen: Map<ts.Type, Set<ts.Type>>): boolean {
+		const { Object: ObjectFlag, Undefined, Null, Void } = this.typescript.TypeFlags;
+		const objectLike = (candidate: ts.Type): boolean =>
+			(candidate.flags & ObjectFlag) !== 0 || (candidate.isIntersection() && candidate.types.some(objectLike));
+		if (this.checker.isTypeAssignableTo(type, base)) {
+			return true;
+		}
+		if (!objectLike(type) || (base.flags & (Undefined | Null | Void)) !== 0) {
+			return false;
+		}
+		const compared = this.comparedPairs.get(type)?.get(base);
+		if (compared !== undefined) {
+			return compared;
+		}
+		const pairs = seen.get(type) ?? new Set();
+		if (pairs.has(base)) {
+			this.assumedPairs++;
+			return true;
+		}
+		seen.set(type, pairs.add(base));
+		const assumed = this.assumedPairs;
+		const baseArguments = this.collectionArguments(base);
+		let held: boolean;
+		if (baseArguments === undefined) {
+			held = !this.reshapesMember(type, base, seen);
+		} else {
+			const heldArguments = this.collectionArguments(type);
+			held =
+				heldArguments !== undefined &&
+				heldArguments.length === baseArguments.length &&
+				heldArguments.every((argument, index) => this.holds(argument, baseArguments[index], seen));
+		}
+		pairs.delete(base);
+		if (!held || this.assumedPairs === assumed) {
+			const results = this.comparedPairs.get(type) ?? new Map<ts.Type, boolean>();
+			this.comparedPairs.set(type, results.set(base, held));
+		}
+		return held;
+	}
+
+	/**
+	 * The type arguments of `type` where it is a `Map`, a `Set`, a
+	 * `ReadonlyMap` or a `ReadonlySet`, alone or in an intersection. A
+	 * collection holds its key and value types only in its methods, which
+	 * {@link reshapesMember} does not compare.
+	 */
+	private collectionArguments(type: ts.Type): readonly ts.Type[] | undefined {
+		const collection = (type.isIntersection() ? type.types : [type]).find(
+			(part) => this.isMapType(part) || this.isSetType(part),
+		);
+		return collection && this.checker.getTypeArguments(collection as ts.TypeReference);
 	}
 
 	/**

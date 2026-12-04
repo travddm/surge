@@ -1366,6 +1366,15 @@ describe("TypeWalker a mapped type over a brand", () => {
 			type DeepReadonly<T> = { readonly [K in keyof T]: DeepReadonly<T[K]> };
 			interface G { q: { a: boolean; b: boolean } }
 			type NestedPartial<T> = { [K in keyof T]: Partial<T[K]> };
+			interface H { m: Map<string, F> }
+			interface HX { outer: { m: Map<string, F> } }
+			interface HS { s: Set<"x" | "y"> }
+			type Swap<T> = { [K in keyof T]: T[K] extends Map<infer MK, infer MV> ? Map<MK, Partial<MV>> : T[K] };
+			type WidenSet<T> = { [K in keyof T]: T[K] extends ReadonlySet<unknown> ? Set<string> : T[K] };
+			type ToReadonly<T> = {
+				[K in keyof T]: T[K] extends Map<infer MK, infer MV> ? ReadonlyMap<MK, MV> :
+					T[K] extends Set<infer SV> ? ReadonlySet<SV> : T[K];
+			};
 			interface State {
 				flag: DataType.Packed<boolean>;
 				name: DataType.Packed<string>;
@@ -1381,6 +1390,11 @@ describe("TypeWalker a mapped type over a brand", () => {
 		"Partial<DataType.Packed<F>>",
 		"Partial<PF>",
 		"NestedPartial<DataType.Packed<G>>",
+		// A collection holds its key and value types only in its methods.
+		"Swap<DataType.Packed<H>>",
+		`Swap<DataType.Guarded<H, "k">>`,
+		`{ [K in keyof DataType.Packed<HX>]: K extends "outer" ? { m: Map<string, Partial<F>> } : DataType.Packed<HX>[K] }`,
+		"WidenSet<DataType.Packed<HS>>",
 		`Omit<DataType.Packed<F>, "b">`,
 		`Pick<DataType.Packed<F>, "a" | "_surge_packed">`,
 		`Omit<PU, "x">`,
@@ -1441,9 +1455,13 @@ describe("TypeWalker a mapped type over a brand", () => {
 		["Readonly<DataType.Range<0, 10, DataType.u8>>", "DataType.Range<0, 10, DataType.u8>"],
 		["Required<DataType.Range<0, 10, DataType.u8>>", "DataType.Range<0, 10, DataType.u8>"],
 		["DeepReadonly<State>", "State"],
+		["Readonly<DataType.Packed<Enum.KeyCode>>", "DataType.Packed<Enum.KeyCode>"],
+		["Readonly<DataType.Packed<Map<string, F>>>", "DataType.Packed<Map<string, F>>"],
+		["ToReadonly<DataType.Packed<H>>", "DataType.Packed<H>"],
+		["ToReadonly<DataType.Packed<HS>>", "DataType.Packed<HS>"],
 	])("%s walks as %s does", (shape, plain) => {
 		const mapped = fixture(shape);
-		expect(mapped.diagnostics).toEqual([]);
+		expect(mapped.diagnostics.map((d) => d.message)).toEqual([]);
 		expect(mapped.field).toEqual(fixture(plain).field);
 	});
 
