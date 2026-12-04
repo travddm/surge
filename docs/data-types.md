@@ -206,5 +206,6 @@ either side. Two exceptions: `Readonly` over a class with a private member,
 which a mapped type leaves out, and `Readonly` over a width brand, which it
 turns into an object that is not a number. Over a brand on a `number` or a
 `string`, as in `Readonly<Packed<number>>`, `Readonly<Guarded<string, K>>`
-or `Required<Range<0, 10>>`, the generated code does not compile yet, so
-leave the mapped type out there.
+or `Required<Range<0, 10>>`, the generated code does not compile yet, and
+over one on a `boolean` it compiles only inside an object, not as the type
+a codec is made for. Leave the mapped type out there.

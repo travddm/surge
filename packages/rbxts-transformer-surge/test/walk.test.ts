@@ -1367,6 +1367,9 @@ describe("TypeWalker a mapped type over a brand", () => {
 			interface G { q: { a: boolean; b: boolean } }
 			type NestedPartial<T> = { [K in keyof T]: Partial<T[K]> };
 			interface H { m: Map<string, F> }
+			interface Link { v: boolean; next?: Link }
+			interface Tree { v: boolean; kids: Tree[] }
+			type PartialKids<T> = { [K in keyof T]: K extends "kids" ? Partial<Tree>[] : T[K] };
 			interface HX { outer: { m: Map<string, F> } }
 			interface HS { s: Set<"x" | "y"> }
 			type Swap<T> = { [K in keyof T]: T[K] extends Map<infer MK, infer MV> ? Map<MK, Partial<MV>> : T[K] };
@@ -1462,6 +1465,7 @@ describe("TypeWalker a mapped type over a brand", () => {
 		// A re-aliased `Guarded` over a primitive walks as the primitive.
 		[`Readonly<DataType.Guarded<number, "n">>`, `DataType.Guarded<number, "n">`],
 		[`Readonly<DataType.Guarded<string, "s">>`, `DataType.Guarded<string, "s">`],
+		[`Readonly<DataType.Guarded<boolean, "b">>`, `DataType.Guarded<boolean, "b">`],
 		[
 			`DataType.Length<Readonly<DataType.Guarded<string, "s">>, DataType.u8>`,
 			`DataType.Length<DataType.Guarded<string, "s">, DataType.u8>`,
@@ -1470,6 +1474,35 @@ describe("TypeWalker a mapped type over a brand", () => {
 		const mapped = fixture(shape);
 		expect(mapped.diagnostics.map((d) => d.message)).toEqual([]);
 		expect(mapped.field).toEqual(fixture(plain).field);
+	});
+
+	// A recursive type meets a pair again, which is taken to hold. The walk
+	// names its helpers after the mapped type, so only the kind is compared.
+	test.each(["DeepReadonly<DataType.Packed<Link>>", "DeepReadonly<DataType.Packed<Tree>>"])(
+		"%s walks with no diagnostic",
+		(shape) => {
+			const { field, diagnostics } = fixture(shape);
+			expect(diagnostics.map((d) => d.message)).toEqual([]);
+			expect(field).toMatchObject({ kind: "object", fields: [{ name: "v", field: { kind: "object" } }] });
+		},
+	);
+
+	// The walk keeps a pair that failed, and the second field reports it too.
+	test("a recursive type that a mapped type changes is reported at each position", () => {
+		const { field, diagnostics } = fixture(
+			"PartialKids<DataType.Packed<Tree>>; w: PartialKids<DataType.Packed<Tree>>",
+		);
+		expect(diagnostics.map((d) => d.message)).toEqual([
+			expect.stringContaining("changes the properties of the type"),
+			expect.stringContaining("changes the properties of the type"),
+		]);
+		expect(field).toMatchObject({
+			kind: "object",
+			fields: [
+				{ name: "v", field: { kind: "blob" } },
+				{ name: "w", field: { kind: "blob" } },
+			],
+		});
 	});
 
 	// The advice names the brand. A brand that fixes its value type, as
