@@ -846,11 +846,14 @@ export class TypeWalker {
 		for (const member of this.membersOf(type)) {
 			// A member that is a base member with markers, as each item of
 			// `Packed<Enum.KeyCode>` is, is paired with it, without comparing it
-			// with every other member.
+			// with every other member, where that pairing leaves nothing to
+			// report: a marker it adds, as in `Packed<Enum.KeyCode> & { readonly
+			// __brand: "Key" }`, is allowed on the member it is.
 			const contained = this.containedBaseMember(member, baseMemberSet);
 			const direct = contained && this.additionsTo(member, contained);
+			const settled = direct !== undefined && direct.properties.length + direct.indexes.length === 0;
 			let least: Additions | undefined = direct;
-			for (const baseMember of direct?.count === 0 ? [] : baseMembers) {
+			for (const baseMember of settled ? [] : baseMembers) {
 				const additions = this.additionsTo(member, baseMember);
 				if (least === undefined || additions.count < least.count) {
 					least = additions;

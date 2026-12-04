@@ -2754,6 +2754,17 @@ describe("TypeWalker brands with properties added to them", () => {
 		expect(s?.kind === "enum" ? s.members : []).toContain("Space");
 	});
 
+	test("a marker on a packed Roblox enum walks as the enum", () => {
+		const { field, diagnostics } = walkBrand(
+			'interface T { s: DataType.Packed<Enum.KeyCode> & { readonly __brand: "Key" } }',
+		);
+		expect(diagnostics).toHaveLength(0);
+		expect(field.kind).toBe("object");
+		const s = field.kind === "object" ? field.fields[0].field : undefined;
+		expect(s).toMatchObject({ kind: "enum", enumName: "KeyCode" });
+		expect(s?.kind === "enum" ? s.members : []).toContain("Space");
+	});
+
 	test("another element at the same position still reports its own diagnostic", () => {
 		const { diagnostics } = walkBrand(
 			"interface F { a: boolean } interface T { s: [DataType.Packed<F> & { coins: number }, DataType.Length<Instance, DataType.u8>] }",
