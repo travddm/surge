@@ -181,9 +181,11 @@ to, such as `Length<number, DataType.u8>`, is a build error.
 A brand writes only the type it wraps, so a property or an index signature
 added to a branded type, as in `DataType.Packed<Flags> & { coins: number }`
 or an interface that extends one, is a build error too: write
-`DataType.Packed<Flags & { coins: number }>`. On a number, a string or a
-Roblox type, a marker such as `DataType.u32 & { readonly __brand: "PlayerId" }`
-is allowed ([supported-types.md](supported-types.md#rejected-when-the-project-builds)).
+`DataType.Packed<Flags & { coins: number }>`. On a primitive, a Roblox type,
+an array, a tuple, a `Map`, a `Set` or a `Record`, which have no named
+fields in the bytes, a marker such as
+`DataType.u32 & { readonly __brand: "PlayerId" }` is allowed
+([supported-types.md](supported-types.md#rejected-when-the-project-builds)).
 
 `Length` or `Exact` around a type that already has one replaces its count,
 where the outer brand applies to that type:

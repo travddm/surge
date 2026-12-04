@@ -98,11 +98,14 @@ of these, and the call is left as it was:
 - a property or an index signature added to a `DataType` brand's type, as in
   `DataType.Packed<Flags> & { coins: number }` or an interface that extends a
   branded type. The brand writes only the type it wraps, so put the property
-  inside it: `DataType.Packed<Flags & { coins: number }>`. A number, a string
-  or a Roblox type holds no properties, so there a marker whose type is one
-  literal, a unique symbol or `never`, such as
-  `DataType.u32 & { readonly __brand: "PlayerId" }`, is allowed and writes
-  nothing.
+  inside it: `DataType.Packed<Flags & { coins: number }>`. A primitive, a
+  Roblox type, an array, a tuple, a `Map`, a `Set` and a `Record` have no
+  named fields in the bytes, so there a marker is allowed and writes nothing,
+  as in `DataType.u32 & { readonly __brand: "PlayerId" }`. A marker's type is
+  one literal value, a TypeScript enum member, a unique symbol or `never`; a
+  Roblox `EnumItem`, such as `Enum.Material.Plastic`, is not one. On an
+  object, put the marker inside the brand too, typed as a string literal:
+  `DataType.Packed<Flags & { readonly __brand: "Save" }>`.
 - a `guards` option that lacks a guard the type names, has one it does not
   name, or is given with no check turned on.
 

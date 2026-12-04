@@ -260,19 +260,29 @@ lacks, or one whose declarations are not the base's, as `inner` in
 `Packed<{ inner: { a: boolean } }> & { inner: { coins: number } }`. It can
 also have an index signature that its base lacks, or one with another key or
 value type. The `_surge_` markers `@rbxts/surge` declares are not counted.
-Where the base can hold a Luau table, an object, an array, a tuple, a `Map`
-or a `Set` that is not a `@rbxts/types` type, each such property and index
+The base is compared without `undefined` and `null`, since
+`Packed<T | undefined>` carries `T`'s properties. A union is compared member
+by member, each member with the member of the base it adds least to, so a
+property that only some members add is found. Each such property or index
 signature is a diagnostic (7.2), because the brand would leave it out of the
-bytes; it belongs inside the type the brand wraps, as in
-`Packed<Flags & { coins: number }>`. Where the base is a primitive or a Roblox
-type, which holds no properties at run time, an index signature is a
-diagnostic, and a property is one only when it is not a marker. A marker's type,
-`undefined` aside, is one literal value, one enum member, a unique symbol or
+bytes, with this exception: a property that is a marker is allowed where the
+base has no named fields in the bytes. Such a base is a primitive, a Roblox
+type (a `@rbxts/types` type, such as `CFrame`), or a collection: an array, a
+tuple, a `Map`, a `Set` or a `Record`. A part of the base whose properties
+are all markers, as the one a brand leaves, does not count, so a marker on
+`Packed<DataType.u8>` is allowed. Any other base is an object, a union with an
+object member included, and a marker added to it is a diagnostic: it belongs
+inside the type the brand wraps, typed as a string literal, as in
+`Packed<Flags & { readonly __brand: "Save" }>`. A marker's type, `undefined`
+aside, is one literal value, one TypeScript enum member, a unique symbol or
 `never`, so `DataType.u32 & { readonly __brand: "PlayerId" }` walks to
-`num(u32)`. An intersection of brands where none wraps the others carries no
-brand (4.3) and is not checked. `Guarded` is not checked here: 4.18 walks a
-type that adds to a guarded type whole. A brand under or over a `Guarded`, as
-`Packed` in `Guarded<Packed<Flags>, K> & { coins: number }`, is checked.
+`num(u32)`. A Roblox `EnumItem`, such as `Enum.Material.Plastic`, is not a
+marker. An index signature is never a marker. A brand around a type that this
+statement reported reports nothing more for it. An intersection of brands
+where none wraps the others carries no brand (4.3) and is not checked.
+`Guarded` is not checked here: 4.18 walks a type that adds to a guarded type
+whole. A brand under or over a `Guarded`, as `Packed` in
+`Guarded<Packed<Flags>, K> & { coins: number }`, is checked.
 
 ## 5. Emission
 
@@ -752,8 +762,8 @@ is the string `" surge"`, with a leading space, so roblox-ts prints it as
 - a `Guarded` on an opaque member of a union that has another opaque member
   (4.18).
 - a property or an index signature that a type carrying a brand adds to the
-  brand's base, or changes, other than a marker on a primitive or Roblox base
-  (4.19).
+  brand's base, or changes, other than a marker on a primitive, Roblox type or
+  collection base (4.19).
 
 A union with a constituent that reports one of these reports that diagnostic
 alone, and none of its own for the union.
@@ -852,8 +862,8 @@ of `rbxts-transformer-surge`, cited by `describe` block. Source paths are in
 - `d6ade5f`: adds 4.19, with a 4.1 row, a sentence in 4.3 and a 7.2 entry: a
   property or an index signature that an intersection or an `extends` adds
   to a brand's type is a diagnostic, where it was left out of the bytes with
-  none, except a marker on a primitive or Roblox type. 4.19 leaves `Guarded`
-  to 4.18.
+  none, except a marker on a primitive, a Roblox type or a collection. 4.19
+  leaves `Guarded` to 4.18.
 - `9a846f8`: adds 4.18 (`DataType.Guarded<T, K>`, a caller's guard named at
   a position) and 5.32 (the guard calls `readChecks` and `writeChecks` emit);
   3.3 takes a `guards` option, 4.1 adds its row, 4.3 resolves it first, 5.1
