@@ -208,4 +208,8 @@ turns into an object that is not a number. Over a brand on a `number` or a
 `string`, as in `Readonly<Packed<number>>`, `Readonly<Guarded<string, K>>`
 or `Required<Range<0, 10>>`, the generated code does not compile yet, and
 over one on a `boolean` it compiles only inside an object, not as the type
-a codec is made for. Leave the mapped type out there.
+a codec is made for. Leave the mapped type out there. An `Omit` of a method
+over a brand on an array or a tuple, as `Omit<Packed<number[]>, "push">`, is
+accepted: the value is still the array, and is written exactly. Over a brand
+on a `Map` or a `Set`, as `Omit<Packed<Map<K, V>>, "get">`, the result is
+not a collection, so the build fails.

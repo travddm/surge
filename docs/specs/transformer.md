@@ -304,7 +304,12 @@ that does not hold that type's. `readonly` is not compared, nor is a brand
 property or a property whose type is a function. A `Map`, a `Set`, a
 `ReadonlyMap` or a `ReadonlySet` holds one of these whose type arguments its
 own hold, since a collection carries them only in its methods. A union holds
-a type where each of its members holds a member of that type.
+a type where each of its members holds a member of that type. So an `Omit`
+of a method over a brand on an array or a tuple, as
+`Omit<DataType.Packed<number[]>, "push">`, holds the base: the value is still
+the array, and is written exactly. Over a brand on a `Map` or a `Set`, as
+`Omit<DataType.Packed<Map<K, V>>, "get">`, the result is not a collection,
+and is a diagnostic.
 
 `Readonly` and `Required` over a brand hold its base, `Range` and
 `DataType.Packed<boolean>` included, and so do a mapped type that adds

@@ -1408,6 +1408,9 @@ describe("TypeWalker a mapped type over a brand", () => {
 		`Swap<DataType.Guarded<H, "k">>`,
 		`{ [K in keyof DataType.Packed<HX>]: K extends "outer" ? { m: Map<string, Partial<F>> } : DataType.Packed<HX>[K] }`,
 		"WidenSet<DataType.Packed<HS>>",
+		// An `Omit` of a method leaves an object that is not a collection.
+		`Omit<DataType.Packed<Map<string, F>>, "get">`,
+		`Omit<DataType.Packed<Set<"x" | "y">>, "add">`,
 		`Omit<DataType.Packed<F>, "b">`,
 		`Pick<DataType.Packed<F>, "a" | "_surge_packed">`,
 		`Omit<PU, "x">`,
@@ -1472,6 +1475,9 @@ describe("TypeWalker a mapped type over a brand", () => {
 		["Readonly<DataType.Packed<Map<string, F>>>", "DataType.Packed<Map<string, F>>"],
 		["ToReadonly<DataType.Packed<H>>", "DataType.Packed<H>"],
 		["ToReadonly<DataType.Packed<HS>>", "DataType.Packed<HS>"],
+		// An `Omit` of a method leaves the array, which is written exactly.
+		[`Omit<DataType.Packed<number[]>, "push">`, "DataType.Packed<number[]>"],
+		[`Omit<DataType.Packed<[number, string]>, "push">`, "DataType.Packed<[number, string]>"],
 		// A re-aliased `Guarded` over a primitive walks as the primitive.
 		[`Readonly<DataType.Guarded<number, "n">>`, `DataType.Guarded<number, "n">`],
 		[`Readonly<DataType.Guarded<string, "s">>`, `DataType.Guarded<string, "s">`],
