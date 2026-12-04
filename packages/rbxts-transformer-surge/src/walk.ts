@@ -199,9 +199,9 @@ export class TypeWalker {
 	private readonly inProgress = new Set<ts.Type>();
 	private readonly helperNames = new Map<ts.Type, Map<boolean, string>>();
 	private readonly guardValues = new Map<string, ts.Type>();
-	// Positions where 4.19 reported a brand's type, which walks to a blob:
-	// the brand around it reports nothing more for that blob.
-	private readonly unwrittenAt = new Set<ts.Node>();
+	// The blobs that 4.19's reports leave in place of a brand's type: the
+	// brand around one reports nothing more for it.
+	private readonly unwritten = new WeakSet<Field>();
 	public readonly diagnostics: WalkDiagnostic[] = [];
 
 	public constructor(
@@ -288,7 +288,14 @@ export class TypeWalker {
 		}
 		const attached = field.guards ?? [];
 		const added = keys.filter((key) => !attached.includes(key));
-		return added.length === 0 ? field : { ...field, guards: [...attached, ...added] };
+		if (added.length === 0) {
+			return field;
+		}
+		const guarded: Field = { ...field, guards: [...attached, ...added] };
+		if (this.unwritten.has(field)) {
+			this.unwritten.add(guarded);
+		}
+		return guarded;
 	}
 
 	/**
@@ -466,7 +473,9 @@ export class TypeWalker {
 		// brand would otherwise just look like `number`).
 		const surgeBrand = getSurgeBrand(checker, type);
 		if (surgeBrand !== undefined && this.reportAddedProperties(type, surgeBrand, node)) {
-			return { kind: "blob" };
+			const blob: Field = { kind: "blob" };
+			this.unwritten.add(blob);
+			return blob;
 		}
 		if (surgeBrand?.name === "Packed") {
 			const inner = surgeBrand.args[0];
@@ -833,9 +842,15 @@ export class TypeWalker {
 		const properties = new Map<string, ts.Symbol>();
 		const indexes = new Map<string, ts.IndexInfo>();
 		let shape: BaseShape = "value";
+		const baseMemberSet = new Set(baseMembers);
 		for (const member of this.membersOf(type)) {
-			let least: Additions | undefined;
-			for (const baseMember of baseMembers) {
+			// A member that is a base member with markers, as each item of
+			// `Packed<Enum.KeyCode>` is, is paired with it, without comparing it
+			// with every other member.
+			const contained = this.containedBaseMember(member, baseMemberSet);
+			const direct = contained && this.additionsTo(member, contained);
+			let least: Additions | undefined = direct;
+			for (const baseMember of direct?.count === 0 ? [] : baseMembers) {
 				const additions = this.additionsTo(member, baseMember);
 				if (least === undefined || additions.count < least.count) {
 					least = additions;
@@ -858,7 +873,6 @@ export class TypeWalker {
 		if (properties.size === 0 && indexes.size === 0) {
 			return false;
 		}
-		this.unwrittenAt.add(node);
 		const baseName = checker.typeToString(nonNullableBase);
 		const propertyNames = [...properties.keys()].map((name) => `"${name}"`);
 		const indexNames = [...indexes.keys()].map((key) => `"[key: ${key}]"`);
@@ -915,6 +929,17 @@ export class TypeWalker {
 		return true;
 	}
 
+	/**
+	 * The member of the base that `member` is, or holds as a constituent of
+	 * its intersection, or `undefined`.
+	 */
+	private containedBaseMember(member: ts.Type, baseMembers: ReadonlySet<ts.Type>): ts.Type | undefined {
+		if (baseMembers.has(member)) {
+			return member;
+		}
+		return member.isIntersection() ? member.types.find((part) => baseMembers.has(part)) : undefined;
+	}
+
 	/** `type`'s members, or `type` alone, without `undefined` and `null`. */
 	private membersOf(type: ts.Type): readonly ts.Type[] {
 		const members = type.isUnion() ? type.types : [type];
@@ -958,7 +983,11 @@ export class TypeWalker {
 	 * that both the base and the added type declare, as `inner` in
 	 * `Packed<{ inner: { a: boolean } }> & { inner: { coins: number } }`, has
 	 * the declarations of both. One that a constituent repeats, as
-	 * `Pick<F, "a">` repeats `F`'s `a`, lists a declaration twice.
+	 * `Pick<F, "a">` repeats `F`'s `a`, lists a declaration twice, and so
+	 * does one merged from two instantiations of one generic interface, as
+	 * `v` in `Box<{ a: number }> & Box<{ b: string }>`, or from a mapped type
+	 * over the base. Such a property is the base's only where its type is
+	 * also the base property's.
 	 */
 	private isBaseProperty(property: ts.Symbol, baseProperty: ts.Symbol | undefined): boolean {
 		if (baseProperty === undefined) {
@@ -971,9 +1000,13 @@ export class TypeWalker {
 		if (declarations.size === 0 && baseDeclarations.size === 0) {
 			return this.checker.getTypeOfSymbol(property) === this.checker.getTypeOfSymbol(baseProperty);
 		}
+		const repeated =
+			declarations.size < (property.declarations?.length ?? 0) ||
+			baseDeclarations.size < (baseProperty.declarations?.length ?? 0);
 		return (
 			declarations.size === baseDeclarations.size &&
-			[...declarations].every((declaration) => baseDeclarations.has(declaration))
+			[...declarations].every((declaration) => baseDeclarations.has(declaration)) &&
+			(!repeated || this.checker.getTypeOfSymbol(property) === this.checker.getTypeOfSymbol(baseProperty))
 		);
 	}
 
@@ -1176,7 +1209,7 @@ export class TypeWalker {
 				);
 				return field;
 			default:
-				if (field.kind === "blob" && this.unwrittenAt.has(node)) {
+				if (this.unwritten.has(field)) {
 					return field;
 				}
 				this.report(
@@ -1295,7 +1328,7 @@ export class TypeWalker {
 		}
 		const field = this.walk(innerType, node, packed);
 		if (field.kind !== "cframe") {
-			if (field.kind === "blob" && this.unwrittenAt.has(node)) {
+			if (this.unwritten.has(field)) {
 				return field;
 			}
 			this.report(`"DataType.Quantized" applies to a CFrame, and "${field.kind}" is not one.`, node);

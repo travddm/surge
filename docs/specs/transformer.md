@@ -257,7 +257,10 @@ for `Vector2D`, `Vector3D` or `Transform`. A type that carries a brand,
 through an intersection such as `DataType.Packed<Flags> & { coins: number }`
 or as an interface that extends a branded type, can have a property its base
 lacks, or one whose declarations are not the base's, as `inner` in
-`Packed<{ inner: { a: boolean } }> & { inner: { coins: number } }`. It can
+`Packed<{ inner: { a: boolean } }> & { inner: { coins: number } }`. A
+property that repeats one of the base's declarations, as one merged from two
+instantiations of one generic interface or from a mapped type over the base
+does, is the base's only where its type is the base property's type. It can
 also have an index signature that its base lacks, or one with another key or
 value type. The `_surge_` markers `@rbxts/surge` declares are not counted.
 The base is compared without `undefined` and `null`, since

@@ -2708,4 +2708,59 @@ describe("TypeWalker brands with properties added to them", () => {
 		expect(diagnostics).toHaveLength(0);
 		expect(field).toEqual({ kind: "object", fields: [{ name: "s", field: { kind: "num", width: "u8" } }] });
 	});
+	// A generic interface or a mapped type repeats the declaration of the
+	// base's property, so the same declarations can hold another type.
+	test.each([
+		[
+			"a generic interface merged with itself",
+			"interface Box<X> { v: X } interface T { s: DataType.Packed<Box<{ a: number }>> & Box<{ b: string }> }",
+			'"v"',
+		],
+		[
+			"a generic wrapper merged with itself",
+			"interface Wrapper<X> { data: X } interface Stats { hp: number } interface T { s: DataType.Packed<Wrapper<Stats>> & Wrapper<{ coins: number }> }",
+			'"data"',
+		],
+		[
+			"a mapped type over the base",
+			"type Extra<X> = { [K in keyof X]: X[K] & { coins: number } }; interface F { inner: { a: boolean } } interface T { s: DataType.Packed<F> & Extra<F> }",
+			'"inner"',
+		],
+	])("a property changed through %s is reported", (_name, source, name) => {
+		const { field, diagnostics } = walkBrand(source);
+		expect(diagnostics.map((diagnostic) => diagnostic.message)).toEqual([
+			expect.stringContaining("encodes only the type it wraps"),
+		]);
+		expect(diagnostics[0].message).toContain(name);
+		expect(field).toEqual({ kind: "object", fields: [{ name: "s", field: { kind: "blob" } }] });
+	});
+
+	// The same type argument gives the same property type. Two equal
+	// literals written apart are two types, and are reported: a type that
+	// admits the same values can still hold another optional property.
+	test("a generic interface merged with itself over one type argument adds nothing", () => {
+		const { diagnostics } = walkBrand(
+			"interface Box<X> { v: X } type Inner = { a: number }; interface T { s: DataType.Packed<Box<Inner>> & Box<Inner> }",
+		);
+		expect(diagnostics).toHaveLength(0);
+	});
+
+	test("a packed Roblox enum walks as the enum, each item paired with itself", () => {
+		const { field, diagnostics } = walkBrand("interface T { s: DataType.Packed<Enum.KeyCode> }");
+		expect(diagnostics).toHaveLength(0);
+		expect(field.kind).toBe("object");
+		const s = field.kind === "object" ? field.fields[0].field : undefined;
+		expect(s).toMatchObject({ kind: "enum", enumName: "KeyCode" });
+		expect(s?.kind === "enum" ? s.members : []).toContain("Space");
+	});
+
+	test("another element at the same position still reports its own diagnostic", () => {
+		const { diagnostics } = walkBrand(
+			"interface F { a: boolean } interface T { s: [DataType.Packed<F> & { coins: number }, DataType.Length<Instance, DataType.u8>] }",
+		);
+		expect(diagnostics.map((diagnostic) => diagnostic.message)).toEqual([
+			expect.stringContaining("encodes only the type it wraps"),
+			expect.stringContaining('"DataType.Length" applies to'),
+		]);
+	});
 });
