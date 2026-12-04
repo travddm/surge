@@ -200,6 +200,10 @@ A mapped type goes inside a brand: `Packed<Partial<Flags>>` packs a `Flags`
 whose fields are each optional. Outside it, as in `Partial<Packed<Flags>>` or
 `Omit<Guarded<Profile, "profile">, "name">`, the brand would still write
 every field of the type it wraps, so the build fails. `Vector2D`,
-`Vector3D`, `Transform` and `Range` take no mapped type. `Readonly` changes
-no value, and is accepted on either side, except over `Range` or a width
-brand, which it turns into an object that is not a number.
+`Vector3D`, `Transform`, `Range` and `Quantized` take no mapped type
+inside. `Readonly` and `Required` change no value, and are accepted on
+either side. Two exceptions: `Readonly` over a class with a private member,
+which a mapped type leaves out, and `Readonly` over a width brand, which it
+turns into an object that is not a number. Over a brand on a primitive, as in
+`Readonly<Packed<number>>` or `Required<Range<0, 10>>`, the generated code
+does not compile yet, so leave the mapped type out there.

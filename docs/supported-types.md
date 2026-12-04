@@ -108,8 +108,9 @@ of these, and the call is left as it was:
   `DataType.Packed<Flags & { readonly __brand: "Save" }>`.
 - a mapped type such as `Partial` or `Omit` over a `DataType` brand. Apply it
   to the type inside the brand, as in `DataType.Packed<Partial<Flags>>`. A
-  `Vector2D`, `Vector3D`, `Transform` or `Range` takes none, and over `Range`
-  or a width brand even `Readonly` is rejected;
+  `Vector2D`, `Vector3D`, `Transform`, `Range` or `Quantized` takes none
+  inside. `Readonly` and `Required` are accepted over a brand, except
+  `Readonly` over a class with a private member or over a width brand;
 - a `guards` option that lacks a guard the type names, has one it does not
   name, or is given with no check turned on.
 
