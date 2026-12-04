@@ -262,8 +262,9 @@ also have an index signature that its base lacks, or one with another key or
 value type. The `_surge_` markers `@rbxts/surge` declares are not counted.
 The base is compared without `undefined` and `null`, since
 `Packed<T | undefined>` carries `T`'s properties. A union is compared member
-by member, each member with the member of the base it adds least to, so a
-property that only some members add is found. Each such property or index
+by member, each member with the member of the base it adds fewest
+properties and index signatures to, markers included, so a property that only
+some members add is found. Each such property or index
 signature is a diagnostic (7.2), because the brand would leave it out of the
 bytes, with this exception: a property that is a marker is allowed where the
 base has no named fields in the bytes. Such a base is a primitive, a Roblox

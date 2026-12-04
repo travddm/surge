@@ -2574,6 +2574,14 @@ describe("TypeWalker brands with properties added to them", () => {
 		],
 		["an object of literals", 'interface T { s: DataType.Packed<{ k: "a" } & { t: "b" }> & { readonly v: 1 } }'],
 		[
+			"a union of an object and a string",
+			'interface T { s: DataType.Packed<{ k: "a" } | string> & { readonly v: 1 } }',
+		],
+		[
+			"a union of an object and an array of it",
+			"interface F { a: boolean } interface T { s: DataType.Packed<F | F[]> & { readonly v: 1 } }",
+		],
+		[
 			"a union of guarded objects, with a property that is not a marker",
 			'interface A { k: "a" } interface B { k: "b" } interface T { s: DataType.Packed<DataType.Guarded<A, "x"> | DataType.Guarded<B, "y">> & { coins: number } }',
 		],
@@ -2582,6 +2590,7 @@ describe("TypeWalker brands with properties added to them", () => {
 		expect(diagnostics.map((diagnostic) => diagnostic.message)).toEqual([
 			expect.stringContaining("encodes only the type it wraps"),
 		]);
+		expect(diagnostics[0].message).toMatch(/(adds|changes) "(v|coins)"( to it)?, which/);
 	});
 
 	test("a symbol marker on an object names the spelling that compiles inside it", () => {
@@ -2590,6 +2599,8 @@ describe("TypeWalker brands with properties added to them", () => {
 		);
 		expect(diagnostics).toHaveLength(1);
 		expect(diagnostics[0].message).toContain('readonly __brand: \\"Save\\"');
+		// A symbol inside the object is a field that cannot be encoded.
+		expect(diagnostics[0].message).not.toContain("coins");
 	});
 
 	// `getPropertiesOfType` on a union lists only the properties every member

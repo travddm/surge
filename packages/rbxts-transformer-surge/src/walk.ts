@@ -844,7 +844,7 @@ export class TypeWalker {
 					break;
 				}
 			}
-			if (least === undefined || least.count === 0) {
+			if (least === undefined || least.properties.length + least.indexes.length === 0) {
 				continue;
 			}
 			shape = mostRestrictive(shape, least.shape);
@@ -865,15 +865,22 @@ export class TypeWalker {
 		if (shape === "object") {
 			const names = [...propertyNames, ...indexNames];
 			const pronoun = names.length === 1 ? "it" : "them";
-			const marker = [...properties.values()].some((property) => this.isMarkerProperty(property))
-				? ` A marker goes inside too, typed as one string literal, as in ` +
-					`"DataType.Packed<Flags & { readonly __brand: \\"Save\\" }>".`
-				: "";
+			const markers = [...properties.values()].filter((property) => this.isMarkerProperty(property));
+			// A marker inside the object is walked as a field, which a string
+			// literal is and a unique symbol cannot be.
+			const markerSpelling = `"DataType.Packed<Flags & { readonly __brand: \\"Save\\" }>"`;
 			this.report(
-				`"DataType.${brand.name}" encodes only the type it wraps, "${baseName}", and this type adds to it or ` +
-					`changes ${names.join(", ")}, which would not be written -- move ${pronoun} inside the object the ` +
-					`brand wraps, as in "DataType.Packed<Flags & { coins: number }>", or into an object that holds ` +
-					`the branded value.${marker}`,
+				markers.length === names.length
+					? `"DataType.${brand.name}" encodes only the type it wraps, "${baseName}", and this type adds ` +
+							`${names.join(", ")} to it, which would not be written -- put a marker inside the object the ` +
+							`brand wraps, typed as one string literal, as in ${markerSpelling}.`
+					: `"DataType.${brand.name}" encodes only the type it wraps, "${baseName}", and this type adds to it ` +
+							`or changes ${names.join(", ")}, which would not be written -- move ${pronoun} inside the object ` +
+							`the brand wraps, as in "DataType.Packed<Flags & { coins: number }>", or into an object that ` +
+							`holds the branded value.` +
+							(markers.length > 0
+								? ` A marker goes inside too, typed as one string literal, as in ${markerSpelling}.`
+								: ""),
 				node,
 			);
 			return true;
@@ -920,26 +927,28 @@ export class TypeWalker {
 	 * What `member` adds to `base`, or changes in it: its properties and index
 	 * signatures that are not `base`'s, without the `_surge_` markers, and
 	 * without other markers where `base` has no named fields in the bytes.
+	 * `count` counts the markers too, so that a member is paired with the
+	 * member of the base it is, not with one whose shape admits its markers.
 	 */
 	private additionsTo(member: ts.Type, base: ts.Type): Additions {
 		const checker = this.checker;
 		const shape = this.baseShape(base);
 		const baseProperties = new Map(checker.getPropertiesOfType(base).map((p) => [p.escapedName, p]));
-		const properties = checker
+		const added = checker
 			.getPropertiesOfType(member)
 			.filter(
 				(property) =>
 					!isBrandMarker(property) &&
-					!this.isBaseProperty(property, baseProperties.get(property.escapedName)) &&
-					(shape === "object" || !this.isMarkerProperty(property)),
+					!this.isBaseProperty(property, baseProperties.get(property.escapedName)),
 			);
+		const properties = shape === "object" ? added : added.filter((property) => !this.isMarkerProperty(property));
 		// An index signature that the base and the added type both declare is
 		// merged into a new one, so the value types are compared.
 		const baseIndexes = checker.getIndexInfosOfType(base);
 		const indexes = checker
 			.getIndexInfosOfType(member)
 			.filter((info) => !baseIndexes.some((b) => b.keyType === info.keyType && b.type === info.type));
-		return { shape, properties, indexes, count: properties.length + indexes.length };
+		return { shape, properties, indexes, count: added.length + indexes.length };
 	}
 
 	/**
