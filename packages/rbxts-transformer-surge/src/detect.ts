@@ -360,7 +360,7 @@ export function isBrandMarker(property: ts.Symbol): boolean {
 }
 
 /** The brands whose first type argument is the type they wrap. */
-const WRAPPING_BRANDS: ReadonlySet<string> = new Set(["Packed", "Length", "Exact", "Quantized"]);
+export const WRAPPING_BRANDS: ReadonlySet<string> = new Set(["Packed", "Length", "Exact", "Quantized"]);
 
 /**
  * The type `brand` is applied over, which is all the brand encodes: the type

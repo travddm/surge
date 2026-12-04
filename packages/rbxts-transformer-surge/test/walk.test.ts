@@ -1361,6 +1361,15 @@ describe("TypeWalker a mapped type over a brand", () => {
 			type PF = DataType.Packed<F>;
 			type PU = DataType.Packed<Move | Chat>;
 			interface XF extends DataType.Packed<F> {}
+			enum E { A, B, C }
+			class C { a = true; private s = 1; }
+			type DeepReadonly<T> = { readonly [K in keyof T]: DeepReadonly<T[K]> };
+			interface State {
+				flag: DataType.Packed<boolean>;
+				name: DataType.Packed<string>;
+				list: DataType.Packed<{ names: string[] }>;
+				q: DataType.Packed<{ a: boolean }>;
+			}
 			interface T { v: ${shape}; }`,
 			"T",
 			{ surge: true, roblox: true },
@@ -1388,8 +1397,8 @@ describe("TypeWalker a mapped type over a brand", () => {
 		`Omit<DataType.Vector3D<DataType.i16>, "X">`,
 		"Partial<DataType.Transform<DataType.i16>>",
 		"Partial<DataType.Range<0, 10, DataType.u8>>",
-		// A mapped type over a primitive's brand is an object, not a number.
-		"Readonly<DataType.Range<0, 10, DataType.u8>>",
+		// A class's private member is a property of the base that a mapped type drops.
+		"Readonly<DataType.Packed<C>>",
 	])("%s is a diagnostic", (shape) => {
 		const { field, diagnostics } = fixture(shape);
 		expect(diagnostics.map((d) => d.message)).toEqual([
@@ -1411,6 +1420,41 @@ describe("TypeWalker a mapped type over a brand", () => {
 	])("%s reports one diagnostic", (shape, message) => {
 		const { diagnostics } = fixture(shape);
 		expect(diagnostics.map((d) => d.message)).toEqual([expect.stringContaining(message)]);
+	});
+
+	// `Readonly` and `Required` over a brand on a primitive or a tuple with a
+	// rest element give an object type, which holds each value of the base.
+	test.each([
+		["Readonly<DataType.Packed<boolean>>", "DataType.Packed<boolean>"],
+		["Readonly<DataType.Packed<number>>", "DataType.Packed<number>"],
+		["Readonly<DataType.Packed<string>>", "DataType.Packed<string>"],
+		[`Readonly<DataType.Packed<"x" | "y">>`, `DataType.Packed<"x" | "y">`],
+		["Readonly<DataType.Packed<E>>", "DataType.Packed<E>"],
+		["Readonly<DataType.Packed<[number, ...string[]]>>", "DataType.Packed<[number, ...string[]]>"],
+		[
+			"Readonly<DataType.Length<[number, ...string[]], DataType.u8>>",
+			"DataType.Length<[number, ...string[]], DataType.u8>",
+		],
+		["Readonly<DataType.Range<0, 10, DataType.u8>>", "DataType.Range<0, 10, DataType.u8>"],
+		["Required<DataType.Range<0, 10, DataType.u8>>", "DataType.Range<0, 10, DataType.u8>"],
+		["DeepReadonly<State>", "State"],
+	])("%s walks as %s does", (shape, plain) => {
+		const mapped = fixture(shape);
+		expect(mapped.diagnostics).toEqual([]);
+		expect(mapped.field).toEqual(fixture(plain).field);
+	});
+
+	// The advice names the brand. A brand that fixes its value type, as
+	// `Range` does, has no argument to take the mapped type, and neither
+	// does `Quantized`, whose argument must be a `CFrame`.
+	test.each([
+		["Partial<DataType.Range<number, number>>", "Remove the mapped type"],
+		[`Partial<DataType.Guarded<F, "k">>`, `"DataType.Guarded<Partial<T>, K>"`],
+		["Partial<DataType.Length<string[], DataType.u8>>", `"DataType.Length<Partial<T>, L>"`],
+		["Partial<DataType.Quantized<CFrame>>", "Remove the mapped type"],
+	])("the diagnostic for %s advises %s", (shape, advice) => {
+		const { diagnostics } = fixture(shape);
+		expect(diagnostics.map((d) => d.message)).toEqual([expect.stringContaining(advice)]);
 	});
 
 	const packedF = {

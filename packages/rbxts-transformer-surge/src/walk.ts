@@ -4,6 +4,7 @@ import { isFixedDatatype } from "./datatypes";
 import type { GuardRecord, SurgeBrand } from "./detect";
 import {
 	NUM_BRAND_WIDTHS,
+	WRAPPING_BRANDS,
 	getBrandBase,
 	getDataTypeBrand,
 	getSurgeBrand,
@@ -282,7 +283,7 @@ export class TypeWalker {
 			// type.
 			const inner = records.find((record) => guardRecords(this.checker, record.value).length === 0);
 			if (inner && this.reshapesBrand(type, inner.value)) {
-				this.reportReshapedBrand(type, "Guarded", inner.value, true, node);
+				this.reportReshapedBrand(type, "Guarded", inner.value, node);
 				field = { kind: "blob" };
 				this.unwritten.add(field);
 			} else {
@@ -408,16 +409,85 @@ export class TypeWalker {
 	/**
 	 * Whether `type`, which carries the brand property of a brand applied
 	 * over `base` (`getBrandBase`), holds values that are not `base`'s, as a
-	 * mapped type over the brand gives: `Partial` makes a property optional,
-	 * `Omit` leaves one out, and a mapped type of its own may change a
-	 * property's type, while each keeps the brand property. A mapped type
-	 * keeps the declarations of the properties it maps, so only their types
-	 * can tell. `Readonly`, an intersection, an `extends` and a brand applied
-	 * again each leave a value of `base`, except that any mapped type over a
-	 * brand on a primitive, such as `Range`, is an object.
+	 * mapped type over the brand gives while it keeps the brand property:
+	 * `Partial` makes a property optional, `Omit` leaves one out, and a
+	 * mapped type of its own may change a property's type. A mapped type
+	 * keeps the declarations of the properties it maps, so each property of
+	 * `base` is compared by its type ({@link reshapesProperty}).
+	 *
+	 * The whole type is not compared: a mapped type over a brand on a
+	 * primitive or a tuple with a rest element is an object, which is never
+	 * assignable to the primitive or the tuple, while `Readonly` over it
+	 * holds each of its values. A brand over a union is a union of the brand
+	 * over each member, and a mapped type over it maps each member, so each
+	 * member of `type` must hold one member of `base`.
 	 */
 	private reshapesBrand(type: ts.Type, base: ts.Type): boolean {
-		return !this.checker.isTypeAssignableTo(type, base);
+		const bases = base.isUnion() ? base.types : [base];
+		return (type.isUnion() ? type.types : [type]).some((member) =>
+			bases.every((baseMember) => this.reshapesMember(member, baseMember)),
+		);
+	}
+
+	/**
+	 * Whether `type` leaves out a property or an index signature of `base`,
+	 * makes one optional that `base` requires, or changes its type
+	 * ({@link reshapesProperty}). A property keyed by a symbol, as
+	 * `[Symbol.iterator]` is, is looked up by its escaped name, since
+	 * `getPropertyOfType` would escape its `name` again. The markers are not
+	 * compared: a brand applied again intersects its marker with the first.
+	 * Nor is a property whose type is a function, as a primitive's or a
+	 * collection's methods are: the walk writes no function, and a mapped
+	 * type that recurses, as a `DeepReadonly` does, maps a method to an
+	 * object.
+	 */
+	private reshapesMember(type: ts.Type, base: ts.Type): boolean {
+		const checker = this.checker;
+		const optional = this.typescript.SymbolFlags.Optional;
+		const held = new Map(checker.getPropertiesOfType(type).map((property) => [property.escapedName, property]));
+		const changed = checker.getPropertiesOfType(base).some((property) => {
+			if (isBrandMarker(property)) {
+				return false;
+			}
+			const baseType = checker.getTypeOfSymbol(property);
+			if (checker.getNonNullableType(baseType).getCallSignatures().length > 0) {
+				return false;
+			}
+			const heldProperty = held.get(property.escapedName);
+			return (
+				heldProperty === undefined ||
+				((heldProperty.flags & optional) !== 0 && (property.flags & optional) === 0) ||
+				this.reshapesProperty(checker.getTypeOfSymbol(heldProperty), baseType)
+			);
+		});
+		const indexes = checker.getIndexInfosOfType(type);
+		return (
+			changed ||
+			checker.getIndexInfosOfType(base).some((info) => {
+				const heldIndex = indexes.find((index) => index.keyType === info.keyType);
+				return heldIndex === undefined || this.reshapesProperty(heldIndex.type, info.type);
+			})
+		);
+	}
+
+	/**
+	 * Whether a property `type` holds is not one `base` writes: it admits
+	 * `undefined` where `base` does not, or neither type is assignable to
+	 * the other. One way is enough. An intersection that merges into the
+	 * property narrows it, as 4.18 allows, and a mapped type that recurses
+	 * through it, as a `DeepReadonly` does, widens it to a `ReadonlyArray`
+	 * or a readonly object, which holds the same values.
+	 */
+	private reshapesProperty(type: ts.Type, base: ts.Type): boolean {
+		const checker = this.checker;
+		const admitsUndefined = (candidate: ts.Type): boolean =>
+			(candidate.isUnion() ? candidate.types : [candidate]).some(
+				(member) => (member.flags & this.typescript.TypeFlags.Undefined) !== 0,
+			);
+		return (
+			(admitsUndefined(type) && !admitsUndefined(base)) ||
+			!(checker.isTypeAssignableTo(type, base) || checker.isTypeAssignableTo(base, type))
+		);
 	}
 
 	/**
@@ -425,17 +495,24 @@ export class TypeWalker {
 	 * but holds values that are not `base`'s, the type the brand is applied
 	 * over ({@link reshapesBrand}). The brand would encode `base` as it is,
 	 * and a guard would be given a value that is not a `base`. A brand that
-	 * wraps its argument takes the mapped type inside it; one that fixes its
-	 * value type, as `Vector3D` does, has no place for it.
+	 * wraps its argument, and `Guarded`, take the mapped type inside them,
+	 * except `Quantized`, whose argument must be a `CFrame`. A brand that
+	 * fixes its value type, as `Vector3D` and `Range` do, has no place for
+	 * it.
 	 */
-	private reportReshapedBrand(type: ts.Type, brand: string, base: ts.Type, wraps: boolean, node: ts.Node): void {
+	private reportReshapedBrand(type: ts.Type, brand: string, base: ts.Type, node: ts.Node): void {
 		const checker = this.checker;
+		// The brand's other type parameters, for the advice, by brand.
+		const rest: Readonly<Record<string, string>> = { Packed: "", Length: ", L", Exact: ", N", Guarded: ", K" };
+		const wraps = brand === "Guarded" || WRAPPING_BRANDS.has(brand);
+		const inside = rest[brand];
 		this.report(
 			`"${checker.typeToString(type)}" changes the properties of the type "DataType.${brand}" ` +
 				`${wraps ? "wraps" : "encodes"}, "${checker.typeToString(base)}", which the brand writes as it is -- ` +
 				`a property made optional or left out would still be written. ` +
-				(wraps
-					? `Apply the mapped type to the brand's argument instead, as in "DataType.Packed<Partial<T>>".`
+				(inside !== undefined
+					? `Apply the mapped type to the brand's argument instead, as in ` +
+						`"DataType.${brand}<Partial<T>${inside}>".`
 					: `Remove the mapped type: a "${checker.typeToString(base)}" is written whole.`),
 			node,
 		);
@@ -518,7 +595,7 @@ export class TypeWalker {
 		const surgeBrand = getSurgeBrand(checker, type);
 		const base = surgeBrand && getBrandBase(this.typescript, checker, type, surgeBrand);
 		if (surgeBrand && base && this.reshapesBrand(type, base)) {
-			this.reportReshapedBrand(type, surgeBrand.name, base, base === surgeBrand.args[0], node);
+			this.reportReshapedBrand(type, surgeBrand.name, base, node);
 			const blob: Field = { kind: "blob" };
 			this.unwritten.add(blob);
 			return blob;
