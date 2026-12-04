@@ -1,7 +1,7 @@
 # Transformer specification
 
 Status: current
-Applies to: commit `9a846f8` (no tagged release yet)
+Applies to: commit `d6ade5f` (no tagged release yet)
 
 ## 1. Scope
 
@@ -70,6 +70,7 @@ declarations (4.10).
 | TypeScript type                                                                                                                                  | `Field` kind                                                                |
 | ------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
 | a type that depends on a type parameter, such as `T`, `keyof T` or `T["a"]`                                                                      | a diagnostic (4.9)                                                          |
+| a type that carries a `DataType` brand and adds a property or an index signature to the type the brand is applied over                           | a diagnostic (4.19)                                                         |
 | `DataType.Packed<T>`                                                                                                                             | `T`'s kind, with `T` walked as a packed subtree                             |
 | `DataType.Length<T, L>`                                                                                                                          | `T`'s kind, with the count `L` sets                                         |
 | `DataType.Exact<T, N>`                                                                                                                           | `T`'s kind, with the exact length `N`                                       |
@@ -134,7 +135,8 @@ or a re-aliased `Exact<Length<Exact<T[], 2>, DataType.u8>, 3>`. An
 intersection of brands where none wraps the others, as in
 `Vector3D<DataType.i16> & Vector3D<DataType.u8>`, has no outermost brand, so none
 of them applies. `DataType.Guarded<T, K>` is resolved before all of them, by
-4.18.
+4.18. A type that carries a brand and adds a property to the type the brand
+is applied over is reported by 4.19.
 
 **4.4** A union is a `guardedUnion` only if the write side can tell every
 constituent that is not opaque apart at run time: at most one constituent is
@@ -247,6 +249,44 @@ over it: each member keeps what the intersection adds, and the guard runs
 once, on the whole union. The brand property is never walked as
 data. A field's guards change no byte, and nothing that sizes or lays out a
 field reads them.
+
+**4.19** A brand encodes only the type it is applied over, its base: the
+type `Packed<T>`, `Length<T, L>`, `Exact<T, N>` and `Quantized<T>` wrap,
+`number` for `Range` and a width brand, and `Vector2`, `Vector3` or `CFrame`
+for `Vector2D`, `Vector3D` or `Transform`. A type that carries a brand,
+through an intersection such as `DataType.Packed<Flags> & { coins: number }`
+or as an interface that extends a branded type, can have a property its base
+lacks, or one whose declarations are not the base's, as `inner` in
+`Packed<{ inner: { a: boolean } }> & { inner: { coins: number } }`. A
+property that repeats one of the base's declarations, as one merged from two
+instantiations of one generic interface or from a mapped type over the base
+does, is the base's only where its type is the base property's type. It can
+also have an index signature that its base lacks, or one with another key or
+value type. The `_surge_` markers `@rbxts/surge` declares are not counted.
+The base is compared without `undefined` and `null`, since
+`Packed<T | undefined>` carries `T`'s properties. A union is compared member
+by member, each member with the member of the base it adds fewest
+properties and index signatures to, markers included, so a property that only
+some members add is found. Each such property or index
+signature is a diagnostic (7.2), because the brand would leave it out of the
+bytes, with this exception: a property that is a marker is allowed where the
+base has no named fields in the bytes. Such a base is a primitive, a Roblox
+type (a `@rbxts/types` type, such as `CFrame`), or a collection: an array, a
+tuple, a `Map`, a `Set` or a `Record`. A part of the base whose properties
+are all markers, as the one a brand leaves, does not count, so a marker on
+`Packed<DataType.u8>` is allowed. Any other base is an object, a union with an
+object member included, and a marker added to it is a diagnostic: it belongs
+inside the type the brand wraps, typed as a string literal, as in
+`Packed<Flags & { readonly __brand: "Save" }>`. A marker's type, `undefined`
+aside, is one literal value, one TypeScript enum member, a unique symbol or
+`never`, so `DataType.u32 & { readonly __brand: "PlayerId" }` walks to
+`num(u32)`. A Roblox `EnumItem`, such as `Enum.Material.Plastic`, is not a
+marker. An index signature is never a marker. A brand around a type that this
+statement reported reports nothing more for it. An intersection of brands
+where none wraps the others carries no brand (4.3) and is not checked.
+`Guarded` is not checked here: 4.18 walks a type that adds to a guarded type
+whole. A brand under or over a `Guarded`, as `Packed` in
+`Guarded<Packed<Flags>, K> & { coins: number }`, is checked.
 
 ## 5. Emission
 
@@ -725,6 +765,9 @@ is the string `" surge"`, with a leading space, so roblox-ts prints it as
   with another `T` elsewhere in the walk (4.18).
 - a `Guarded` on an opaque member of a union that has another opaque member
   (4.18).
+- a property or an index signature that a type carrying a brand adds to the
+  brand's base, or changes, other than a marker on a primitive, Roblox type or
+  collection base (4.19).
 
 A union with a constituent that reports one of these reports that diagnostic
 alone, and none of its own for the union.
@@ -775,6 +818,7 @@ of `rbxts-transformer-surge`, cited by `describe` block. Source paths are in
 | 4.16      | `walk`: `TypeWalker bit sets inside Packed<T>`; `Set<true>`, `Set<boolean>` and a `Set` of one enum item: source only, `setMembers` in `src/walk.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | 4.17      | `walk`: `TypeWalker Length<T, L> and Exact<T, N>`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | 4.18      | `transform`: `transform guards option` (every kind of position, a re-aliased recursive type, `Guarded<Guarded<T, A>, B>`, and the key diagnostics), `transform guards on positions the walk builds itself`; `tests/src/tests/guards.spec.ts`: `runsTheInnerGuardFirst`, `guardsAnOpaqueMemberOfAUnion`, `guardsEachMemberOfAPackedSet`, `guardsOneVariantOfATaggedUnion`, `keepsThePropertiesATypeAddsToAGuardedOne`, `keepsWhatAnIntersectionMergesIntoAGuardedType`, `keepsWhatAnIntersectionAddsToAGuardedUnion`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| 4.19      | `walk`: `TypeWalker brands with properties added to them`; `transform`: `transform diagnostics` (a property added to a packed object)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | 5.1       | `emit`: `Emitter read-order for side-effecting fields`; `transform`: `transform (end-to-end)` (a call site whose closure would declare nothing, and a `createSerializer` call site); `test/golden.test.mjs`: a serializer whose closure would declare nothing is its functions alone; `tests/src/tests/factories.spec.ts`: `roundTripsThroughFactoriesCalledInPlace`; every round trip under `tests/src/tests/`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | 5.2       | `emit`: `Emitter per-kind write/read snapshots`; `test/golden.test.mjs`: a non-recursive shape never calls a helper. Source only for the closure the helpers are declared in: `buildReplacement` in `src/index.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | 5.3       | `emit`: `Emitter read-side checks` (the read state), `Emitter read state`, `Emitter exact sizing` (the write state); `test/golden.test.mjs`: a deserialize that reaches no recursion helper holds its input and cursor in locals, a serialize on the scratch path that reaches no recursion helper holds its state in locals, a recursion helper's write takes the write cursor and returns it; `transform`: `transform injected imports` (the scratch buffer). Source only for the state a side with no bytes omits: `writeStateDecls` and `readStateDecls` in `src/emit/context.ts`; a cursor codec: `transform`: `transform generated code` (a cursor codec's generated code passes the type check, and takes its state from the cursor), `test/golden.test.mjs`: a cursor codec writes into the caller's buffer and gives its state back, `tests/src/tests/cursor.spec.ts`                                                                                                                                                                                                                                                                                                                                   |
@@ -819,6 +863,11 @@ of `rbxts-transformer-surge`, cited by `describe` block. Source paths are in
 
 ## Changes
 
+- `d6ade5f`: adds 4.19, with a 4.1 row, a sentence in 4.3 and a 7.2 entry: a
+  property or an index signature that an intersection or an `extends` adds
+  to a brand's type is a diagnostic, where it was left out of the bytes with
+  none, except a marker on a primitive, a Roblox type or a collection. 4.19
+  leaves `Guarded` to 4.18.
 - `9a846f8`: adds 4.18 (`DataType.Guarded<T, K>`, a caller's guard named at
   a position) and 5.32 (the guard calls `readChecks` and `writeChecks` emit);
   3.3 takes a `guards` option, 4.1 adds its row, 4.3 resolves it first, 5.1

@@ -1,12 +1,14 @@
 import type ts from "typescript";
 
 import { isFixedDatatype } from "./datatypes";
-import type { GuardRecord } from "./detect";
+import type { GuardRecord, SurgeBrand } from "./detect";
 import {
 	NUM_BRAND_WIDTHS,
+	getBrandBase,
 	getDataTypeBrand,
 	getSurgeBrand,
 	guardRecords,
+	isBrandMarker,
 	isBuiltinCollection,
 	isFromTypesPackage,
 	isGuardMarker,
@@ -158,6 +160,27 @@ function compareConst(a: ConstValue, b: ConstValue): number {
 	return compareLiteral(a, b);
 }
 
+/**
+ * How a brand's base is written (Transformer 4.19): its named fields, the
+ * elements or entries of a collection, or one value.
+ */
+type BaseShape = "object" | "collection" | "value";
+
+/** What one member of a branded type adds to one member of its base. */
+interface Additions {
+	readonly shape: BaseShape;
+	readonly properties: readonly ts.Symbol[];
+	readonly indexes: readonly ts.IndexInfo[];
+	readonly count: number;
+}
+
+const SHAPE_ORDER: readonly BaseShape[] = ["value", "collection", "object"];
+
+/** The shape of the two that admits fewer markers. */
+function mostRestrictive(a: BaseShape, b: BaseShape): BaseShape {
+	return SHAPE_ORDER.indexOf(a) >= SHAPE_ORDER.indexOf(b) ? a : b;
+}
+
 export class TypeWalker {
 	// Keyed by (ts.Type, packed), not by symbol: the checker interns every
 	// instantiation of a generic declaration (or an anonymous alias body) as
@@ -176,6 +199,9 @@ export class TypeWalker {
 	private readonly inProgress = new Set<ts.Type>();
 	private readonly helperNames = new Map<ts.Type, Map<boolean, string>>();
 	private readonly guardValues = new Map<string, ts.Type>();
+	// The blobs that 4.19's reports leave in place of a brand's type: the
+	// brand around one reports nothing more for it.
+	private readonly unwritten = new WeakSet<Field>();
 	public readonly diagnostics: WalkDiagnostic[] = [];
 
 	public constructor(
@@ -262,7 +288,14 @@ export class TypeWalker {
 		}
 		const attached = field.guards ?? [];
 		const added = keys.filter((key) => !attached.includes(key));
-		return added.length === 0 ? field : { ...field, guards: [...attached, ...added] };
+		if (added.length === 0) {
+			return field;
+		}
+		const guarded: Field = { ...field, guards: [...attached, ...added] };
+		if (this.unwritten.has(field)) {
+			this.unwritten.add(guarded);
+		}
+		return guarded;
 	}
 
 	/**
@@ -439,6 +472,11 @@ export class TypeWalker {
 		// before anything else can misclassify them (a plain `number & {...}`
 		// brand would otherwise just look like `number`).
 		const surgeBrand = getSurgeBrand(checker, type);
+		if (surgeBrand !== undefined && this.reportAddedProperties(type, surgeBrand, node)) {
+			const blob: Field = { kind: "blob" };
+			this.unwritten.add(blob);
+			return blob;
+		}
 		if (surgeBrand?.name === "Packed") {
 			const inner = surgeBrand.args[0];
 			return inner ? this.walk(inner, node, true) : { kind: "blob" };
@@ -776,6 +814,271 @@ export class TypeWalker {
 		return name;
 	}
 
+	// ---- properties added to a brand --------------------------------------
+
+	/**
+	 * Reports the properties and index signatures that an intersection or an
+	 * `extends` adds to a brand's base, or whose type it changes (Transformer
+	 * 4.19 in docs/specs/transformer.md). The brand walks only its base, so
+	 * each would be left out of the bytes. Where the base is a primitive, a
+	 * Roblox type or a collection, which has no named fields in the bytes, a
+	 * property is reported only where it is not a marker. An index signature
+	 * is never a marker.
+	 *
+	 * `T | undefined` under a brand reduces to `T` with the brand's marker,
+	 * so the base is compared without `undefined`. A union is compared member
+	 * by member, each with the member of the base it adds least to:
+	 * `getPropertiesOfType` lists only the properties every member of a union
+	 * has.
+	 */
+	private reportAddedProperties(type: ts.Type, brand: SurgeBrand, node: ts.Node): boolean {
+		const checker = this.checker;
+		const base = getBrandBase(this.typescript, checker, type, brand);
+		if (base === undefined) {
+			return false;
+		}
+		const nonNullableBase = checker.getNonNullableType(base);
+		const baseMembers = this.membersOf(nonNullableBase);
+		const properties = new Map<string, ts.Symbol>();
+		const indexes = new Map<string, ts.IndexInfo>();
+		let shape: BaseShape = "value";
+		const baseMemberSet = new Set(baseMembers);
+		for (const member of this.membersOf(type)) {
+			// A member that is a base member with markers, as each item of
+			// `Packed<Enum.KeyCode>` is, is paired with it, without comparing it
+			// with every other member, where that pairing leaves nothing to
+			// report: a marker it adds, as in `Packed<Enum.KeyCode> & { readonly
+			// __brand: "Key" }`, is allowed on the member it is.
+			const contained = this.containedBaseMember(member, baseMemberSet);
+			const direct = contained && this.additionsTo(member, contained);
+			const settled = direct !== undefined && direct.properties.length + direct.indexes.length === 0;
+			let least: Additions | undefined = direct;
+			for (const baseMember of settled ? [] : baseMembers) {
+				const additions = this.additionsTo(member, baseMember);
+				if (least === undefined || additions.count < least.count) {
+					least = additions;
+				}
+				if (least.count === 0) {
+					break;
+				}
+			}
+			if (least === undefined || least.properties.length + least.indexes.length === 0) {
+				continue;
+			}
+			shape = mostRestrictive(shape, least.shape);
+			for (const property of least.properties) {
+				properties.set(checker.symbolToString(property), property);
+			}
+			for (const info of least.indexes) {
+				indexes.set(checker.typeToString(info.keyType), info);
+			}
+		}
+		if (properties.size === 0 && indexes.size === 0) {
+			return false;
+		}
+		const baseName = checker.typeToString(nonNullableBase);
+		const propertyNames = [...properties.keys()].map((name) => `"${name}"`);
+		const indexNames = [...indexes.keys()].map((key) => `"[key: ${key}]"`);
+		if (shape === "object") {
+			const names = [...propertyNames, ...indexNames];
+			const pronoun = names.length === 1 ? "it" : "them";
+			const markers = [...properties.values()].filter((property) => this.isMarkerProperty(property));
+			// A marker inside the object is walked as a field, which a string
+			// literal is and a unique symbol cannot be.
+			const markerSpelling = `"DataType.Packed<Flags & { readonly __brand: \\"Save\\" }>"`;
+			this.report(
+				markers.length === names.length
+					? `"DataType.${brand.name}" encodes only the type it wraps, "${baseName}", and this type adds ` +
+							`${names.join(", ")} to it, which would not be written -- put a marker inside the object the ` +
+							`brand wraps, typed as one string literal, as in ${markerSpelling}.`
+					: `"DataType.${brand.name}" encodes only the type it wraps, "${baseName}", and this type adds to it ` +
+							`or changes ${names.join(", ")}, which would not be written -- move ${pronoun} inside the object ` +
+							`the brand wraps, as in "DataType.Packed<Flags & { coins: number }>", or into an object that ` +
+							`holds the branded value.` +
+							(markers.length > 0
+								? ` A marker goes inside too, typed as one string literal, as in ${markerSpelling}.`
+								: ""),
+				node,
+			);
+			return true;
+		}
+		if (propertyNames.length > 0) {
+			const listed = propertyNames.join(", ");
+			const one = propertyNames.length === 1;
+			const marker =
+				`make ${one ? "it" : "each"} a marker whose type is one literal value, a TypeScript enum member, a ` +
+				`unique symbol or "never"`;
+			this.report(
+				shape === "collection"
+					? `"DataType.${brand.name}" writes only the elements or entries of "${baseName}", which has no ` +
+							`named fields in the bytes, so ${listed}, added to it, would not be written -- move ` +
+							`${one ? "it" : "them"} into an object that holds the branded value, or ${marker}, such as ` +
+							`"readonly __brand: \\"Ids\\"".`
+					: `"${baseName}" holds no properties of its own at run time, so ${listed}, added to ` +
+							`"DataType.${brand.name}", would not be written -- remove ${one ? "it" : "them"}, or ${marker}, ` +
+							`such as "readonly __brand: \\"PlayerId\\"".`,
+				node,
+			);
+		}
+		if (indexNames.length > 0) {
+			const one = indexNames.length === 1;
+			this.report(
+				`"DataType.${brand.name}" writes only "${baseName}", so the index signature${one ? "" : "s"} ` +
+					`${indexNames.join(", ")} that this type adds or changes would not be written, and an index ` +
+					`signature cannot be a marker -- remove ${one ? "it" : "them"}.`,
+				node,
+			);
+		}
+		return true;
+	}
+
+	/**
+	 * The member of the base that `member` is, or holds as a constituent of
+	 * its intersection, or `undefined`.
+	 */
+	private containedBaseMember(member: ts.Type, baseMembers: ReadonlySet<ts.Type>): ts.Type | undefined {
+		if (baseMembers.has(member)) {
+			return member;
+		}
+		return member.isIntersection() ? member.types.find((part) => baseMembers.has(part)) : undefined;
+	}
+
+	/** `type`'s members, or `type` alone, without `undefined` and `null`. */
+	private membersOf(type: ts.Type): readonly ts.Type[] {
+		const members = type.isUnion() ? type.types : [type];
+		return members.filter(
+			(member) => (member.flags & (this.typescript.TypeFlags.Undefined | this.typescript.TypeFlags.Null)) === 0,
+		);
+	}
+
+	/**
+	 * What `member` adds to `base`, or changes in it: its properties and index
+	 * signatures that are not `base`'s, without the `_surge_` markers, and
+	 * without other markers where `base` has no named fields in the bytes.
+	 * `count` counts the markers too, so that a member is paired with the
+	 * member of the base it is, not with one whose shape admits its markers.
+	 */
+	private additionsTo(member: ts.Type, base: ts.Type): Additions {
+		const checker = this.checker;
+		const shape = this.baseShape(base);
+		const baseProperties = new Map(checker.getPropertiesOfType(base).map((p) => [p.escapedName, p]));
+		const added = checker
+			.getPropertiesOfType(member)
+			.filter(
+				(property) =>
+					!isBrandMarker(property) &&
+					!this.isBaseProperty(property, baseProperties.get(property.escapedName)),
+			);
+		const properties = shape === "object" ? added : added.filter((property) => !this.isMarkerProperty(property));
+		// An index signature that the base and the added type both declare is
+		// merged into a new one, so the value types are compared.
+		const baseIndexes = checker.getIndexInfosOfType(base);
+		const indexes = checker
+			.getIndexInfosOfType(member)
+			.filter((info) => !baseIndexes.some((b) => b.keyType === info.keyType && b.type === info.type));
+		return { shape, properties, indexes, count: added.length + indexes.length };
+	}
+
+	/**
+	 * Whether `property` is `baseProperty`, which has the same declarations.
+	 * Their types are not compared: a method that returns `this`, as
+	 * `Map.set` does, is instantiated anew for an intersection. A property
+	 * that both the base and the added type declare, as `inner` in
+	 * `Packed<{ inner: { a: boolean } }> & { inner: { coins: number } }`, has
+	 * the declarations of both. One that a constituent repeats, as
+	 * `Pick<F, "a">` repeats `F`'s `a`, lists a declaration twice, and so
+	 * does one merged from two instantiations of one generic interface, as
+	 * `v` in `Box<{ a: number }> & Box<{ b: string }>`, or from a mapped type
+	 * over the base. Such a property is the base's only where its type is
+	 * also the base property's.
+	 */
+	private isBaseProperty(property: ts.Symbol, baseProperty: ts.Symbol | undefined): boolean {
+		if (baseProperty === undefined) {
+			return false;
+		}
+		const declarations = new Set(property.declarations ?? []);
+		const baseDeclarations = new Set(baseProperty.declarations ?? []);
+		// A tuple's elements have no declarations to compare, and are
+		// instantiated anew with the same type.
+		if (declarations.size === 0 && baseDeclarations.size === 0) {
+			return this.checker.getTypeOfSymbol(property) === this.checker.getTypeOfSymbol(baseProperty);
+		}
+		const repeated =
+			declarations.size < (property.declarations?.length ?? 0) ||
+			baseDeclarations.size < (baseProperty.declarations?.length ?? 0);
+		return (
+			declarations.size === baseDeclarations.size &&
+			[...declarations].every((declaration) => baseDeclarations.has(declaration)) &&
+			(!repeated || this.checker.getTypeOfSymbol(property) === this.checker.getTypeOfSymbol(baseProperty))
+		);
+	}
+
+	/**
+	 * How a brand's base is written: an object writes its named fields; an
+	 * array, a tuple, a `Map`, a `Set` or a `Record` (a collection) writes
+	 * its elements or entries; a primitive or a Roblox type (a value) writes
+	 * its value. A part of an intersection whose properties are all markers,
+	 * such as the one a brand leaves, is no data, and decides nothing beside a
+	 * value or a collection. A union is as restrictive as its most restrictive
+	 * member.
+	 */
+	private baseShape(type: ts.Type): BaseShape {
+		if (type.isUnion()) {
+			return this.membersOf(type).reduce<BaseShape>(
+				(shape, member) => mostRestrictive(shape, this.baseShape(member)),
+				"value",
+			);
+		}
+		const parts = type.isIntersection() ? type.types : [type];
+		if (
+			parts.some(
+				(part) =>
+					(part.flags & this.typescript.TypeFlags.Object) === 0 ||
+					isFromTypesPackage(part.symbol?.declarations),
+			)
+		) {
+			return "value";
+		}
+		const collections = parts.filter((part) => this.isCollectionPart(part));
+		return collections.length > 0 && parts.every((part) => collections.includes(part) || this.isMarkerOnly(part))
+			? "collection"
+			: "object";
+	}
+
+	/** Whether `type` is an array, a tuple, a `Map`, a `Set` or a `Record`. */
+	private isCollectionPart(type: ts.Type): boolean {
+		const checker = this.checker;
+		return (
+			checker.isArrayType(type) ||
+			checker.isTupleType(type) ||
+			this.isMapType(type) ||
+			this.isSetType(type) ||
+			(checker.getPropertiesOfType(type).length === 0 && checker.getIndexInfosOfType(type).length > 0)
+		);
+	}
+
+	/** Whether every property of `type`, which has some, is a marker. */
+	private isMarkerOnly(type: ts.Type): boolean {
+		const checker = this.checker;
+		const properties = checker.getPropertiesOfType(type);
+		return (
+			properties.length > 0 &&
+			checker.getIndexInfosOfType(type).length === 0 &&
+			properties.every((property) => isBrandMarker(property) || this.isMarkerProperty(property))
+		);
+	}
+
+	/**
+	 * Whether `property` only names its holder's type: its type, `undefined`
+	 * aside, is one literal, enum member or unique symbol, or `never`, as
+	 * `readonly __brand?: never` is.
+	 */
+	private isMarkerProperty(property: ts.Symbol): boolean {
+		const flags = this.typescript.TypeFlags;
+		const type = this.checker.getNonNullableType(this.checker.getTypeOfSymbol(property));
+		return (type.flags & (flags.Unit | flags.Never)) !== 0;
+	}
+
 	// ---- DataType.Length<T, L> / DataType.Exact<T, N> --------------------
 
 	/**
@@ -909,6 +1212,9 @@ export class TypeWalker {
 				);
 				return field;
 			default:
+				if (this.unwritten.has(field)) {
+					return field;
+				}
 				this.report(
 					exact
 						? `"${brand}" applies to a string, an array, a buffer, or a tuple's rest element, ` +
@@ -1025,6 +1331,9 @@ export class TypeWalker {
 		}
 		const field = this.walk(innerType, node, packed);
 		if (field.kind !== "cframe") {
+			if (this.unwritten.has(field)) {
+				return field;
+			}
 			this.report(`"DataType.Quantized" applies to a CFrame, and "${field.kind}" is not one.`, node);
 			return field;
 		}
