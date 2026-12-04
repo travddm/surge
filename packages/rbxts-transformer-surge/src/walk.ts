@@ -412,27 +412,64 @@ export class TypeWalker {
 	 * mapped type over the brand gives while it keeps the brand property:
 	 * `Partial` makes a property optional, `Omit` leaves one out, and a
 	 * mapped type of its own may change a property's type. A mapped type
-	 * keeps the declarations of the properties it maps, so each property of
-	 * `base` is compared by its type ({@link reshapesProperty}).
-	 *
-	 * The whole type is not compared: a mapped type over a brand on a
-	 * primitive or a tuple with a rest element is an object, which is never
-	 * assignable to the primitive or the tuple, while `Readonly` over it
-	 * holds each of its values. A brand over a union is a union of the brand
-	 * over each member, and a mapped type over it maps each member, so each
-	 * member of `type` must hold one member of `base`.
+	 * keeps the declarations of the properties it maps, so only the types
+	 * can tell ({@link holds}).
 	 */
 	private reshapesBrand(type: ts.Type, base: ts.Type): boolean {
+		return !this.holds(type, base, new Map());
+	}
+
+	/**
+	 * Whether each value of `type` is one the walk of `base` writes. A type
+	 * assignable to `base` is. So is an object that holds each property of
+	 * `base`, or of its apparent type where `base` is a primitive other
+	 * than `undefined` or `null` ({@link reshapesMember}). Properties are
+	 * compared, not the whole type: a mapped type over a brand on a
+	 * primitive or a tuple with a rest element is an object, never
+	 * assignable to the primitive or the tuple, while `Readonly` over it
+	 * holds each of its values, and `readonly`, which a mapped type may add
+	 * at every depth, is not part of a value. A union holds each of its
+	 * members in one member of `base`, since a mapped type over a union maps
+	 * each member.
+	 *
+	 * `seen` holds the pairs being compared further up, which a recursive
+	 * type meets again; such a pair is taken to hold, and the comparison
+	 * further up decides. A pair leaves `seen` once compared, so a pair that
+	 * failed is compared again where it is met again.
+	 */
+	private holds(type: ts.Type, base: ts.Type, seen: Map<ts.Type, Set<ts.Type>>): boolean {
+		const checker = this.checker;
+		const objectLike = (candidate: ts.Type): boolean =>
+			(candidate.flags & this.typescript.TypeFlags.Object) !== 0 ||
+			(candidate.isIntersection() && candidate.types.some(objectLike));
+		const { Undefined, Null, Void } = this.typescript.TypeFlags;
+		const nullish = Undefined | Null | Void;
 		const bases = base.isUnion() ? base.types : [base];
-		return (type.isUnion() ? type.types : [type]).some((member) =>
-			bases.every((baseMember) => this.reshapesMember(member, baseMember)),
+		return (type.isUnion() ? type.types : [type]).every((member) =>
+			bases.some((baseMember) => {
+				if (checker.isTypeAssignableTo(member, baseMember)) {
+					return true;
+				}
+				if (!objectLike(member) || (baseMember.flags & nullish) !== 0) {
+					return false;
+				}
+				const pairs = seen.get(member) ?? new Set();
+				if (pairs.has(baseMember)) {
+					return true;
+				}
+				seen.set(member, pairs.add(baseMember));
+				const held = !this.reshapesMember(member, baseMember, seen);
+				pairs.delete(baseMember);
+				return held;
+			}),
 		);
 	}
 
 	/**
 	 * Whether `type` leaves out a property or an index signature of `base`,
-	 * makes one optional that `base` requires, or changes its type
-	 * ({@link reshapesProperty}). A property keyed by a symbol, as
+	 * makes one optional that `base` requires, gives one a type that admits
+	 * `undefined` where `base`'s does not, or a type that does not hold
+	 * `base`'s ({@link holds}). A property keyed by a symbol, as
 	 * `[Symbol.iterator]` is, is looked up by its escaped name, since
 	 * `getPropertyOfType` would escape its `name` again. The markers are not
 	 * compared: a brand applied again intersects its marker with the first.
@@ -441,52 +478,39 @@ export class TypeWalker {
 	 * type that recurses, as a `DeepReadonly` does, maps a method to an
 	 * object.
 	 */
-	private reshapesMember(type: ts.Type, base: ts.Type): boolean {
+	private reshapesMember(type: ts.Type, base: ts.Type, seen: Map<ts.Type, Set<ts.Type>>): boolean {
 		const checker = this.checker;
 		const optional = this.typescript.SymbolFlags.Optional;
-		const held = new Map(checker.getPropertiesOfType(type).map((property) => [property.escapedName, property]));
-		const changed = checker.getPropertiesOfType(base).some((property) => {
-			if (isBrandMarker(property)) {
-				return false;
-			}
-			const baseType = checker.getTypeOfSymbol(property);
-			if (checker.getNonNullableType(baseType).getCallSignatures().length > 0) {
-				return false;
-			}
-			const heldProperty = held.get(property.escapedName);
-			return (
-				heldProperty === undefined ||
-				((heldProperty.flags & optional) !== 0 && (property.flags & optional) === 0) ||
-				this.reshapesProperty(checker.getTypeOfSymbol(heldProperty), baseType)
-			);
-		});
-		const indexes = checker.getIndexInfosOfType(type);
-		return (
-			changed ||
-			checker.getIndexInfosOfType(base).some((info) => {
-				const heldIndex = indexes.find((index) => index.keyType === info.keyType);
-				return heldIndex === undefined || this.reshapesProperty(heldIndex.type, info.type);
-			})
-		);
-	}
-
-	/**
-	 * Whether a property `type` holds is not one `base` writes: it admits
-	 * `undefined` where `base` does not, or neither type is assignable to
-	 * the other. One way is enough. An intersection that merges into the
-	 * property narrows it, as 4.18 allows, and a mapped type that recurses
-	 * through it, as a `DeepReadonly` does, widens it to a `ReadonlyArray`
-	 * or a readonly object, which holds the same values.
-	 */
-	private reshapesProperty(type: ts.Type, base: ts.Type): boolean {
-		const checker = this.checker;
 		const admitsUndefined = (candidate: ts.Type): boolean =>
 			(candidate.isUnion() ? candidate.types : [candidate]).some(
 				(member) => (member.flags & this.typescript.TypeFlags.Undefined) !== 0,
 			);
+		const reshapes = (held: ts.Type, baseType: ts.Type): boolean =>
+			(admitsUndefined(held) && !admitsUndefined(baseType)) || !this.holds(held, baseType, seen);
+		const heldProperties = new Map(
+			checker.getPropertiesOfType(type).map((property) => [property.escapedName, property]),
+		);
+		const indexes = checker.getIndexInfosOfType(type);
 		return (
-			(admitsUndefined(type) && !admitsUndefined(base)) ||
-			!(checker.isTypeAssignableTo(type, base) || checker.isTypeAssignableTo(base, type))
+			checker.getPropertiesOfType(base).some((property) => {
+				if (isBrandMarker(property)) {
+					return false;
+				}
+				const baseType = checker.getTypeOfSymbol(property);
+				if (checker.getNonNullableType(baseType).getCallSignatures().length > 0) {
+					return false;
+				}
+				const held = heldProperties.get(property.escapedName);
+				return (
+					held === undefined ||
+					((held.flags & optional) !== 0 && (property.flags & optional) === 0) ||
+					reshapes(checker.getTypeOfSymbol(held), baseType)
+				);
+			}) ||
+			checker.getIndexInfosOfType(base).some((info) => {
+				const held = indexes.find((index) => index.keyType === info.keyType);
+				return held === undefined || reshapes(held.type, info.type);
+			})
 		);
 	}
 

@@ -1364,6 +1364,8 @@ describe("TypeWalker a mapped type over a brand", () => {
 			enum E { A, B, C }
 			class C { a = true; private s = 1; }
 			type DeepReadonly<T> = { readonly [K in keyof T]: DeepReadonly<T[K]> };
+			interface G { q: { a: boolean; b: boolean } }
+			type NestedPartial<T> = { [K in keyof T]: Partial<T[K]> };
 			interface State {
 				flag: DataType.Packed<boolean>;
 				name: DataType.Packed<string>;
@@ -1378,6 +1380,7 @@ describe("TypeWalker a mapped type over a brand", () => {
 	test.each([
 		"Partial<DataType.Packed<F>>",
 		"Partial<PF>",
+		"NestedPartial<DataType.Packed<G>>",
 		`Omit<DataType.Packed<F>, "b">`,
 		`Pick<DataType.Packed<F>, "a" | "_surge_packed">`,
 		`Omit<PU, "x">`,
