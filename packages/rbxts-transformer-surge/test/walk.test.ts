@@ -1459,6 +1459,13 @@ describe("TypeWalker a mapped type over a brand", () => {
 		["Readonly<DataType.Packed<Map<string, F>>>", "DataType.Packed<Map<string, F>>"],
 		["ToReadonly<DataType.Packed<H>>", "DataType.Packed<H>"],
 		["ToReadonly<DataType.Packed<HS>>", "DataType.Packed<HS>"],
+		// A re-aliased `Guarded` over a primitive walks as the primitive.
+		[`Readonly<DataType.Guarded<number, "n">>`, `DataType.Guarded<number, "n">`],
+		[`Readonly<DataType.Guarded<string, "s">>`, `DataType.Guarded<string, "s">`],
+		[
+			`DataType.Length<Readonly<DataType.Guarded<string, "s">>, DataType.u8>`,
+			`DataType.Length<DataType.Guarded<string, "s">, DataType.u8>`,
+		],
 	])("%s walks as %s does", (shape, plain) => {
 		const mapped = fixture(shape);
 		expect(mapped.diagnostics.map((d) => d.message)).toEqual([]);

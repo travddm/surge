@@ -369,8 +369,10 @@ export class TypeWalker {
 	 * extends a guarded object adds, or a property declared again, as an
 	 * intersection that merges into one of `inner`'s gives. An intersection
 	 * with a guarded union distributes over it, so a union is compared member
-	 * by member. A primitive's properties are its methods, which no data
-	 * property adds to, so a primitive `inner` holds what `type` does.
+	 * by member. A primitive `inner` holds `type` where `type` is `inner`,
+	 * an intersection with it, or an object with none of its own properties,
+	 * as a mapped type over the `Guarded`, such as `Readonly`, gives: its
+	 * properties are the primitive's, mapped, and the brand markers.
 	 */
 	private addsProperties(type: ts.Type, inner: ts.Type): boolean {
 		const checker = this.checker;
@@ -382,7 +384,20 @@ export class TypeWalker {
 		}
 		const parts = inner.isIntersection() ? inner.types : [inner];
 		if (parts.some((part) => (part.flags & this.typescript.TypeFlags.Object) === 0)) {
-			return type !== inner && !(type.isIntersection() && type.types.includes(inner));
+			if (type === inner || (type.isIntersection() && type.types.includes(inner))) {
+				return false;
+			}
+			if ((type.flags & this.typescript.TypeFlags.Object) === 0) {
+				return true;
+			}
+			const innerNames = new Set(checker.getPropertiesOfType(inner).map((property) => property.escapedName));
+			const innerKeys = checker.getIndexInfosOfType(inner).map((info) => info.keyType);
+			return (
+				checker
+					.getPropertiesOfType(type)
+					.some((property) => !isBrandMarker(property) && !innerNames.has(property.escapedName)) ||
+				checker.getIndexInfosOfType(type).some((info) => !innerKeys.includes(info.keyType))
+			);
 		}
 		if (type.isUnion()) {
 			return true;
