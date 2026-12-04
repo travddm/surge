@@ -270,7 +270,9 @@ diagnostic, and a property is one only when it is not a marker. A marker's type,
 `undefined` aside, is one literal value, one enum member, a unique symbol or
 `never`, so `DataType.u32 & { readonly __brand: "PlayerId" }` walks to
 `num(u32)`. An intersection of brands where none wraps the others carries no
-brand (4.3) and is not checked.
+brand (4.3) and is not checked. `Guarded` is not checked here: 4.18 walks a
+type that adds to a guarded type whole. A brand under or over a `Guarded`, as
+`Packed` in `Guarded<Packed<Flags>, K> & { coins: number }`, is checked.
 
 ## 5. Emission
 
@@ -850,7 +852,8 @@ of `rbxts-transformer-surge`, cited by `describe` block. Source paths are in
 - `d6ade5f`: adds 4.19, with a 4.1 row, a sentence in 4.3 and a 7.2 entry: a
   property or an index signature that an intersection or an `extends` adds
   to a brand's type is a diagnostic, where it was left out of the bytes with
-  none, except a marker on a primitive or Roblox type.
+  none, except a marker on a primitive or Roblox type. 4.19 leaves `Guarded`
+  to 4.18.
 - `9a846f8`: adds 4.18 (`DataType.Guarded<T, K>`, a caller's guard named at
   a position) and 5.32 (the guard calls `readChecks` and `writeChecks` emit);
   3.3 takes a `guards` option, 4.1 adds its row, 4.3 resolves it first, 5.1

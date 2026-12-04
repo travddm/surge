@@ -2334,4 +2334,67 @@ describe("TypeWalker brands with properties added to them", () => {
 		expect(diagnostics).toHaveLength(0);
 		expect(field.kind).toBe("object");
 	});
+	// `Guarded` changes no byte and is walked by 4.18, which keeps what a
+	// type adds to it. A brand under or over it still encodes only its base.
+	test.each([
+		[
+			"a packed object under a guard",
+			'interface Flags { a: boolean; } interface T { s: DataType.Guarded<DataType.Packed<Flags>, "k"> & { coins: number }; }',
+			"encodes only the type it wraps",
+		],
+		[
+			"a packed guarded object",
+			'interface Flags { a: boolean; } interface T { s: DataType.Packed<DataType.Guarded<Flags, "k">> & { coins: number }; }',
+			"encodes only the type it wraps",
+		],
+		[
+			"an interface that extends a guarded packed object",
+			'interface Flags { a: boolean; } interface Save extends DataType.Guarded<DataType.Packed<Flags>, "k"> { coins: number; } interface T { s: Save; }',
+			"encodes only the type it wraps",
+		],
+		[
+			"a guarded width",
+			'interface T { s: DataType.Guarded<DataType.u8, "k"> & { coins: number }; }',
+			"holds no properties of its own",
+		],
+	])("%s with an added property is reported", (_name, source, message) => {
+		const { field, diagnostics } = walkBrand(source);
+		expect(diagnostics).toHaveLength(1);
+		expect(diagnostics[0].message).toContain(message);
+		expect(field).toEqual({ kind: "object", fields: [{ name: "s", field: { kind: "blob", guards: ["k"] } }] });
+	});
+
+	test("a marker on a guarded width walks as the width, with the guard", () => {
+		const { field, diagnostics } = walkBrand(
+			'interface T { s: DataType.Guarded<DataType.u8, "k"> & { readonly __brand: "Id" }; }',
+		);
+		expect(diagnostics).toHaveLength(0);
+		expect(field).toEqual({
+			kind: "object",
+			fields: [{ name: "s", field: { kind: "num", width: "u8", guards: ["k"] } }],
+		});
+	});
+
+	test("a property added to a guarded object is kept, as 4.18 walks it", () => {
+		const { field, diagnostics } = walkBrand(
+			'interface Flags { a: boolean; } interface T { s: DataType.Guarded<Flags, "k"> & { coins: number }; }',
+		);
+		expect(diagnostics).toHaveLength(0);
+		expect(field).toEqual({
+			kind: "object",
+			fields: [
+				{
+					name: "s",
+					field: {
+						kind: "object",
+						fields: [
+							{ name: "a", field: { kind: "bool", packed: false } },
+							{ name: "coins", field: { kind: "num", width: "f64" } },
+						],
+						guards: ["k"],
+					},
+				},
+			],
+		});
+	});
 });
