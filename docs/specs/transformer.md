@@ -293,18 +293,20 @@ whole. A brand under or over a `Guarded`, as `Packed` in
 **4.20** A mapped type keeps the brand property of the type it maps, so
 `Partial<DataType.Packed<T>>` and `Omit<DataType.Packed<T>, K>` carry the
 brand property of `Packed` while they make a property of `T` optional or
-leave one out. Over `DataType.Packed<T>`, `DataType.Length<T, L>`,
-`DataType.Exact<T, N>`, `DataType.Quantized<T>` or
-`DataType.Guarded<T, K>`, a type that carries the brand property is walked
-as the brand only where it is assignable to `T`, as
-`Readonly<DataType.Packed<T>>`, an intersection with the brand, an
-interface that extends it and a brand applied again are. Any other is a
-diagnostic (7.2): the brand writes every property as `T` declares it, and a
-guard is called with a value of `T`. The mapped type applied to the
-brand's argument, as in `DataType.Packed<Partial<T>>`, is walked as any
-brand is. The walk does not check a mapped type over `Vector2D`,
-`Vector3D`, `Transform` or `Range`, nor over a `Guarded` that wraps one of
-them.
+leave one out. A type that carries the brand property of any brand is walked
+as the brand only where it is assignable to the brand's base (4.19), or,
+for `DataType.Guarded<T, K>`, to `T`. `Readonly<DataType.Packed<T>>`,
+`Readonly<DataType.Vector3D<X, Y, Z>>`, an intersection with the brand, an
+interface that extends it and a brand applied again are assignable. Any
+other is a diagnostic (7.2): the brand writes every property as its base
+declares it, and a guard is called with a value of `T`. A mapped type over
+`Range` is an object, never assignable to `number`, `Readonly` included.
+One over a width brand carries no brand (4.3) and is walked as an object.
+The mapped type applied to the brand's argument, as in
+`DataType.Packed<Partial<T>>`, is walked as any brand is; `Vector2D`,
+`Vector3D`, `Transform` and `Range` have no argument to take it. 4.20 is
+checked before 4.19, so a type that both maps a brand and adds to it reports
+4.20 alone.
 
 ## 5. Emission
 
@@ -786,9 +788,9 @@ is the string `" surge"`, with a leading space, so roblox-ts prints it as
 - a property or an index signature that a type carrying a brand adds to the
   brand's base, or changes, other than a marker on a primitive, Roblox type or
   collection base (4.19);
-- a type that carries the brand property of `Packed`, `Length`, `Exact`,
-  `Quantized` or `Guarded` and is not assignable to the type the brand wraps,
-  as a mapped type such as `Partial` over the brand is not (4.20).
+- a type that carries a brand's property and is not assignable to the
+  brand's base, or to the type a `Guarded` wraps, as a mapped type such as
+  `Partial` over the brand is not (4.20).
 
 A union with a constituent that reports one of these reports that diagnostic
 alone, and none of its own for the union.
@@ -886,9 +888,9 @@ of `rbxts-transformer-surge`, cited by `describe` block. Source paths are in
 ## Changes
 
 - `f1a9b35`: adds 4.20, with a 4.1 row, a sentence in 4.3 and 4.18 and a
-  7.2 entry: a mapped type over a brand that wraps a type is walked as the
-  brand only where its values are the wrapped type's, and is otherwise a
-  diagnostic.
+  7.2 entry: a mapped type over a brand is walked as the brand only where
+  its values are the brand's base's, and is otherwise a diagnostic, checked
+  before 4.19.
 - `d6ade5f`: adds 4.19, with a 4.1 row, a sentence in 4.3 and a 7.2 entry: a
   property or an index signature that an intersection or an `extends` adds
   to a brand's type is a diagnostic, where it was left out of the bytes with

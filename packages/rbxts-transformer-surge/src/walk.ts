@@ -33,9 +33,6 @@ export interface WalkDiagnostic {
 	readonly node: ts.Node;
 }
 
-/** The brands whose first type argument is the type they wrap, and so the type their value has. */
-const WRAPPING_BRANDS: ReadonlySet<string> = new Set(["Packed", "Length", "Exact", "Quantized"]);
-
 const ROBLOX_SCALAR_KINDS: Readonly<Record<string, Field["kind"]>> = {
 	Vector2: "vector2",
 	Vector3: "vector3",
@@ -285,7 +282,7 @@ export class TypeWalker {
 			// type.
 			const inner = records.find((record) => guardRecords(this.checker, record.value).length === 0);
 			if (inner && this.reshapesBrand(type, inner.value)) {
-				this.reportReshapedBrand(type, "Guarded", inner.value, node);
+				this.reportReshapedBrand(type, "Guarded", inner.value, true, node);
 				field = { kind: "blob" };
 				this.unwritten.add(field);
 			} else {
@@ -409,14 +406,15 @@ export class TypeWalker {
 	}
 
 	/**
-	 * Whether `type`, which carries the brand property of a brand that wraps
-	 * `base`, holds values that are not `base`'s, as a mapped type over the
-	 * brand gives: `Partial` makes a property optional, `Omit` leaves one
-	 * out, and a mapped type of its own may change a property's type, while
-	 * each keeps the brand property. A mapped type keeps the declarations of
-	 * the properties it maps, so only their types can tell. `Readonly`, an
-	 * intersection, an `extends` and a brand applied again each leave a
-	 * value of `base`.
+	 * Whether `type`, which carries the brand property of a brand applied
+	 * over `base` (`getBrandBase`), holds values that are not `base`'s, as a
+	 * mapped type over the brand gives: `Partial` makes a property optional,
+	 * `Omit` leaves one out, and a mapped type of its own may change a
+	 * property's type, while each keeps the brand property. A mapped type
+	 * keeps the declarations of the properties it maps, so only their types
+	 * can tell. `Readonly`, an intersection, an `extends` and a brand applied
+	 * again each leave a value of `base`, except that any mapped type over a
+	 * brand on a primitive, such as `Range`, is an object.
 	 */
 	private reshapesBrand(type: ts.Type, base: ts.Type): boolean {
 		return !this.checker.isTypeAssignableTo(type, base);
@@ -424,17 +422,21 @@ export class TypeWalker {
 
 	/**
 	 * Reports `type`, which carries the brand property of `DataType.<brand>`
-	 * but holds values that are not `base`'s, the type the brand wraps
-	 * ({@link reshapesBrand}). The brand would encode `base` as it is, and a
-	 * guard would be given a value that is not a `base`.
+	 * but holds values that are not `base`'s, the type the brand is applied
+	 * over ({@link reshapesBrand}). The brand would encode `base` as it is,
+	 * and a guard would be given a value that is not a `base`. A brand that
+	 * wraps its argument takes the mapped type inside it; one that fixes its
+	 * value type, as `Vector3D` does, has no place for it.
 	 */
-	private reportReshapedBrand(type: ts.Type, brand: string, base: ts.Type, node: ts.Node): void {
+	private reportReshapedBrand(type: ts.Type, brand: string, base: ts.Type, wraps: boolean, node: ts.Node): void {
 		const checker = this.checker;
 		this.report(
-			`"${checker.typeToString(type)}" changes the properties of the type "DataType.${brand}" wraps, ` +
-				`"${checker.typeToString(base)}", which the brand takes as it is -- a property made optional or left ` +
-				`out would still be written. Apply the mapped type to the brand's argument instead, as in ` +
-				`"DataType.Packed<Partial<T>>".`,
+			`"${checker.typeToString(type)}" changes the properties of the type "DataType.${brand}" ` +
+				`${wraps ? "wraps" : "encodes"}, "${checker.typeToString(base)}", which the brand writes as it is -- ` +
+				`a property made optional or left out would still be written. ` +
+				(wraps
+					? `Apply the mapped type to the brand's argument instead, as in "DataType.Packed<Partial<T>>".`
+					: `Remove the mapped type: a "${checker.typeToString(base)}" is written whole.`),
 			node,
 		);
 	}
@@ -514,9 +516,9 @@ export class TypeWalker {
 		// before anything else can misclassify them (a plain `number & {...}`
 		// brand would otherwise just look like `number`).
 		const surgeBrand = getSurgeBrand(checker, type);
-		const wrapped = surgeBrand && WRAPPING_BRANDS.has(surgeBrand.name) ? surgeBrand.args[0] : undefined;
-		if (surgeBrand && wrapped && this.reshapesBrand(type, wrapped)) {
-			this.reportReshapedBrand(type, surgeBrand.name, wrapped, node);
+		const base = surgeBrand && getBrandBase(this.typescript, checker, type, surgeBrand);
+		if (surgeBrand && base && this.reshapesBrand(type, base)) {
+			this.reportReshapedBrand(type, surgeBrand.name, base, base === surgeBrand.args[0], node);
 			const blob: Field = { kind: "blob" };
 			this.unwritten.add(blob);
 			return blob;

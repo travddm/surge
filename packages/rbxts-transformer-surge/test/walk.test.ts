@@ -1383,6 +1383,13 @@ describe("TypeWalker a mapped type over a brand", () => {
 		"Partial<DataType.Exact<string[], 2>>",
 		"Partial<DataType.Quantized<CFrame>>",
 		`Partial<DataType.Packed<DataType.Guarded<F, "k">>>`,
+		"Partial<DataType.Vector2D<DataType.i16>>",
+		"Partial<DataType.Vector3D<DataType.i16>>",
+		`Omit<DataType.Vector3D<DataType.i16>, "X">`,
+		"Partial<DataType.Transform<DataType.i16>>",
+		"Partial<DataType.Range<0, 10, DataType.u8>>",
+		// A mapped type over a primitive's brand is an object, not a number.
+		"Readonly<DataType.Range<0, 10, DataType.u8>>",
 	])("%s is a diagnostic", (shape) => {
 		const { field, diagnostics } = fixture(shape);
 		expect(diagnostics.map((d) => d.message)).toEqual([
@@ -1390,6 +1397,20 @@ describe("TypeWalker a mapped type over a brand", () => {
 		]);
 		// A guard inside the brand still names its key, so the walk records it.
 		expect(field).toMatchObject({ kind: "object", fields: [{ name: "v", field: { kind: "blob" } }] });
+	});
+
+	// Transformer 4.19 reports what a type adds to a brand, and 4.20 a type
+	// whose values are not the brand's base. A type that does both reports
+	// 4.20 alone.
+	test.each([
+		["Partial<DataType.Packed<F>> & { coins: number }", "changes the properties of the type"],
+		["Partial<DataType.Packed<F> & { coins: number }>", "changes the properties of the type"],
+		["Partial<DataType.Vector3D<DataType.i16>> & { tag: number }", "changes the properties of the type"],
+		["Readonly<DataType.Packed<F>> & { coins: number }", "encodes only the type it wraps"],
+		["DataType.Packed<F> & Partial<{ coins: number }>", "encodes only the type it wraps"],
+	])("%s reports one diagnostic", (shape, message) => {
+		const { diagnostics } = fixture(shape);
+		expect(diagnostics.map((d) => d.message)).toEqual([expect.stringContaining(message)]);
 	});
 
 	const packedF = {
@@ -1432,6 +1453,8 @@ describe("TypeWalker a mapped type over a brand", () => {
 		],
 		["Readonly<DataType.Length<string[], DataType.u8>>", { kind: "array", element: { kind: "str" }, length: "u8" }],
 		[`Readonly<DataType.Packed<DataType.Guarded<F, "k">>>`, { ...packedF, guards: ["k"] }],
+		["Readonly<DataType.Vector3D<DataType.i16>>", { kind: "vector3", components: ["i16", "i16", "i16"] }],
+		["Readonly<DataType.Vector2D<DataType.i16>>", { kind: "vector2", components: ["i16", "i16"] }],
 	])("%s walks as the brand does", (shape, expected) => {
 		const { field, diagnostics } = fixture(shape);
 		expect(diagnostics).toEqual([]);
@@ -1445,6 +1468,17 @@ describe("TypeWalker a mapped type over a brand", () => {
 		expect(readonly.diagnostics).toEqual([]);
 		expect(plain.field).toMatchObject({ fields: [{ field: { kind: "taggedUnion" } }] });
 		expect(readonly.field).toEqual(plain.field);
+	});
+
+	test.each([
+		[`Partial<DataType.Guarded<DataType.Vector3D<DataType.i16>, "k">>`, "Vector3D"],
+		[`Partial<DataType.Guarded<DataType.Range<0, 10, DataType.u8>, "k">>`, "Range"],
+	])("%s is a diagnostic of the brand the guard wraps, and keeps the guard's key", (shape, brand) => {
+		const { field, diagnostics } = fixture(shape);
+		expect(diagnostics.map((d) => d.message)).toEqual([
+			expect.stringContaining(`changes the properties of the type "DataType.${brand}"`),
+		]);
+		expect(field).toEqual({ kind: "object", fields: [{ name: "v", field: { kind: "blob", guards: ["k"] } }] });
 	});
 
 	test.each([

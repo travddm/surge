@@ -199,5 +199,7 @@ of them. `Guarded<Guarded<string, "a">, "b">` calls the guard `a`, then `b`.
 A mapped type goes inside a brand: `Packed<Partial<Flags>>` packs a `Flags`
 whose fields are each optional. Outside it, as in `Partial<Packed<Flags>>` or
 `Omit<Guarded<Profile, "profile">, "name">`, the brand would still write
-every field of the type it wraps, so the build fails. `Readonly` changes no
-value, and is accepted on either side.
+every field of the type it wraps, so the build fails. `Vector2D`,
+`Vector3D`, `Transform` and `Range` take no mapped type. `Readonly` changes
+no value, and is accepted on either side, except over `Range` or a width
+brand, which it turns into an object that is not a number.
