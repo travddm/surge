@@ -301,8 +301,10 @@ primitive other than `undefined` or `null`, that has no property or index
 signature the object leaves out, makes optional where that type requires it,
 or gives a type that admits `undefined` where that type's does not, or a type
 that does not hold that type's. `readonly` is not compared, nor is a brand
-property or a property whose type is a function. A union holds a type where
-each of its members holds a member of that type.
+property or a property whose type is a function. A `Map`, a `Set`, a
+`ReadonlyMap` or a `ReadonlySet` holds one of these whose type arguments its
+own hold, since a collection carries them only in its methods. A union holds
+a type where each of its members holds a member of that type.
 
 `Readonly` and `Required` over a brand hold its base, `Range` and
 `DataType.Packed<boolean>` included, and so do a mapped type that adds
@@ -904,8 +906,8 @@ of `rbxts-transformer-surge`, cited by `describe` block. Source paths are in
 - `f1a9b35`: adds 4.20, with a 4.1 row, a sentence in 4.3 and 4.18 and a
   7.2 entry: a type that carries a brand property that surge declared, as a
   mapped type over a brand does, is walked as the brand only where it holds
-  each property of the brand's base, and is otherwise a diagnostic, checked
-  before 4.19.
+  each property of the brand's base, and a collection's type arguments, and
+  is otherwise a diagnostic, checked before 4.19.
 - `d6ade5f`: adds 4.19, with a 4.1 row, a sentence in 4.3 and a 7.2 entry: a
   property or an index signature that an intersection or an `extends` adds
   to a brand's type is a diagnostic, where it was left out of the bytes with

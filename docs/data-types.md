@@ -204,6 +204,7 @@ every field of the type it wraps, so the build fails. `Vector2D`,
 inside. `Readonly` and `Required` change no value, and are accepted on
 either side. Two exceptions: `Readonly` over a class with a private member,
 which a mapped type leaves out, and `Readonly` over a width brand, which it
-turns into an object that is not a number. Over a brand on a primitive, as in
-`Readonly<Packed<number>>` or `Required<Range<0, 10>>`, the generated code
-does not compile yet, so leave the mapped type out there.
+turns into an object that is not a number. Over a brand on a `number` or a
+`string`, as in `Readonly<Packed<number>>`, `Readonly<Guarded<string, K>>`
+or `Required<Range<0, 10>>`, the generated code does not compile yet, so
+leave the mapped type out there.
