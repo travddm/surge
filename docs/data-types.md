@@ -213,6 +213,6 @@ over a brand on an array or a tuple, as `Omit<Packed<number[]>, "push">`, is
 accepted: the value is still the array, and is written exactly. Over a brand
 on a `Map` or a `Set`, as `Omit<Packed<Map<K, V>>, "get">`, the result is
 not a collection, so the build fails. With `writeChecks` on, the generated
-code does not compile yet for such an `Omit` over a `Guarded`, nor for
-`Readonly` over a `Guarded` on a tuple with a rest element: the value is not
-assignable to the guard's parameter.
+code does not compile yet for `Omit<Guarded<number[], K>, "push">` and its
+like over a tuple, nor for `Readonly` over a `Guarded` on a tuple with a rest
+element: the value is not assignable to the guard's parameter.
