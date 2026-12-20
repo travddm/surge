@@ -1352,6 +1352,12 @@ describe("TypeWalker Packed<T>", () => {
 // keeps the brand property while it changes or drops the properties the
 // brand wraps (Transformer 4.20 in docs/specs/transformer.md).
 describe("TypeWalker a mapped type over a brand", () => {
+	// Nested deeper than the comparison goes, with an array at each level, so
+	// that a deep `readonly` type over it is not assignable to it.
+	const chain = Array.from(
+		{ length: 150 },
+		(_, i) => `interface L${i} { v: number; n: ${i === 0 ? "string" : `L${i - 1}[]`} }`,
+	).join("\n");
 	const fixture = (shape: string) =>
 		walkDeclaration(
 			`import { DataType } from "@rbxts/surge";
@@ -1362,6 +1368,15 @@ describe("TypeWalker a mapped type over a brand", () => {
 			type PU = DataType.Packed<Move | Chat>;
 			type GA = DataType.Guarded<number[], "k">;
 			type GM = DataType.Guarded<Map<string, F>, "k">;
+			interface FX extends F { c: number }
+			type Ch<T, N, U> = { [K in keyof T]: K extends N ? U : T[K] };
+			type Grow<T, N> =
+				T extends object ? { readonly [K in keyof T]: K extends \`_surge_\${string}\` ? T[K] : Grow<T[K], [N]> } : T;
+			interface Branch { l: Branch[]; r: Branch[]; v: boolean }
+			type Path<T, P extends string> = T extends object
+				? { readonly [K in keyof T]: K extends \`_surge_\${string}\` ? T[K] : Path<T[K], \`\${P}.\${K & string}\`> }
+				: T;
+			${chain}
 			interface GAX extends DataType.Guarded<number[], "k"> { coins: number }
 			interface XF extends DataType.Packed<F> {}
 			enum E { A, B, C }
@@ -1444,6 +1459,46 @@ describe("TypeWalker a mapped type over a brand", () => {
 			expect.stringContaining("changes the properties of the type"),
 		]);
 		// A guard inside the brand still names its key, so the walk records it.
+		expect(field).toMatchObject({ kind: "object", fields: [{ name: "v", field: { kind: "blob" } }] });
+	});
+
+	// The comparison stops at a limit and walks the type as the brand: a type
+	// that is new at each level of a recursive base has no last level, and a
+	// path-keyed one over two recursive fields doubles at each.
+	test.each([
+		["Grow<DataType.Packed<Tree>, 0>", "DataType.Packed<Tree>"],
+		[`Grow<DataType.Guarded<Tree, "k">, 0>`, `DataType.Guarded<Tree, "k">`],
+		[`Path<DataType.Packed<Branch>, "">`, "DataType.Packed<Branch>"],
+		["Grow<DataType.Packed<L149>, 0>", "DataType.Packed<L149>"],
+	])("%s is compared to a limit, and walks as %s", (shape, brand) => {
+		const named = (field: unknown) => JSON.stringify(field).replace(/surge_(\w+?)_\d+/g, "$1");
+		const { field, diagnostics } = fixture(shape);
+		expect(diagnostics.map((d) => d.message)).toEqual([]);
+		expect(named(field)).toBe(named(fixture(brand).field));
+	});
+
+	// A type assignable to the base is accepted with the data it adds, which
+	// the brand leaves out of the bytes.
+	test.each([
+		[`Ch<DataType.Packed<{ p: F }>, "p", FX>`, "DataType.Packed<{ p: F }>"],
+		[`Ch<DataType.Guarded<{ xs: F[] }, "k">, "xs", FX[]>`, `DataType.Guarded<{ xs: F[] }, "k">`],
+	])("%s adds data, and walks as %s", (shape, brand) => {
+		const { field, diagnostics } = fixture(shape);
+		expect(diagnostics.map((d) => d.message)).toEqual([]);
+		expect(field).toEqual(fixture(brand).field);
+	});
+
+	// The methods of a collection are all that say what it holds.
+	test.each([
+		`Ch<GM, "get", (key: string) => FX | undefined>`,
+		`Ch<DataType.Guarded<F[], "k">, "pop", () => FX | undefined>`,
+		`Ch<DataType.Guarded<[F, string], "k">, "pop", () => FX | undefined>`,
+		`Ch<DataType.Guarded<Set<F>, "k">, "forEach", (f: (value: FX) => void) => void>`,
+	])("%s changes what a guarded collection holds, and is a diagnostic", (shape) => {
+		const { field, diagnostics } = fixture(shape);
+		expect(diagnostics.map((d) => d.message)).toEqual([
+			expect.stringContaining("changes the properties of the type"),
+		]);
 		expect(field).toMatchObject({ kind: "object", fields: [{ name: "v", field: { kind: "blob" } }] });
 	});
 

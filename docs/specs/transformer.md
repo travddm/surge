@@ -70,7 +70,7 @@ declarations (4.10).
 | TypeScript type                                                                                                                                  | `Field` kind                                                                |
 | ------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
 | a type that depends on a type parameter, such as `T`, `keyof T` or `T["a"]`                                                                      | a diagnostic (4.9)                                                          |
-| a type that carries a `DataType` brand and leaves out, makes optional or changes a property of its base, as `Partial<DataType.Packed<T>>` does   | a diagnostic (4.20)                                                         |
+| a type that carries a `DataType` brand and does not hold its base, as `Partial<DataType.Packed<T>>` does not                                     | a diagnostic (4.20)                                                         |
 | a type that carries a `DataType` brand and adds a property or an index signature to the type the brand is applied over                           | a diagnostic (4.19)                                                         |
 | `DataType.Packed<T>`                                                                                                                             | `T`'s kind, with `T` walked as a packed subtree                             |
 | `DataType.Length<T, L>`                                                                                                                          | `T`'s kind, with the count `L` sets                                         |
@@ -293,41 +293,56 @@ whole. A brand under or over a `Guarded`, as `Packed` in
 **4.20** A mapped type keeps the brand property of the type it maps, so
 `Partial<DataType.Packed<T>>` and `Omit<DataType.Packed<T>, K>` carry the
 brand property that surge declared on `Packed` while they make a property of
-`T` optional or leave one out. A type that carries a brand property that
-surge declared is walked as the brand only where it holds the brand's base
-(4.19) or, for `DataType.Guarded<T, K>`, `T`. A type holds a type it is
-assignable to. An object also holds a type, or the apparent type of a
-primitive other than `undefined` or `null`, that has no property or index
-signature the object leaves out, makes optional where that type requires it,
-or gives a type that admits `undefined` where that type's does not, or a type
-that does not hold that type's. `readonly` is not compared, nor is a brand
-property or a property whose type is a function. A `Map`, a `Set`, a
-`ReadonlyMap` or a `ReadonlySet` holds one of these whose type arguments its
-own hold, since a collection carries them only in its methods. A union holds
-a type where each of its members holds a member of that type. So an `Omit`
-of a method over a brand on an array or a tuple, as
-`Omit<DataType.Packed<number[]>, "push">`, holds the base: the value is still
-the array, and is written exactly. Over a brand on a `Map` or a `Set`, as
-`Omit<DataType.Packed<Map<K, V>>, "get">`, the result is not a collection,
-and is a diagnostic.
+`T` optional or leave one out. A type that carries a brand property that surge
+declared is walked as the brand only where it holds the brand's base (4.19)
+or, for `DataType.Guarded<T, K>`, `T`. A type holds a type it is assignable
+to, also where it has more data than that type, as `{ a: boolean; c: number }`
+has than `{ a: boolean }`: the brand writes its base, so that data is not in
+the bytes. An object also holds a type, or the apparent type of a primitive
+other than `undefined` or `null`, that has no property or index signature the
+object leaves out, makes optional where that type requires it, or gives a type
+that admits `undefined` where that type's does not, or a type that does not
+hold that type's. `readonly` is not compared, nor is a brand property or a
+property whose type is a function, with one exception: a mapped type over a
+`DataType.Guarded` on an array, a tuple, a `Map` or a `Set` does not hold `T`
+where it gives a method a type that the method of `T` is not assignable to, as
+a `get` that returns a wider object. A `Map`, a `Set`, a `ReadonlyMap` or a
+`ReadonlySet` holds one of these whose type arguments its own hold, since a
+collection carries them only in its methods. A union holds a type where each
+of its members holds a member of that type. So an `Omit` of a method over a
+brand on an array or a tuple, as `Omit<DataType.Packed<number[]>, "push">`,
+holds the base: the value is still the array, and is written exactly. Over a
+brand on a `Map` or a `Set`, as `Omit<DataType.Packed<Map<K, V>>, "get">`, the
+result is not a collection, and is a diagnostic.
+
+The comparison stops at 100 pairs of types inside one another, and at 1,000
+pairs in all, not counting a pair found not to hold. Past either, a type is
+taken to hold the other, with no diagnostic. So a mapped type that gives a new
+type at each level of a recursive base is walked as the brand.
 
 `Readonly` and `Required` over a brand hold its base, `Range` and
-`DataType.Packed<boolean>` included, and so do a mapped type that adds
-`readonly` at every depth, an intersection with the brand, an interface that
-extends it and a brand applied again. `Readonly<DataType.Packed<C>>`, for a
-class `C` with a private member, does not, since a mapped type leaves a
-private member out. A type that does not hold the base is a diagnostic
-(7.2): the brand writes every property as its base declares it, and a guard
-is called with a value of `T`. 4.20 applies only to a type that carries a
-brand property that surge declared: a mapped type that changes the type of
-the brand property, as `{ [K in keyof DataType.Packed<T>]: string }` does,
-or renames it is not checked here. A mapped type over a width brand carries
-no brand (4.3); it is walked as an object, whose methods and symbol-keyed
-members are diagnostics. The mapped type applied to the brand's argument, as
-in `DataType.Packed<Partial<T>>`, is walked as any brand is; `Vector2D`,
-`Vector3D`, `Transform` and `Range` have no argument to take it, and
-`Quantized` takes only a `CFrame`. 4.20 is checked before 4.19, so a type
-that both maps a brand and adds to it reports 4.20 alone.
+`DataType.Packed<boolean>` included, and so do an intersection with the brand,
+an interface that extends it and a brand applied again. A mapped type that
+adds `readonly` at every depth holds an object of primitives, arrays, tuples
+and `Record`s. A `Map` or a `Set` that it maps is no collection, and is a
+diagnostic at any depth. Over a brand on an array, a tuple or a `Record`, 4.18
+and 4.19 compare the element types by identity: it is a diagnostic where it
+leaves the brand property as it is and maps the elements to new types, and
+over an array or a tuple also where it maps the brand property.
+`Readonly<DataType.Packed<C>>`, for a class `C` with a private member, does
+not, since a mapped type leaves a private member out. A type that does not
+hold the base is a diagnostic (7.2): the brand writes every property as its
+base declares it, and a guard is called with a value of `T`. 4.20 applies only
+to a type that carries a brand property that surge declared: a mapped type
+that changes the type of the brand property, as
+`{ [K in keyof DataType.Packed<T>]: string }` does, or renames it is not
+checked here. A mapped type over a width brand carries no brand (4.3); it is walked as an
+object, whose methods and symbol-keyed members are diagnostics. The mapped
+type applied to the brand's argument, as in `DataType.Packed<Partial<T>>`, is
+walked as any brand is; `Vector2D`, `Vector3D`, `Transform` and `Range` have
+no argument to take it, and `Quantized` takes only a `CFrame`. 4.20 is checked
+before 4.19, so a type that both maps a brand and adds to it reports 4.20
+alone.
 
 ## 5. Emission
 

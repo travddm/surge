@@ -120,6 +120,16 @@ function runtimeTypeTag(field: Field): string | undefined {
 	return RUNTIME_TYPE_TAGS[field.kind];
 }
 
+/**
+ * How far {@link TypeWalker.holds} compares a mapped type with a brand's
+ * base: this many pairs inside one another, and this many in all that have
+ * not failed. Past either, a type is taken to hold its base, and is walked
+ * as the brand. A mapped type over a recursive base can give a new type at
+ * every level, and has no last pair to reach.
+ */
+const MAX_COMPARISON_DEPTH = 100;
+const MAX_COMPARED_PAIRS = 1000;
+
 let helperCounter = 0;
 function nextHelperName(base: string): string {
 	helperCounter += 1;
@@ -217,6 +227,8 @@ export class TypeWalker {
 	private assumedDepth = Infinity;
 	/** How many pairs {@link holds} is comparing, each inside the one before. */
 	private comparisonDepth = 0;
+	/** How many pairs the current {@link reshapesBrand} has compared, without those that failed. */
+	private comparedCount = 0;
 	public readonly diagnostics: WalkDiagnostic[] = [];
 
 	public constructor(
@@ -296,7 +308,7 @@ export class TypeWalker {
 			// changes its properties would give the guard a value of another
 			// type.
 			const inner = records.find((record) => guardRecords(this.checker, record.value).length === 0);
-			if (inner && this.reshapesBrand(type, inner.value)) {
+			if (inner && (this.reshapesBrand(type, inner.value) || this.remapsMethod(type, inner.value))) {
 				this.reportReshapedBrand(type, "Guarded", inner.value, node);
 				field = { kind: "blob" };
 				this.unwritten.add(field);
@@ -451,12 +463,48 @@ export class TypeWalker {
 	 * can tell ({@link holds}).
 	 */
 	private reshapesBrand(type: ts.Type, base: ts.Type): boolean {
-		return !this.holds(type, base, new Map());
+		this.comparedCount = 0;
+		const held = this.holds(type, base, new Map());
+		// What is left rests on a limit, so on where this comparison began.
+		this.provisionalPairs.clear();
+		this.provisionalOrder.length = 0;
+		this.assumedDepth = Infinity;
+		return !held;
+	}
+
+	/**
+	 * Whether `type`, a mapped type over a `Guarded` on the array, tuple,
+	 * `Map` or `Set` `base`, gives a method a type that `base`'s own is not
+	 * assignable to, as a `get` that returns a wider object. The methods of
+	 * such a type are all that say what it holds.
+	 */
+	private remapsMethod(type: ts.Type, base: ts.Type): boolean {
+		const checker = this.checker;
+		if (
+			((type as ts.ObjectType).objectFlags & this.typescript.ObjectFlags.Mapped) === 0 ||
+			!(checker.isArrayType(base) || checker.isTupleType(base) || this.collectionArguments(base))
+		) {
+			return false;
+		}
+		const methods = new Map(checker.getPropertiesOfType(base).map((property) => [property.escapedName, property]));
+		return checker.getPropertiesOfType(type).some((property) => {
+			const method = methods.get(property.escapedName);
+			const baseType = method && checker.getTypeOfSymbol(method);
+			const held = checker.getTypeOfSymbol(property);
+			return (
+				baseType !== undefined &&
+				baseType.getCallSignatures().length > 0 &&
+				held.getCallSignatures().length > 0 &&
+				!checker.isTypeAssignableTo(baseType, held)
+			);
+		});
 	}
 
 	/**
 	 * Whether each value of `type` is one the walk of `base` writes. A type
-	 * assignable to `base` is. So is an object that holds each property of
+	 * assignable to `base` is taken to be, also where it has more data than
+	 * `base`, as `{ a: boolean; c: number }` has than `{ a: boolean }`: the
+	 * walk of `base` leaves that data out of the bytes. So is an object that holds each property of
 	 * `base`, or of its apparent type where `base` is a primitive other
 	 * than `undefined` or `null` ({@link reshapesMember}), and a `Map` or a
 	 * `Set`, read-only or not, whose type arguments hold `base`'s, where
@@ -476,7 +524,8 @@ export class TypeWalker {
 	 * of shared objects does, compares it once. A pair that held while a pair
 	 * further up was taken to hold is kept in `provisionalPairs` until that
 	 * pair is decided: it is reused meanwhile, kept if that pair holds, and
-	 * dropped if it does not.
+	 * dropped if it does not. Past a limit (`MAX_COMPARISON_DEPTH`), a pair is
+	 * taken to hold, and one that rests on it is reused in this comparison only.
 	 */
 	private holds(type: ts.Type, base: ts.Type, seen: Map<ts.Type, Map<ts.Type, number>>): boolean {
 		if (this.checker.isTypeAssignableTo(type, base)) {
@@ -508,6 +557,12 @@ export class TypeWalker {
 			this.assumedDepth = Math.min(this.assumedDepth, assumedAt);
 			return true;
 		}
+		if (this.comparisonDepth >= MAX_COMPARISON_DEPTH || this.comparedCount >= MAX_COMPARED_PAIRS) {
+			// Below every pair's depth, so no pair that rests on this one is kept.
+			this.assumedDepth = -1;
+			return true;
+		}
+		this.comparedCount++;
 		const depth = this.comparisonDepth++;
 		const pairs = seen.get(type) ?? new Map<ts.Type, number>();
 		seen.set(type, pairs.set(base, depth));
@@ -550,6 +605,9 @@ export class TypeWalker {
 			}
 		}
 		keep(type, base, held);
+		if (!held) {
+			this.comparedCount--;
+		}
 		this.assumedDepth = outerAssumedDepth;
 		return held;
 	}
