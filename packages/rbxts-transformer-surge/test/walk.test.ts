@@ -1360,6 +1360,9 @@ describe("TypeWalker a mapped type over a brand", () => {
 			interface Chat { kind: "chat"; text: string; }
 			type PF = DataType.Packed<F>;
 			type PU = DataType.Packed<Move | Chat>;
+			type GA = DataType.Guarded<number[], "k">;
+			type GM = DataType.Guarded<Map<string, F>, "k">;
+			interface GAX extends DataType.Guarded<number[], "k"> { coins: number }
 			interface XF extends DataType.Packed<F> {}
 			enum E { A, B, C }
 			class C { a = true; private s = 1; }
@@ -1430,6 +1433,9 @@ describe("TypeWalker a mapped type over a brand", () => {
 		`Omit<DataType.Vector3D<DataType.i16>, "X">`,
 		"Partial<DataType.Transform<DataType.i16>>",
 		"Partial<DataType.Range<0, 10, DataType.u8>>",
+		`Partial<DataType.Guarded<number[], "k">>`,
+		`Partial<DataType.Guarded<Map<string, F>, "k">>`,
+		`Omit<DataType.Guarded<Map<string, F>, "k">, "get">`,
 		// A class's private member is a property of the base that a mapped type drops.
 		"Readonly<DataType.Packed<C>>",
 	])("%s is a diagnostic", (shape) => {
@@ -1486,10 +1492,61 @@ describe("TypeWalker a mapped type over a brand", () => {
 			`DataType.Length<Readonly<DataType.Guarded<string, "s">>, DataType.u8>`,
 			`DataType.Length<DataType.Guarded<string, "s">, DataType.u8>`,
 		],
+		// A re-aliased `Guarded` over a collection walks as the collection,
+		// whose iterator is a symbol-keyed member.
+		[`Readonly<DataType.Guarded<number[], "k">>`, `DataType.Guarded<number[], "k">`],
+		[`Readonly<DataType.Guarded<readonly number[], "k">>`, `DataType.Guarded<readonly number[], "k">`],
+		[`Readonly<DataType.Guarded<[number, string], "k">>`, `DataType.Guarded<[number, string], "k">`],
+		[`Readonly<DataType.Guarded<[number, ...string[]], "k">>`, `DataType.Guarded<[number, ...string[]], "k">`],
+		[`Readonly<DataType.Guarded<Map<string, F>, "k">>`, `DataType.Guarded<Map<string, F>, "k">`],
+		[`Readonly<DataType.Guarded<ReadonlyMap<string, F>, "k">>`, `DataType.Guarded<ReadonlyMap<string, F>, "k">`],
+		[`Readonly<DataType.Guarded<Set<string>, "k">>`, `DataType.Guarded<Set<string>, "k">`],
+		[`Readonly<DataType.Guarded<Record<string, number>, "k">>`, `DataType.Guarded<Record<string, number>, "k">`],
+		[`Omit<DataType.Guarded<number[], "k">, "push">`, `DataType.Guarded<number[], "k">`],
+		[`Omit<DataType.Guarded<[number, string], "k">, "push">`, `DataType.Guarded<[number, string], "k">`],
+		[
+			`Omit<DataType.Guarded<DataType.Packed<number[]>, "k">, "push">`,
+			`DataType.Guarded<DataType.Packed<number[]>, "k">`,
+		],
+		["GA", `DataType.Guarded<number[], "k">`],
+		["GM", `DataType.Guarded<Map<string, F>, "k">`],
+		["Readonly<GA>", `DataType.Guarded<number[], "k">`],
+		[`Omit<GA, "push">`, `DataType.Guarded<number[], "k">`],
 	])("%s walks as %s does", (shape, plain) => {
 		const mapped = fixture(shape);
 		expect(mapped.diagnostics.map((d) => d.message)).toEqual([]);
 		expect(mapped.field).toEqual(fixture(plain).field);
+	});
+
+	// Transformer 4.18 walks a type that adds a property to a guarded type, or
+	// declares one again, whole. An object with the members of an array or a
+	// `Map` is not a collection, so the walk reports those members.
+	const bothMessage = "a type with both declared properties and an index signature isn't supported";
+	const functionMessage = "a function type can't be encoded";
+	test.each([
+		[`DataType.Guarded<number[], "k"> & { coins: number }`, bothMessage],
+		[`DataType.Guarded<number[], "k"> & { length: 3 }`, bothMessage],
+		[`DataType.Guarded<number[], "k"> & { push: 3 }`, bothMessage],
+		[`DataType.Guarded<number[], "k"> & { [index: number]: 5 }`, bothMessage],
+		[`DataType.Guarded<number[], "k"> & { [Symbol.iterator]: 5 }`, bothMessage],
+		[`DataType.Guarded<[number, string], "k"> & { coins: number }`, bothMessage],
+		[`DataType.Guarded<[number, string], "k"> & { 0: 5 }`, bothMessage],
+		[`Readonly<DataType.Guarded<number[], "k">> & { coins: number }`, bothMessage],
+		[`Readonly<DataType.Guarded<number[], "k"> & { coins: number }>`, bothMessage],
+		["GAX", bothMessage],
+		["Readonly<GAX>", bothMessage],
+		[`DataType.Guarded<Map<string, F>, "k"> & { coins: number }`, functionMessage],
+		[`DataType.Guarded<Map<string, F>, "k"> & { size: () => 3 }`, functionMessage],
+		[`DataType.Guarded<Map<string, F>, "k"> & Map<string, number>`, functionMessage],
+		[`DataType.Guarded<Set<string>, "k"> & { coins: number }`, functionMessage],
+		[`Readonly<DataType.Guarded<Map<string, F>, "k">> & { coins: number }`, functionMessage],
+	])("%s is not walked as the guarded collection", (shape, message) => {
+		const { field, diagnostics } = fixture(shape);
+		expect(diagnostics.map((d) => d.message)).toContainEqual(expect.stringContaining(message));
+		expect(field).toMatchObject({
+			kind: "object",
+			fields: [{ name: "v", field: { kind: message === bothMessage ? "blob" : "object", guards: ["k"] } }],
+		});
 	});
 
 	// A recursive type meets a pair again, which is taken to hold. The walk

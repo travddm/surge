@@ -412,8 +412,14 @@ export class TypeWalker {
 		if (type.isUnion()) {
 			return true;
 		}
+		// Looked up by `escapedName`: `getPropertyOfType` would escape its `name`
+		// again, and never find a symbol-keyed member, such as the iterator of an
+		// array or a `Map`.
+		const innerProperties = new Map(
+			checker.getPropertiesOfType(inner).map((property) => [property.escapedName, property]),
+		);
 		const added = this.dataProperties(type).some((property) => {
-			const innerProperty = checker.getPropertyOfType(inner, property.name);
+			const innerProperty = innerProperties.get(property.escapedName);
 			if (innerProperty === undefined) {
 				return true;
 			}

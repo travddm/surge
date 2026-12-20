@@ -212,4 +212,7 @@ a codec is made for. Leave the mapped type out there. An `Omit` of a method
 over a brand on an array or a tuple, as `Omit<Packed<number[]>, "push">`, is
 accepted: the value is still the array, and is written exactly. Over a brand
 on a `Map` or a `Set`, as `Omit<Packed<Map<K, V>>, "get">`, the result is
-not a collection, so the build fails.
+not a collection, so the build fails. With `writeChecks` on, the generated
+code does not compile yet for such an `Omit` over a `Guarded`, nor for
+`Readonly` over a `Guarded` on a tuple with a rest element: the value is not
+assignable to the guard's parameter.

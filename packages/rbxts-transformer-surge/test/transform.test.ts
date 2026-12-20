@@ -1197,6 +1197,22 @@ describe("transform guards option", () => {
 		}
 	});
 
+	// A mapped type over a `Guarded` on a collection reaches the guard as the
+	// mapped type, and roblox-ts type-checks that call.
+	test.each([
+		["number[]", "readonly number[]"],
+		["[number, string]", "readonly [number, string]"],
+		["Map<string, number>", "ReadonlyMap<string, number>"],
+		["Set<string>", "ReadonlySet<string>"],
+	])("the generated code for a Readonly over a Guarded %s type-checks", (mutable, readonly) => {
+		for (const base of [mutable, readonly]) {
+			const source = `import { DataType, createCodec } from "@rbxts/surge";
+				interface P { v: Readonly<DataType.Guarded<${base}, "k">>; }
+				const s = createCodec<P>({ readChecks: true, writeChecks: true, guards: { k: (v) => v !== undefined } });`;
+			expect(typeErrorsOfGeneratedCode(source)).toEqual([]);
+		}
+	});
+
 	// The guard is read once, where the factory runs, as the argument of a
 	// closure parameter, and the parameter's type gives an arrow written in the
 	// literal its parameter's type once it has left the literal.
