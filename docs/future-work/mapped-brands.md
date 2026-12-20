@@ -7,7 +7,7 @@ Part of the [surge](../architecture.md) design.
 A mapped type over a brand keeps the brand property, and surge writes the
 type inside the brand. Transformer 4.20
 ([specs/transformer.md](../specs/transformer.md)) reports a mapped type that
-makes a property optional or leaves one out. Four groups of shapes are left.
+makes a property optional or leaves one out. Six groups of shapes are left.
 The examples use these types:
 
 ```ts
@@ -32,6 +32,8 @@ out, and the value read back has no `c`, though its type says it does:
 - the key or value type of a collection that `DeepReadonly`, below, maps. Its
   methods become objects, so no type shows what it holds:
   `Change<Packed<{ m: Map<string, F> }>, "m", DeepReadonly<Map<string, FX>>>`.
+  The same holds for each method of a `Guarded` on a `Map` itself, mapped to
+  that of `DeepReadonly<Map<string, FX>>`.
 
 **A wider value is written in the narrower form.** A brand property is
 optional, so a type without it is assignable to the brand:
@@ -42,6 +44,17 @@ optional, so a type without it is assignable to the brand:
   range;
 - `Change<Packed<{ xs: Exact<number[], 3> }>, "xs", number[]>` writes 3
   elements, and `Length<number[], u8>` in its place writes a `u8` count.
+
+**A property made optional in a tuple's rest element is not reported.** The
+index signature of a tuple is the union of its elements, so the element with
+the optional property is compared with each of them, and here holds the first.
+The brand writes `v` as required:
+
+```ts
+type Rest = { t: [{ id: number }, ...{ id: number; v: F }[]] };
+type Loose = [{ id: number }, ...{ id: number; v?: F }[]];
+type Accepted = Change<Packed<Rest>, "t", Loose>;
+```
 
 **The generated guard call does not compile.** With `writeChecks` on, the
 write side calls the guard with the mapped type, which is not assignable to
@@ -65,6 +78,11 @@ type DeepReadonly<T> = {
 `DeepReadonly<Packed<F[]>>`, and the same over `[F, string]` or
 `Record<string, F>`, are 4.18 or 4.19 diagnostics, which compare the element
 types by identity.
+
+**`Partial` over a brand on a primitive, a literal or a tuple is rejected.**
+It changes no value of `Packed<boolean>`, `Packed<"a" | "b">` or
+`Packed<[boolean | undefined]>`, but it makes the type's own members optional,
+as a tuple's `length`, so each is a 4.20 diagnostic.
 
 ## Why deferred
 

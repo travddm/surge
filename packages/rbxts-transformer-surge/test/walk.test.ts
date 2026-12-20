@@ -1372,6 +1372,14 @@ describe("TypeWalker a mapped type over a brand", () => {
 			type Ch<T, N, U> = { [K in keyof T]: K extends N ? U : T[K] };
 			type KeepMarkerPartial<T> = { [K in keyof T]: K extends \`_surge_\${string}\` ? T[K] : Partial<T[K]> };
 			type DeepPartial<T> = { [K in keyof T]?: K extends \`_surge_\${string}\` ? T[K] : DeepPartial<T[K]> };
+			type ReadonlyCollections<T> = T extends ReadonlyMap<infer MK, infer MV>
+				? Readonly<Map<MK, ReadonlyCollections<MV>>>
+				: T extends ReadonlySet<infer SV>
+					? Readonly<Set<ReadonlyCollections<SV>>>
+					: T extends object
+						? { readonly [K in keyof T]: K extends \`_surge_\${string}\` ? T[K] : ReadonlyCollections<T[K]> }
+						: T;
+			interface Rows { m: Map<string, F[]> }
 			interface Maybe { a: boolean | undefined; b?: number }
 			interface Held { m: Map<string, F>; s: ReadonlySet<"x" | "y">; xs: Map<string, Set<string>>[] }
 			type Grow<T, N> =
@@ -1437,6 +1445,13 @@ describe("TypeWalker a mapped type over a brand", () => {
 		`Ch<DataType.Packed<H>, "m", DeepReadonly<Set<string>>>`,
 		`Ch<DataType.Packed<HS>, "s", DeepReadonly<Map<"x" | "y", true>>>`,
 		`Ch<DataType.Packed<H>, "m", Readonly<Map<string, Partial<F>>>>`,
+		`Ch<DataType.Packed<Rows>, "m", Readonly<Map<string, readonly Partial<F>[]>>>`,
+		`Ch<DataType.Packed<Rows>, "m", Readonly<Map<number, readonly F[]>>>`,
+		`Ch<DataType.Packed<{ s: Set<F[]> }>, "s", Readonly<Set<readonly Partial<F>[]>>>`,
+		`Ch<DataType.Packed<Rows>, "m", Ch<Readonly<Map<string, readonly F[]>>, "forEach", (f: (v: Partial<F>[]) => void) => void>>`,
+		`Ch<DataType.Packed<Rows>, "m", Ch<Readonly<Map<string, readonly F[]>>, "get", (key: string) => Partial<F>[] | undefined>>`,
+		`Ch<DataType.Packed<Rows>, "m", Ch<Readonly<Map<string, readonly F[]>>, typeof Symbol.iterator, () => Iterator<[string, Partial<F>[]]>>>`,
+		`Ch<DataType.Packed<Rows>, "m", Ch<Readonly<Map<string, readonly F[]>>, typeof Symbol.iterator, () => { next: () => F }>>`,
 		"NestedPartial<DataType.Packed<G>>",
 		// A collection holds its key and value types only in its methods.
 		"Swap<DataType.Packed<H>>",
@@ -1510,6 +1525,18 @@ describe("TypeWalker a mapped type over a brand", () => {
 		["DR<GM>", "GM"],
 		[`DR<DataType.Guarded<Set<string>, "k">>`, `DataType.Guarded<Set<string>, "k">`],
 		[`DR<DataType.Guarded<Held, "k">>`, `DataType.Guarded<Held, "k">`],
+		// The methods of these are still functions, and show `readonly` arrays.
+		[
+			"ReadonlyCollections<DataType.Packed<{ m: Map<string, { id: number; tags: string[] }> }>>",
+			"DataType.Packed<{ m: Map<string, { id: number; tags: string[] }> }>",
+		],
+		[
+			"ReadonlyCollections<DataType.Packed<{ m: Set<{ xs: number[] }> }>>",
+			"DataType.Packed<{ m: Set<{ xs: number[] }> }>",
+		],
+		[`ReadonlyCollections<DataType.Guarded<Rows, "k">>`, `DataType.Guarded<Rows, "k">`],
+		[`Ch<DataType.Packed<Rows>, "m", Readonly<Map<string, readonly F[]>>>`, "DataType.Packed<Rows>"],
+		["ReadonlyCollections<DataType.Packed<{ m: Map<string, Held> }>>", "DataType.Packed<{ m: Map<string, Held> }>"],
 	])("%s changes no value, and walks as %s", (shape, brand) => {
 		const { field, diagnostics } = fixture(shape);
 		expect(diagnostics.map((d) => d.message)).toEqual([]);
@@ -1531,6 +1558,7 @@ describe("TypeWalker a mapped type over a brand", () => {
 	test.each([
 		`Ch<GM, "get", (key: string) => FX | undefined>`,
 		`Ch<DataType.Guarded<F[], "k">, "pop", () => FX | undefined>`,
+		`Ch<DataType.Guarded<F[], "k">, "pop", (() => FX | undefined) | undefined>`,
 		`Ch<DataType.Guarded<[F, string], "k">, "pop", () => FX | undefined>`,
 		`Ch<DataType.Guarded<Set<F>, "k">, "forEach", (f: (value: FX) => void) => void>`,
 	])("%s changes what a guarded collection holds, and is a diagnostic", (shape) => {

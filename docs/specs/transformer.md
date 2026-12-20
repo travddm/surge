@@ -311,19 +311,22 @@ method of `T` is not assignable to, as a `get` that returns a wider object. A
 type arguments its own hold, since a collection carries them only in its
 methods. A mapped type over one is an object and no collection. It holds the
 collection where it has every member of it, none optional, and each member
-that is still a function is assignable to the collection's. A mapped type that
-turns the methods into objects shows no key or value type, so a difference
-there has no diagnostic. A union holds a type where each of its members holds
-a member of that type. So an `Omit` of a method over a brand on an array or a
-tuple, as `Omit<DataType.Packed<number[]>, "push">`, holds the base: the value
-is still the array, and is written exactly. Over a brand on a `Map` or a
-`Set`, as `Omit<DataType.Packed<Map<K, V>>, "get">`, the result leaves a
-member of the collection out, and is a diagnostic.
+that is still a function is assignable to the collection's, or takes and
+returns types that hold those of the collection's. A mapped type that turns
+the methods into objects shows no key or value type, so a difference there has
+no diagnostic. A union holds a type where each of its members holds a member
+of that type. So an `Omit` of a method over a brand on an array or a tuple, as
+`Omit<DataType.Packed<number[]>, "push">`, holds the base: the value is still
+the array, and is written exactly. Over a brand on a `Map` or a `Set`, as
+`Omit<DataType.Packed<Map<K, V>>, "get">`, the result leaves a member of the
+collection out, and is a diagnostic.
 
 The comparison stops at 100 pairs of types inside one another, and at 1,000
 pairs in all, not counting a pair found not to hold. Past either, a type is
 taken to hold the other, with no diagnostic. So a mapped type that gives a new
-type at each level of a recursive base is walked as the brand.
+type at each level of a recursive base is walked as the brand. A pair decided
+earlier in the same walk is reused and not counted again, so past 1,000 pairs
+one use of a type can be a diagnostic where an earlier use of it was not.
 
 `Readonly` and `Required` over a brand hold its base, `Range` and
 `DataType.Packed<boolean>` included, and so do an intersection with the brand,

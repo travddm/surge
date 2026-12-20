@@ -199,16 +199,17 @@ of them. `Guarded<Guarded<string, "a">, "b">` calls the guard `a`, then `b`.
 A mapped type goes inside a brand: `Packed<Partial<Flags>>` packs a `Flags`
 whose fields are each optional. Outside it, as in `Partial<Packed<Flags>>` or
 `Omit<Guarded<Profile, "profile">, "name">`, the brand would still write every
-field of the type it wraps, so the build fails. `Partial` is accepted where
-every field already admits `undefined`, since it changes no value there. A
-mapped type that gives a field more data than the brand writes, as one that
-turns `{ a: boolean }` into `{ a: boolean; c: number }` does, or a wider
-number than its width brand, is accepted, and the brand writes the type it
-wraps: `c` is lost. `Vector2D`, `Vector3D`, `Transform`, `Range` and
-`Quantized` take no mapped type inside. `Readonly` and `Required` change no
-value, and are accepted on either side. Two exceptions: `Readonly` over a
-class with a private member, which a mapped type leaves out, and `Readonly`
-over a width brand, which it turns into an object that is not a number.
+field of the type it wraps, so the build fails. `Partial` over a brand on an
+object is accepted where every field already admits `undefined`, since it
+changes no value there. A mapped type that gives a field more data than the
+brand writes, as one that turns `{ a: boolean }` into
+`{ a: boolean; c: number }` does, or a wider number than its width brand, is
+accepted, and the brand writes the type it wraps: `c` is lost. `Vector2D`,
+`Vector3D`, `Transform`, `Range` and `Quantized` take no mapped type inside.
+`Readonly` and `Required` change no value, and are accepted on either side.
+Two exceptions: `Readonly` over a class with a private member, which a mapped
+type leaves out, and `Readonly` over a width brand, which it turns into an
+object that is not a number.
 
 A mapped type of your own that adds `readonly` at every depth must leave the
 keys that start with `_surge_` as they are. It is then accepted over a brand

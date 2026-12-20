@@ -490,7 +490,7 @@ export class TypeWalker {
 		return checker.getPropertiesOfType(type).some((property) => {
 			const method = methods.get(property.escapedName);
 			const baseType = method && checker.getTypeOfSymbol(method);
-			const held = checker.getTypeOfSymbol(property);
+			const held = checker.getNonNullableType(checker.getTypeOfSymbol(property));
 			return (
 				baseType !== undefined &&
 				baseType.getCallSignatures().length > 0 &&
@@ -577,7 +577,7 @@ export class TypeWalker {
 			const heldArguments = this.collectionArguments(type);
 			held =
 				heldArguments === undefined
-					? this.hasMembersOf(type, base)
+					? this.hasMembersOf(type, base, seen)
 					: heldArguments.length === baseArguments.length &&
 						heldArguments.every((argument, index) => this.holds(argument, baseArguments[index], seen));
 		}
@@ -630,10 +630,11 @@ export class TypeWalker {
 	 * Whether `type`, which is no collection itself, has every member of the
 	 * `Map` or `Set` `base`, and none that is optional, as a mapped type that
 	 * adds `readonly` at every depth has. Where a method is still a function,
-	 * its type shows the key and value types, and must be one of `base`'s.
-	 * Such a mapped type turns a method into an object, which shows nothing.
+	 * its type shows the key and value types, and must hold `base`'s
+	 * ({@link holdsMethod}). Such a mapped type turns a method into an object,
+	 * which shows nothing.
 	 */
-	private hasMembersOf(type: ts.Type, base: ts.Type): boolean {
+	private hasMembersOf(type: ts.Type, base: ts.Type, seen: Map<ts.Type, Map<ts.Type, number>>): boolean {
 		const checker = this.checker;
 		const members = new Map(checker.getPropertiesOfType(type).map((member) => [member.escapedName, member]));
 		return checker.getPropertiesOfType(base).every((baseMember) => {
@@ -647,9 +648,50 @@ export class TypeWalker {
 			const memberType = checker.getTypeOfSymbol(member);
 			return (
 				checker.getNonNullableType(memberType).getCallSignatures().length === 0 ||
-				checker.isTypeAssignableTo(memberType, checker.getTypeOfSymbol(baseMember))
+				this.holdsMethod(memberType, checker.getTypeOfSymbol(baseMember), seen)
 			);
 		});
+	}
+
+	/**
+	 * Whether the function `type` is assignable to `base`, a method of a
+	 * `Map` or a `Set`, or takes and returns types that hold `base`'s
+	 * ({@link holds}), also in the callback of `forEach`. Assignability alone
+	 * fails for a value type that differs in `readonly`, as
+	 * `readonly string[]` does from `string[]`. An iterator is compared by its
+	 * type arguments, since its one property is a function, which
+	 * {@link reshapesMember} skips.
+	 */
+	private holdsMethod(type: ts.Type, base: ts.Type, seen: Map<ts.Type, Map<ts.Type, number>>): boolean {
+		const checker = this.checker;
+		if (checker.isTypeAssignableTo(type, base)) {
+			return true;
+		}
+		const typeArguments = (candidate: ts.Type): readonly ts.Type[] =>
+			candidate.symbol?.name === "Iterator" &&
+			((candidate as ts.ObjectType).objectFlags & this.typescript.ObjectFlags.Reference) !== 0
+				? checker.getTypeArguments(candidate as ts.TypeReference)
+				: [candidate];
+		const holdsEach = (held: readonly ts.Type[], bases: readonly ts.Type[]): boolean =>
+			held.length === bases.length && held.every((part, index) => this.holds(part, bases[index], seen));
+		const holdsSignature = (held: ts.Type, baseType: ts.Type, callback: boolean): boolean => {
+			const [signature, ...overloads] = held.getCallSignatures();
+			const [baseSignature] = baseType.getCallSignatures();
+			return (
+				signature !== undefined &&
+				overloads.length === 0 &&
+				signature.parameters.length === baseSignature.parameters.length &&
+				signature.parameters.every((parameter, index) => {
+					const heldParameter = checker.getTypeOfSymbol(parameter);
+					const baseParameter = checker.getTypeOfSymbol(baseSignature.parameters[index]);
+					return !callback && baseParameter.getCallSignatures().length > 0
+						? holdsSignature(heldParameter, baseParameter, true)
+						: this.holds(heldParameter, baseParameter, seen);
+				}) &&
+				holdsEach(typeArguments(signature.getReturnType()), typeArguments(baseSignature.getReturnType()))
+			);
+		};
+		return holdsSignature(type, base, false);
 	}
 
 	/**
