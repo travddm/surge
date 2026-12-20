@@ -464,13 +464,13 @@ export class TypeWalker {
 	 *
 	 * `seen` holds the pairs being compared further up, which a recursive
 	 * type meets again; such a pair is taken to hold, and the comparison
-	 * further up decides. A pair leaves `seen` once compared, so a pair that
-	 * failed is compared again where it is met again. A pair's result is kept
-	 * in `comparedPairs` for the rest of the walk, so a type that shares a
-	 * subtree, as a mapped type over a tree of shared objects does, compares
-	 * it once. A pair that held while a pair further up was taken to hold is
-	 * kept in `provisionalPairs` until that pair is decided: it is reused
-	 * meanwhile, kept if that pair holds, and dropped if it does not.
+	 * further up decides. A pair leaves `seen` once compared, and its result,
+	 * held or failed, is kept in `comparedPairs` and reused for the rest of
+	 * the walk, so a type that shares a subtree, as a mapped type over a tree
+	 * of shared objects does, compares it once. A pair that held while a pair
+	 * further up was taken to hold is kept in `provisionalPairs` until that
+	 * pair is decided: it is reused meanwhile, kept if that pair holds, and
+	 * dropped if it does not.
 	 */
 	private holds(type: ts.Type, base: ts.Type, seen: Map<ts.Type, Map<ts.Type, number>>): boolean {
 		if (this.checker.isTypeAssignableTo(type, base)) {
