@@ -44,6 +44,9 @@ These have no dependency on the order above, and can land at any time:
 - [flamework-macro-interop.md](flamework-macro-interop.md): a factory call
   inside the arguments of a Flamework macro that takes caller metadata, such
   as runit's `Assert.equal`, makes Flamework's transformer fail.
+- [mapped-brands.md](mapped-brands.md): mapped types over a brand whose data
+  is lost with no diagnostic, or that do not build though they change no
+  value.
 - [project-config.md](project-config.md): opt-in strict rules that reject
   what the transformer accepts today, such as a brand that does nothing, and
   a project default for the checks, on the `tsconfig.json` plugin entry.
