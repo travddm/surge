@@ -1370,6 +1370,10 @@ describe("TypeWalker a mapped type over a brand", () => {
 			type GM = DataType.Guarded<Map<string, F>, "k">;
 			interface FX extends F { c: number }
 			type Ch<T, N, U> = { [K in keyof T]: K extends N ? U : T[K] };
+			type KeepMarkerPartial<T> = { [K in keyof T]: K extends \`_surge_\${string}\` ? T[K] : Partial<T[K]> };
+			type DeepPartial<T> = { [K in keyof T]?: K extends \`_surge_\${string}\` ? T[K] : DeepPartial<T[K]> };
+			interface Maybe { a: boolean | undefined; b?: number }
+			interface Held { m: Map<string, F>; s: ReadonlySet<"x" | "y">; xs: Map<string, Set<string>>[] }
 			type Grow<T, N> =
 				T extends object ? { readonly [K in keyof T]: K extends \`_surge_\${string}\` ? T[K] : Grow<T[K], [N]> } : T;
 			interface Branch { l: Branch[]; r: Branch[]; v: boolean }
@@ -1420,6 +1424,19 @@ describe("TypeWalker a mapped type over a brand", () => {
 	test.each([
 		"Partial<DataType.Packed<F>>",
 		"Partial<PF>",
+		"Partial<DataType.Packed<{ a: boolean | undefined; b: number }>>",
+		`Partial<DataType.Guarded<{ a: boolean | undefined; b: number }, "k">>`,
+		// A mapped `Map` or `Set` that leaves a member out or makes one
+		// optional, is of another kind, or shows another value type.
+		"DeepPartial<DataType.Packed<Map<string, F>>>",
+		"DeepPartial<DataType.Packed<Set<string>>>",
+		"DeepPartial<DataType.Packed<{ h: H }>>",
+		"KeepMarkerPartial<DataType.Packed<H>>",
+		`KeepMarkerPartial<DataType.Guarded<H, "k">>`,
+		`Ch<DataType.Packed<H>, "m", Omit<Map<string, F>, "get">>`,
+		`Ch<DataType.Packed<H>, "m", DeepReadonly<Set<string>>>`,
+		`Ch<DataType.Packed<HS>, "s", DeepReadonly<Map<"x" | "y", true>>>`,
+		`Ch<DataType.Packed<H>, "m", Readonly<Map<string, Partial<F>>>>`,
 		"NestedPartial<DataType.Packed<G>>",
 		// A collection holds its key and value types only in its methods.
 		"Swap<DataType.Packed<H>>",
@@ -1475,6 +1492,28 @@ describe("TypeWalker a mapped type over a brand", () => {
 		const { field, diagnostics } = fixture(shape);
 		expect(diagnostics.map((d) => d.message)).toEqual([]);
 		expect(named(field)).toBe(named(fixture(brand).field));
+	});
+
+	// A property that admits `undefined` is written the same where it is left
+	// out, so making it optional changes no value. A mapped `Map` or `Set` is
+	// no collection, but holds each value of the one it maps while it has every
+	// member of it.
+	test.each([
+		["Partial<DataType.Packed<Maybe>>", "DataType.Packed<Maybe>"],
+		[`Partial<DataType.Guarded<Maybe, "k">>`, `DataType.Guarded<Maybe, "k">`],
+		["Partial<DataType.Packed<{ a: unknown }>>", "DataType.Packed<{ a: unknown }>"],
+		["KeepMarkerPartial<DataType.Packed<{ p: Maybe }>>", "DataType.Packed<{ p: Maybe }>"],
+		["DR<DataType.Packed<Map<string, F>>>", "DataType.Packed<Map<string, F>>"],
+		[`DR<DataType.Packed<Set<"x" | "y">>>`, `DataType.Packed<Set<"x" | "y">>`],
+		["DR<DataType.Packed<ReadonlyMap<string, F>>>", "DataType.Packed<ReadonlyMap<string, F>>"],
+		["DR<DataType.Packed<Held>>", "DataType.Packed<Held>"],
+		["DR<GM>", "GM"],
+		[`DR<DataType.Guarded<Set<string>, "k">>`, `DataType.Guarded<Set<string>, "k">`],
+		[`DR<DataType.Guarded<Held, "k">>`, `DataType.Guarded<Held, "k">`],
+	])("%s changes no value, and walks as %s", (shape, brand) => {
+		const { field, diagnostics } = fixture(shape);
+		expect(diagnostics.map((d) => d.message)).toEqual([]);
+		expect(field).toEqual(fixture(brand).field);
 	});
 
 	// A type assignable to the base is accepted with the data it adds, which

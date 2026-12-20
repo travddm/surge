@@ -504,28 +504,28 @@ export class TypeWalker {
 	 * Whether each value of `type` is one the walk of `base` writes. A type
 	 * assignable to `base` is taken to be, also where it has more data than
 	 * `base`, as `{ a: boolean; c: number }` has than `{ a: boolean }`: the
-	 * walk of `base` leaves that data out of the bytes. So is an object that holds each property of
-	 * `base`, or of its apparent type where `base` is a primitive other
-	 * than `undefined` or `null` ({@link reshapesMember}), and a `Map` or a
-	 * `Set`, read-only or not, whose type arguments hold `base`'s, where
-	 * `base` is one. Properties are compared, not the whole type: a mapped
-	 * type over a brand on a primitive or a tuple with a rest element is an
-	 * object, never assignable to the primitive or the tuple, while
-	 * `Readonly` over it holds each of its values, and `readonly`, which a
-	 * mapped type may add at every depth, is not part of a value. A union
+	 * walk of `base` leaves that data out of the bytes. So is an object that
+	 * holds each property of `base`, or of its apparent type where `base` is a
+	 * primitive other than `undefined` or `null` ({@link reshapesMember}), and
+	 * a `Map` or a `Set`, read-only or not, whose type arguments hold
+	 * `base`'s, where `base` is one. Properties are compared, not the whole
+	 * type: a mapped type over a brand on a primitive or a tuple with a rest
+	 * element is an object, never assignable to the primitive or the tuple,
+	 * while `Readonly` over it holds each of its values, and `readonly`, which
+	 * a mapped type may add at every depth, is not part of a value. A union
 	 * holds each of its members in one member of `base`, since a mapped type
 	 * over a union maps each member.
 	 *
-	 * `seen` holds the pairs being compared further up, which a recursive
-	 * type meets again; such a pair is taken to hold, and the comparison
-	 * further up decides. A pair leaves `seen` once compared, and its result,
-	 * held or failed, is kept in `comparedPairs` and reused for the rest of
-	 * the walk, so a type that shares a subtree, as a mapped type over a tree
-	 * of shared objects does, compares it once. A pair that held while a pair
-	 * further up was taken to hold is kept in `provisionalPairs` until that
-	 * pair is decided: it is reused meanwhile, kept if that pair holds, and
-	 * dropped if it does not. Past a limit (`MAX_COMPARISON_DEPTH`), a pair is
-	 * taken to hold, and one that rests on it is reused in this comparison only.
+	 * `seen` holds the pairs being compared further up, which a recursive type
+	 * meets again; such a pair is taken to hold, and the comparison further up
+	 * decides. A pair leaves `seen` once compared, and its result, held or
+	 * failed, is kept in `comparedPairs` and reused for the rest of the walk,
+	 * so a type that shares a subtree, as a mapped type over a tree of shared
+	 * objects does, compares it once. A pair that held while a pair further up
+	 * was taken to hold is kept in `provisionalPairs` until that pair is
+	 * decided: it is reused meanwhile, kept if that pair holds, and dropped if
+	 * it does not. Past a limit (`MAX_COMPARISON_DEPTH`), a pair is taken to
+	 * hold, and one that rests on it is reused in this comparison only.
 	 */
 	private holds(type: ts.Type, base: ts.Type, seen: Map<ts.Type, Map<ts.Type, number>>): boolean {
 		if (this.checker.isTypeAssignableTo(type, base)) {
@@ -576,9 +576,10 @@ export class TypeWalker {
 		} else {
 			const heldArguments = this.collectionArguments(type);
 			held =
-				heldArguments !== undefined &&
-				heldArguments.length === baseArguments.length &&
-				heldArguments.every((argument, index) => this.holds(argument, baseArguments[index], seen));
+				heldArguments === undefined
+					? this.hasMembersOf(type, base)
+					: heldArguments.length === baseArguments.length &&
+						heldArguments.every((argument, index) => this.holds(argument, baseArguments[index], seen));
 		}
 		pairs.delete(base);
 		this.comparisonDepth--;
@@ -626,17 +627,44 @@ export class TypeWalker {
 	}
 
 	/**
+	 * Whether `type`, which is no collection itself, has every member of the
+	 * `Map` or `Set` `base`, and none that is optional, as a mapped type that
+	 * adds `readonly` at every depth has. Where a method is still a function,
+	 * its type shows the key and value types, and must be one of `base`'s.
+	 * Such a mapped type turns a method into an object, which shows nothing.
+	 */
+	private hasMembersOf(type: ts.Type, base: ts.Type): boolean {
+		const checker = this.checker;
+		const members = new Map(checker.getPropertiesOfType(type).map((member) => [member.escapedName, member]));
+		return checker.getPropertiesOfType(base).every((baseMember) => {
+			const member = members.get(baseMember.escapedName);
+			if (isBrandMarker(baseMember)) {
+				return true;
+			}
+			if (member === undefined || (member.flags & this.typescript.SymbolFlags.Optional) !== 0) {
+				return false;
+			}
+			const memberType = checker.getTypeOfSymbol(member);
+			return (
+				checker.getNonNullableType(memberType).getCallSignatures().length === 0 ||
+				checker.isTypeAssignableTo(memberType, checker.getTypeOfSymbol(baseMember))
+			);
+		});
+	}
+
+	/**
 	 * Whether `type` leaves out a property or an index signature of `base`,
-	 * makes one optional that `base` requires, gives one a type that admits
-	 * `undefined` where `base`'s does not, or a type that does not hold
-	 * `base`'s ({@link holds}). A property keyed by a symbol, as
-	 * `[Symbol.iterator]` is, is looked up by its escaped name, since
-	 * `getPropertyOfType` would escape its `name` again. The markers are not
-	 * compared: a brand applied again intersects its marker with the first.
-	 * Nor is a property whose type is a function, as a primitive's or a
-	 * collection's methods are: the walk writes no function, and a mapped
-	 * type that recurses, as a `DeepReadonly` does, maps a method to an
-	 * object.
+	 * makes one optional whose type in `base` does not admit `undefined`,
+	 * gives one a type that admits `undefined` where `base`'s does not, or a
+	 * type that does not hold `base`'s ({@link holds}). A property that admits
+	 * `undefined` is written the same where it is left out. A property keyed
+	 * by a symbol, as `[Symbol.iterator]` is, is looked up by its escaped
+	 * name, since `getPropertyOfType` would escape its `name` again. The
+	 * markers are not compared: a brand applied again intersects its marker
+	 * with the first. Nor is a property whose type is a function, as a
+	 * primitive's or a collection's methods are: the walk writes no function,
+	 * and a mapped type that recurses, as a `DeepReadonly` does, maps a method
+	 * to an object.
 	 */
 	private reshapesMember(type: ts.Type, base: ts.Type, seen: Map<ts.Type, Map<ts.Type, number>>): boolean {
 		const checker = this.checker;
@@ -663,7 +691,8 @@ export class TypeWalker {
 				const held = heldProperties.get(property.escapedName);
 				return (
 					held === undefined ||
-					((held.flags & optional) !== 0 && (property.flags & optional) === 0) ||
+					((held.flags & optional) !== 0 &&
+						!checker.isTypeAssignableTo(checker.getUndefinedType(), baseType)) ||
 					reshapes(checker.getTypeOfSymbol(held), baseType)
 				);
 			}) ||

@@ -28,10 +28,13 @@ out, and the value read back has no `c`, though its type says it does:
 - a subtype of a `Map` or a `Set`:
   `Change<Packed<{ m: Map<string, F> }>, "m", Wider>`;
 - a method of a collection under a brand other than `Guarded`:
-  `Change<Packed<Map<string, F>>, "get", (key: string) => FX | undefined>`.
+  `Change<Packed<Map<string, F>>, "get", (key: string) => FX | undefined>`;
+- the key or value type of a collection that `DeepReadonly`, below, maps. Its
+  methods become objects, so no type shows what it holds:
+  `Change<Packed<{ m: Map<string, F> }>, "m", DeepReadonly<Map<string, FX>>>`.
 
-**A wider value is written in the narrower form.** A brand property
-is optional, so a type without it is assignable to the brand:
+**A wider value is written in the narrower form.** A brand property is
+optional, so a type without it is assignable to the brand:
 
 - `Change<Packed<{ n: u8 }>, "n", number>` writes a `u8`, and 300 reads back
   as 44;
@@ -46,10 +49,12 @@ the guard's parameter:
 
 - `Omit<Guarded<number[], "k">, "push">`, and the same over a tuple;
 - `Readonly<Guarded<T, "k">>`, where `T` is a `boolean`, a union of literals
-  or a tuple with a rest element, as `[string, ...number[]]`.
+  or a tuple with a rest element, as `[string, ...number[]]`;
+- `DeepReadonly<Guarded<T, "k">>`, where `T` is or holds a `Map` or a `Set`;
+- `Partial<Guarded<{ a: boolean | undefined }, "k">>`.
 
-**`readonly` at every depth is rejected over a collection.** It changes no
-value, and the build fails:
+**`readonly` at every depth is rejected over an array, a tuple or a `Record`
+of objects.** It changes no value, and the build fails:
 
 ```ts
 type DeepReadonly<T> = {
@@ -57,13 +62,9 @@ type DeepReadonly<T> = {
 };
 ```
 
-- `DeepReadonly<Packed<Map<string, F>>>` and
-  `DeepReadonly<Packed<{ m: Map<string, F> }>>`, and the same with a `Set`,
-  are 4.20 diagnostics: the mapped `Map` is an object whose methods are not
-  functions.
-- `DeepReadonly<Packed<F[]>>`, and the same over a tuple or a `Record` of
-  objects, are 4.18 or 4.19 diagnostics, which compare the element types by
-  identity.
+`DeepReadonly<Packed<F[]>>`, and the same over `[F, string]` or
+`Record<string, F>`, are 4.18 or 4.19 diagnostics, which compare the element
+types by identity.
 
 ## Why deferred
 
@@ -99,5 +100,4 @@ type DeepReadonly<T> = {
 - The guard call could pass the value as the guard's parameter type, as the
   walk has already found that it holds it.
 - For `readonly` at every depth, 4.18 and 4.19 could compare element types as
-  4.20 does, and a mapped `Map` or `Set` could be taken as the collection its
-  brand property names.
+  4.20 does.
