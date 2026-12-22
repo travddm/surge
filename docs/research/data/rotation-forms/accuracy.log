@@ -1,0 +1,11 @@
+PROBE pi-angle in [0, 1e-06] n=20000 axisAngle max=0.73 mean=0.034 over1e-6=9474 | quantized max=0.73 | engine fromAxisAngle max=0.73 | axis length error=4.8e-07
+PROBE pi-angle in [1e-06, 1e-05] n=20000 axisAngle max=0.055 mean=0.0028 over1e-6=19948 | quantized max=0.055 | engine fromAxisAngle max=0.055 | axis length error=4.9e-06
+PROBE pi-angle in [1e-05, 0.0001] n=20000 axisAngle max=0.0063 mean=0.00038 over1e-6=20000 | quantized max=0.0063 | engine fromAxisAngle max=0.0063 | axis length error=5.3e-05
+PROBE pi-angle in [0.0001, 0.001] n=20000 axisAngle max=0.00088 mean=0.00016 over1e-6=19998 | quantized max=0.00085 | engine fromAxisAngle max=0.0008 | axis length error=0.00022
+PROBE pi-angle in [0.001, 0.01] n=20000 axisAngle max=0.00026 mean=2e-05 over1e-6=19918 | quantized max=0.00026 | engine fromAxisAngle max=0.00026 | axis length error=1.8e-07
+PROBE pi-angle in [0.01, 0.1] n=20000 axisAngle max=3.1e-05 mean=2e-06 over1e-6=11889 | quantized max=8.4e-05 | engine fromAxisAngle max=3.1e-05 | axis length error=1.8e-07
+PROBE pi-angle in [0.1, 1] n=20000 axisAngle max=2.9e-06 mean=2.9e-07 over1e-6=363 | quantized max=7.2e-05 | engine fromAxisAngle max=2.8e-06 | axis length error=1.8e-07
+PROBE pi-angle in [1, 3.14159] n=20000 axisAngle max=0.00033 mean=2.3e-07 over1e-6=297 | quantized max=0.00033 | engine fromAxisAngle max=0.00033 | axis length error=1.8e-07
+PROBE random quaternions n=200000 axisAngle max=0.0019 over 1e-6=12816 1e-5=1218 1e-4=126 1e-3=3 | quantized max=0.0019
+PROBE quarter turns axisAngle max=2.4e-07
+PROBE total DONE

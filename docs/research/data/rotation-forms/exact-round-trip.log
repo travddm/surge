@@ -1,0 +1,25 @@
+PROBE seed=20261221 version=0.751.0.7511598 aligned=24
+PROBE random axis-angle, position up to 1e-05        n=50000 neq=0 diffComponents=0 maxDiff=0 zeroSign=0 notF32=0 nan=0 | axisAngle neq=47451 max=0.00409
+PROBE random axis-angle, position up to 1            n=50000 neq=0 diffComponents=0 maxDiff=0 zeroSign=0 notF32=0 nan=0 | axisAngle neq=47468 max=0.000571
+PROBE random axis-angle, position up to 1000         n=50000 neq=0 diffComponents=0 maxDiff=0 zeroSign=0 notF32=0 nan=0 | axisAngle neq=47398 max=0.000328
+PROBE random axis-angle, position up to 1e+06        n=50000 neq=0 diffComponents=0 maxDiff=0 zeroSign=0 notF32=0 nan=0 | axisAngle neq=47547 max=0.000413
+PROBE random quaternion                              n=50000 neq=0 diffComponents=0 maxDiff=0 zeroSign=0 notF32=0 nan=0 | axisAngle neq=49990 max=0.0305
+PROBE 24 axis-aligned, at origin                     n=24 neq=0 diffComponents=0 maxDiff=0 zeroSign=0 notF32=0 nan=0 | axisAngle neq=23 max=2.38e-07
+PROBE 24 axis-aligned, 40 positions each             n=960 neq=0 diffComponents=0 maxDiff=0 zeroSign=0 notF32=0 nan=0 | axisAngle neq=920 max=2.38e-07
+PROBE quarter turns by CFrame.Angles                 n=64 neq=0 diffComponents=0 maxDiff=0 zeroSign=0 notF32=0 nan=0 | axisAngle neq=60 max=2.38e-07
+PROBE CFrame.Angles                                  n=50000 neq=0 diffComponents=0 maxDiff=0 zeroSign=0 notF32=0 nan=0 | axisAngle neq=49995 max=0.000283
+PROBE CFrame.lookAt                                  n=50000 neq=0 diffComponents=0 maxDiff=0 zeroSign=0 notF32=0 nan=0 | axisAngle neq=49991 max=0.000288
+PROBE CFrame.fromMatrix, orthonormal, 3 vectors      n=50000 neq=0 diffComponents=0 maxDiff=0 zeroSign=0 notF32=0 nan=0 | axisAngle neq=49997 max=0.000435
+PROBE CFrame.fromMatrix, orthonormal, 2 vectors      n=50000 neq=0 diffComponents=0 maxDiff=0 zeroSign=0 notF32=0 nan=0 | axisAngle neq=49998 max=0.0236
+PROBE CFrame.fromMatrix, arbitrary vectors           n=50000 neq=0 diffComponents=0 maxDiff=0 zeroSign=0 notF32=0 nan=0 | axisAngle neq=50000 max=3.99
+PROBE ADDED product of 2                             n=50000 neq=0 diffComponents=0 maxDiff=0 zeroSign=0 notF32=0 nan=0 | axisAngle neq=49999 max=0.000535
+PROBE ADDED product of 3                             n=50000 neq=0 diffComponents=0 maxDiff=0 zeroSign=0 notF32=0 nan=0 | axisAngle neq=50000 max=0.00343
+PROBE ADDED inverse                                  n=50000 neq=0 diffComponents=0 maxDiff=0 zeroSign=0 notF32=0 nan=0 | axisAngle neq=47434 max=0.000264
+PROBE ADDED inverse times self                       n=50000 neq=0 diffComponents=0 maxDiff=0 zeroSign=0 notF32=0 nan=0 | axisAngle neq=49912 max=1.07e-06
+PROBE ADDED ToObjectSpace                            n=50000 neq=0 diffComponents=0 maxDiff=0 zeroSign=0 notF32=0 nan=0 | axisAngle neq=50000 max=0.0175
+PROBE ADDED Lerp                                     n=50000 neq=0 diffComponents=0 maxDiff=0 zeroSign=0 notF32=0 nan=0 | axisAngle neq=49899 max=0.000338
+PROBE ADDED running product, up to 1000 factors      n=20000 neq=0 diffComponents=0 maxDiff=0 zeroSign=0 notF32=0 nan=0 | axisAngle neq=20000 max=0.0053
+PROBE ADDED a Part's CFrame                          n=5000 neq=0 diffComponents=0 maxDiff=0 zeroSign=0 notF32=0 nan=0 | axisAngle neq=4745 max=5.01e-05
+PROBE ADDED extreme positions                        n=3 neq=0 diffComponents=0 maxDiff=0 zeroSign=0 notF32=0 nan=0 | axisAngle neq=0 max=0
+PROBE control: one f32 step in one component compares unequal in 1200 of 1200
+PROBE total n=826051 neq=0 seconds=2.0 DONE
