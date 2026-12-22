@@ -1,0 +1,15 @@
+row	reference	reference, strict off	folded loops	folded loops, strict off	index loops	index loops, strict off
+instance-refs	5/476	5/476	5/481	5/481	6/521	6/521
+guarded-union	10/534	10/534	10/542	10/542	10/553	10/553
+tagged-union	23/922	23/922	23/936	23/936	23/941	23/941
+sparse-updates	22/976	22/976	22/982	22/982	22/994	22/994
+nested-arrays	6/449	6/449	6/449	6/449	6/482	6/482
+sequences	18/1016	18/1016	18/1033	18/1033	18/1055	18/1055
+id-set	4/366	4/366	4/369	4/369	4/366	4/366
+tuple-rest	12/658	12/658	12/663	12/663	12/677	12/677
+large-array	4/280	4/280	4/280	4/280	4/297	4/297
+blink-benches/surge-booleans	4/291	4/291	4/291	4/291	4/308	4/308
+blink-benches/surge-entities	15/598	15/598	15/598	15/598	15/625	15/625
+string-heavy	8/705	8/705	8/705	8/705	8/724	8/724
+enum-heavy	8/832	8/832	8/832	8/832	8/847	8/847
+leaderboard	10/559	10/559	10/559	10/559	10/591	10/591

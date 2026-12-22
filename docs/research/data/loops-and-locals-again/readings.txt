@@ -1,0 +1,22 @@
+# Reading, written 2026-12-22 (UTC) before the first Studio run
+- Arms in one process: ref, ref2 (the same code in a second copy), fold, index; and for the wide objects blocks, blocks2, flat.
+  Every column of a row takes one trial in turn, the starting column moves by one each trial. 9 trials of at least 0.1 s, chunks of 250 calls.
+- r_p of a cell, in process p = median(arm trials) / mean(median ref, median ref2). Reported: median of r_p over processes, min to max.
+- Band of a half: lowest and highest median(ref2)/median(ref) over all cells and processes of that half (and of the wide set on its own).
+- A cell moved when every process's r_p is outside the band on the same side.
+- Controls (fbs, flamework2, blink, baseline): each control's rate in a process over its median across processes. A process whose median control is off by more than 10% is rerun, and kept in the data.
+- Decision 1 (fold left out of loops) holds if any changed cell moved below; it reopens if none did.
+- Decision 2 (generic for) holds if any changed encode cell moved below; it reopens if none moved below and some moved above.
+- Decision 3: raising the budget is worth it if wide cells moved above and none moved below.
+- Native check: native module against plain on arithmetic and on buffer writes and reads. Within 1.2x: the process ran interpreted, and every figure is reported as interpreted.
+# Command-line native set, written 2026-12-22 (UTC) before its first timing run
+- luau.exe 0.751 with --codegen, the 36 flags its build knows at Studio's values. Same runner, same columns but fbs, blink and serio, which need Roblox. 5 processes, 9 trials of at least 0.05 s.
+- Read by the same rules, with bands of its own. "Outside in every process" is over 5 processes. It says which form is faster under native code, not what Studio measures.
+- Decisions 1 and 2 were made for native code, so this set decides whether they hold; Studio's interpreted set is reported beside it.
+- Buffer merging has no switch left in this build. LuauCodegenBufferMergeStrict is compared by the native code it gives; it is timed off only if that code differs.
+# Second command-line native set, written 2026-12-22 05:35 UTC, after the first native set and before this one ran
+- Why: in the first set the two copies of the reference differed by 0.587 to 1.329 within one process, so its band resolves nothing but opt_28's decode. The offset of a column holds for a whole process and changes with the process, so more processes help and longer trials do not.
+- 16 processes, 5 trials of at least 0.04 s, the same columns, with LuauCodegenBufferMergeStrict on; and 16 of the eight fold rows with it off, one of each in turn.
+- r_p as before. Interval of a cell: the 4th to the 13th of its 16 sorted r_p, which holds the median with 97.9% confidence (sign test).
+- Floor of a half: the largest distance from 1 of the median over processes of ref2/ref, over the cells of that half and set (catalog or wide).
+- A cell moved when its whole interval is outside 1 minus or plus the floor. Decisions are read from moved cells as before. This set is read alone; the first is reported beside it.

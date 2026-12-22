@@ -1,0 +1,602 @@
+run	process	check
+studio	1	instance references|ref|101|50|nil|0
+studio	1	instance references|ref2|101|50|nil|0
+studio	1	instance references|fold|101|50|nil|0
+studio	1	instance references|index|101|50|nil|0
+studio	1	instance references|fbs|104|50|nil|0
+studio	1	instance references|flamework2|301|50|nil|0
+studio	1	instance references|baseline|101|50|nil|0
+studio	1	guarded union|ref|750|0|nil|0
+studio	1	guarded union|ref2|750|0|nil|0
+studio	1	guarded union|fold|750|0|nil|0
+studio	1	guarded union|index|750|0|nil|0
+studio	1	guarded union|fbs|849|0|nil|0
+studio	1	guarded union|flamework2|777|0|nil|0
+studio	1	tagged union|ref|1205|0|nil|0
+studio	1	tagged union|ref2|1205|0|nil|0
+studio	1	tagged union|fold|1205|0|nil|0
+studio	1	tagged union|index|1205|0|nil|0
+studio	1	tagged union|fbs|1274|0|nil|0
+studio	1	tagged union|flamework2|1205|0|nil|0
+studio	1	tagged union|blink|1228|0|nil|0
+studio	1	tagged union|baseline|1205|0|nil|0
+studio	1	sparse updates|ref|1755|0|nil|0
+studio	1	sparse updates|ref2|1755|0|nil|0
+studio	1	sparse updates|fold|1755|0|nil|0
+studio	1	sparse updates|index|1755|0|nil|0
+studio	1	sparse updates|fbs|1902|0|nil|0
+studio	1	sparse updates|flamework2|1804|0|nil|0
+studio	1	sparse updates|blink|1853|0|nil|0
+studio	1	nested arrays|ref|383|0|nil|0
+studio	1	nested arrays|ref2|383|0|nil|0
+studio	1	nested arrays|fold|383|0|nil|0
+studio	1	nested arrays|index|383|0|nil|0
+studio	1	nested arrays|fbs|446|0|nil|0
+studio	1	nested arrays|flamework2|383|0|nil|0
+studio	1	nested arrays|blink|404|0|nil|0
+studio	1	nested arrays|baseline|383|0|nil|0
+studio	1	sequences|ref|1906|0|nil|0
+studio	1	sequences|ref2|1906|0|nil|0
+studio	1	sequences|fold|1906|0|nil|0
+studio	1	sequences|index|1906|0|nil|0
+studio	1	sequences|fbs|1509|0|nil|0
+studio	1	sequences|flamework2|161|40|nil|0
+studio	1	set|ref|401|0|nil|0
+studio	1	set|ref2|401|0|nil|0
+studio	1	set|fold|401|0|nil|0
+studio	1	set|fbs|404|0|nil|0
+studio	1	set|flamework2|402|0|nil|0
+studio	1	tuples with a rest|ref|547|0|nil|0
+studio	1	tuples with a rest|ref2|547|0|nil|0
+studio	1	tuples with a rest|fold|547|0|nil|0
+studio	1	tuples with a rest|index|547|0|nil|0
+studio	1	tuples with a rest|fbs|700|0|nil|0
+studio	1	tuples with a rest|flamework2|547|0|nil|0
+studio	1	large array|ref|2003|0|nil|0
+studio	1	large array|ref2|2003|0|nil|0
+studio	1	large array|index|2003|0|nil|0
+studio	1	large array|fbs|2004|0|nil|0
+studio	1	large array|flamework2|2002|0|nil|0
+studio	1	large array|blink|2002|0|nil|0
+studio	1	Blink: Booleans|ref|1003|0|nil|0
+studio	1	Blink: Booleans|ref2|1003|0|nil|0
+studio	1	Blink: Booleans|index|1003|0|nil|0
+studio	1	Blink: Booleans|fbs|1004|0|nil|0
+studio	1	Blink: Booleans|flamework2|1002|0|nil|0
+studio	1	Blink: Booleans|blink|1002|0|nil|0
+studio	1	Blink: Entities|ref|601|0|nil|0
+studio	1	Blink: Entities|ref2|601|0|nil|0
+studio	1	Blink: Entities|index|601|0|nil|0
+studio	1	Blink: Entities|fbs|604|0|nil|0
+studio	1	Blink: Entities|flamework2|601|0|nil|0
+studio	1	Blink: Entities|blink|602|0|nil|0
+studio	1	string-heavy|ref|2081|0|nil|0
+studio	1	string-heavy|ref2|2081|0|nil|0
+studio	1	string-heavy|index|2081|0|nil|0
+studio	1	string-heavy|fbs|2390|0|nil|0
+studio	1	string-heavy|flamework2|2081|0|nil|0
+studio	1	string-heavy|blink|2184|0|nil|0
+studio	1	enum-heavy|ref|103|0|nil|0
+studio	1	enum-heavy|ref2|103|0|nil|0
+studio	1	enum-heavy|index|103|0|nil|0
+studio	1	enum-heavy|fbs|106|0|nil|0
+studio	1	enum-heavy|flamework2|205|0|nil|0
+studio	1	leaderboard|ref|1065|0|nil|0
+studio	1	leaderboard|ref2|1065|0|nil|0
+studio	1	leaderboard|index|1065|0|nil|0
+studio	1	leaderboard|fbs|1218|0|nil|0
+studio	1	leaderboard|flamework2|1065|0|nil|0
+studio	1	leaderboard|blink|1116|0|nil|0
+studio	1	leaderboard|baseline|1065|0|nil|0
+studio	1	num_150|blocks|1200|bytes same as blocks true|round trip true
+studio	1	num_150|blocks2|1200|bytes same as blocks true|round trip true
+studio	1	num_150|flat|1200|bytes same as blocks true|round trip true
+studio	1	str_50|blocks|440|bytes same as blocks true|round trip true
+studio	1	str_50|blocks2|440|bytes same as blocks true|round trip true
+studio	1	str_50|flat|440|bytes same as blocks true|round trip true
+studio	1	vec_80|blocks|960|bytes same as blocks true|round trip true
+studio	1	vec_80|blocks2|960|bytes same as blocks true|round trip true
+studio	1	vec_80|flat|960|bytes same as blocks true|round trip true
+studio	1	mix_60|blocks|339|bytes same as blocks true|round trip true
+studio	1	mix_60|blocks2|339|bytes same as blocks true|round trip true
+studio	1	mix_60|flat|339|bytes same as blocks true|round trip true
+studio	1	opt_28|blocks|149|bytes same as blocks true|round trip true
+studio	1	opt_28|blocks2|149|bytes same as blocks true|round trip true
+studio	1	opt_28|flat|149|bytes same as blocks true|round trip true
+studio	1	arr_22|blocks|110|bytes same as blocks true|round trip true
+studio	1	arr_22|blocks2|110|bytes same as blocks true|round trip true
+studio	1	arr_22|flat|110|bytes same as blocks true|round trip true
+studio	1	num_400|blocks|3200|bytes same as blocks true|round trip true
+studio	1	num_400|blocks2|3200|bytes same as blocks true|round trip true
+studio	1	num_400|flat|3200|bytes same as blocks true|round trip true
+studio	1	str_64|blocks|566|bytes same as blocks true|round trip true
+studio	1	str_64|blocks2|566|bytes same as blocks true|round trip true
+studio	1	str_64|flat|566|bytes same as blocks true|round trip true
+studio	1	vec_150|blocks|1800|bytes same as blocks true|round trip true
+studio	1	vec_150|blocks2|1800|bytes same as blocks true|round trip true
+studio	1	vec_150|flat|1800|bytes same as blocks true|round trip true
+studio	1	mix_120|blocks|687|bytes same as blocks true|round trip true
+studio	1	mix_120|blocks2|687|bytes same as blocks true|round trip true
+studio	1	mix_120|flat|687|bytes same as blocks true|round trip true
+studio	1	opt_60|blocks|325|bytes same as blocks true|round trip true
+studio	1	opt_60|blocks2|325|bytes same as blocks true|round trip true
+studio	1	opt_60|flat|325|bytes same as blocks true|round trip true
+studio	1	arr_36|blocks|180|bytes same as blocks true|round trip true
+studio	1	arr_36|blocks2|180|bytes same as blocks true|round trip true
+studio	1	arr_36|flat|180|bytes same as blocks true|round trip true
+lune	1	instance references|ref|101|50|nil|0
+lune	1	instance references|ref2|101|50|nil|0
+lune	1	instance references|fold|101|50|nil|0
+lune	1	instance references|index|101|50|nil|0
+lune	1	instance references|fbs|104|50|nil|0
+lune	1	instance references|flamework2|301|50|nil|0
+lune	1	instance references|baseline|101|50|nil|0
+lune	1	guarded union|ref|750|0|nil|0
+lune	1	guarded union|ref2|750|0|nil|0
+lune	1	guarded union|fold|750|0|nil|0
+lune	1	guarded union|index|750|0|nil|0
+lune	1	guarded union|fbs|849|0|nil|0
+lune	1	guarded union|flamework2|777|0|nil|0
+lune	1	tagged union|ref|1205|0|nil|0
+lune	1	tagged union|ref2|1205|0|nil|0
+lune	1	tagged union|fold|1205|0|nil|0
+lune	1	tagged union|index|1205|0|nil|0
+lune	1	tagged union|fbs|1274|0|nil|0
+lune	1	tagged union|flamework2|1205|0|nil|0
+lune	1	tagged union|blink|1228|0|nil|0
+lune	1	tagged union|baseline|1205|0|nil|0
+lune	1	sparse updates|ref|1755|0|nil|0
+lune	1	sparse updates|ref2|1755|0|nil|0
+lune	1	sparse updates|fold|1755|0|nil|0
+lune	1	sparse updates|index|1755|0|nil|0
+lune	1	sparse updates|fbs|1902|0|nil|0
+lune	1	sparse updates|flamework2|1804|0|nil|0
+lune	1	sparse updates|blink|1853|0|nil|0
+lune	1	nested arrays|ref|383|0|nil|0
+lune	1	nested arrays|ref2|383|0|nil|0
+lune	1	nested arrays|fold|383|0|nil|0
+lune	1	nested arrays|index|383|0|nil|0
+lune	1	nested arrays|fbs|446|0|nil|0
+lune	1	nested arrays|flamework2|383|0|nil|0
+lune	1	nested arrays|blink|404|0|nil|0
+lune	1	nested arrays|baseline|383|0|nil|0
+lune	1	sequences|ref|1906|0|nil|0
+lune	1	sequences|ref2|1906|0|nil|0
+lune	1	sequences|fold|1906|0|nil|0
+lune	1	sequences|index|1906|0|nil|0
+lune	1	sequences|fbs|1509|0|nil|0
+lune	1	sequences|flamework2|161|40|nil|0
+lune	1	set|ref|401|0|nil|0
+lune	1	set|ref2|401|0|nil|0
+lune	1	set|fold|401|0|nil|0
+lune	1	set|fbs|404|0|nil|0
+lune	1	set|flamework2|402|0|nil|0
+lune	1	tuples with a rest|ref|547|0|nil|0
+lune	1	tuples with a rest|ref2|547|0|nil|0
+lune	1	tuples with a rest|fold|547|0|nil|0
+lune	1	tuples with a rest|index|547|0|nil|0
+lune	1	tuples with a rest|fbs|700|0|nil|0
+lune	1	tuples with a rest|flamework2|547|0|nil|0
+lune	1	large array|ref|2003|0|nil|0
+lune	1	large array|ref2|2003|0|nil|0
+lune	1	large array|index|2003|0|nil|0
+lune	1	large array|fbs|2004|0|nil|0
+lune	1	large array|flamework2|2002|0|nil|0
+lune	1	large array|blink|2002|0|nil|0
+lune	1	Blink: Booleans|ref|1003|0|nil|0
+lune	1	Blink: Booleans|ref2|1003|0|nil|0
+lune	1	Blink: Booleans|index|1003|0|nil|0
+lune	1	Blink: Booleans|fbs|1004|0|nil|0
+lune	1	Blink: Booleans|flamework2|1002|0|nil|0
+lune	1	Blink: Booleans|blink|1002|0|nil|0
+lune	1	Blink: Entities|ref|601|0|nil|0
+lune	1	Blink: Entities|ref2|601|0|nil|0
+lune	1	Blink: Entities|index|601|0|nil|0
+lune	1	Blink: Entities|fbs|604|0|nil|0
+lune	1	Blink: Entities|flamework2|601|0|nil|0
+lune	1	Blink: Entities|blink|602|0|nil|0
+lune	1	string-heavy|ref|2081|0|nil|0
+lune	1	string-heavy|ref2|2081|0|nil|0
+lune	1	string-heavy|index|2081|0|nil|0
+lune	1	string-heavy|fbs|2390|0|nil|0
+lune	1	string-heavy|flamework2|2081|0|nil|0
+lune	1	string-heavy|blink|2184|0|nil|0
+lune	1	enum-heavy|ref|103|0|nil|0
+lune	1	enum-heavy|ref2|103|0|nil|0
+lune	1	enum-heavy|index|103|0|nil|0
+lune	1	enum-heavy|fbs|106|0|nil|0
+lune	1	enum-heavy|flamework2|205|0|nil|0
+lune	1	leaderboard|ref|1065|0|nil|0
+lune	1	leaderboard|ref2|1065|0|nil|0
+lune	1	leaderboard|index|1065|0|nil|0
+lune	1	leaderboard|fbs|1218|0|nil|0
+lune	1	leaderboard|flamework2|1065|0|nil|0
+lune	1	leaderboard|blink|1116|0|nil|0
+lune	1	leaderboard|baseline|1065|0|nil|0
+lune	1	num_150|blocks|1200|bytes same as blocks true|round trip true
+lune	1	num_150|blocks2|1200|bytes same as blocks true|round trip true
+lune	1	num_150|flat|1200|bytes same as blocks true|round trip true
+lune	1	str_50|blocks|440|bytes same as blocks true|round trip true
+lune	1	str_50|blocks2|440|bytes same as blocks true|round trip true
+lune	1	str_50|flat|440|bytes same as blocks true|round trip true
+lune	1	vec_80|blocks|960|bytes same as blocks true|round trip true
+lune	1	vec_80|blocks2|960|bytes same as blocks true|round trip true
+lune	1	vec_80|flat|960|bytes same as blocks true|round trip true
+lune	1	mix_60|blocks|339|bytes same as blocks true|round trip true
+lune	1	mix_60|blocks2|339|bytes same as blocks true|round trip true
+lune	1	mix_60|flat|339|bytes same as blocks true|round trip true
+lune	1	opt_28|blocks|149|bytes same as blocks true|round trip true
+lune	1	opt_28|blocks2|149|bytes same as blocks true|round trip true
+lune	1	opt_28|flat|149|bytes same as blocks true|round trip true
+lune	1	arr_22|blocks|110|bytes same as blocks true|round trip true
+lune	1	arr_22|blocks2|110|bytes same as blocks true|round trip true
+lune	1	arr_22|flat|110|bytes same as blocks true|round trip true
+lune	1	num_400|blocks|3200|bytes same as blocks true|round trip true
+lune	1	num_400|blocks2|3200|bytes same as blocks true|round trip true
+lune	1	num_400|flat|3200|bytes same as blocks true|round trip true
+lune	1	str_64|blocks|566|bytes same as blocks true|round trip true
+lune	1	str_64|blocks2|566|bytes same as blocks true|round trip true
+lune	1	str_64|flat|566|bytes same as blocks true|round trip true
+lune	1	vec_150|blocks|1800|bytes same as blocks true|round trip true
+lune	1	vec_150|blocks2|1800|bytes same as blocks true|round trip true
+lune	1	vec_150|flat|1800|bytes same as blocks true|round trip true
+lune	1	mix_120|blocks|687|bytes same as blocks true|round trip true
+lune	1	mix_120|blocks2|687|bytes same as blocks true|round trip true
+lune	1	mix_120|flat|687|bytes same as blocks true|round trip true
+lune	1	opt_60|blocks|325|bytes same as blocks true|round trip true
+lune	1	opt_60|blocks2|325|bytes same as blocks true|round trip true
+lune	1	opt_60|flat|325|bytes same as blocks true|round trip true
+lune	1	arr_36|blocks|180|bytes same as blocks true|round trip true
+lune	1	arr_36|blocks2|180|bytes same as blocks true|round trip true
+lune	1	arr_36|flat|180|bytes same as blocks true|round trip true
+native-first	1	instance references|ref|101|50|nil|0
+native-first	1	instance references|ref2|101|50|nil|0
+native-first	1	instance references|fold|101|50|nil|0
+native-first	1	instance references|index|101|50|nil|0
+native-first	1	instance references|flamework2|301|50|nil|0
+native-first	1	instance references|baseline|101|50|nil|0
+native-first	1	guarded union|ref|750|0|nil|0
+native-first	1	guarded union|ref2|750|0|nil|0
+native-first	1	guarded union|fold|750|0|nil|0
+native-first	1	guarded union|index|750|0|nil|0
+native-first	1	guarded union|flamework2|777|0|nil|0
+native-first	1	tagged union|ref|1205|0|nil|0
+native-first	1	tagged union|ref2|1205|0|nil|0
+native-first	1	tagged union|fold|1205|0|nil|0
+native-first	1	tagged union|index|1205|0|nil|0
+native-first	1	tagged union|flamework2|1205|0|nil|0
+native-first	1	tagged union|baseline|1205|0|nil|0
+native-first	1	sparse updates|ref|1755|0|nil|0
+native-first	1	sparse updates|ref2|1755|0|nil|0
+native-first	1	sparse updates|fold|1755|0|nil|0
+native-first	1	sparse updates|index|1755|0|nil|0
+native-first	1	sparse updates|flamework2|1804|0|nil|0
+native-first	1	nested arrays|ref|383|0|nil|0
+native-first	1	nested arrays|ref2|383|0|nil|0
+native-first	1	nested arrays|fold|383|0|nil|0
+native-first	1	nested arrays|index|383|0|nil|0
+native-first	1	nested arrays|flamework2|383|0|nil|0
+native-first	1	nested arrays|baseline|383|0|nil|0
+native-first	1	sequences|ref|1906|0|nil|0
+native-first	1	sequences|ref2|1906|0|nil|0
+native-first	1	sequences|fold|1906|0|nil|0
+native-first	1	sequences|index|1906|0|nil|0
+native-first	1	sequences|flamework2|161|40|nil|0
+native-first	1	set|ref|401|0|nil|0
+native-first	1	set|ref2|401|0|nil|0
+native-first	1	set|fold|401|0|nil|0
+native-first	1	set|flamework2|402|0|nil|0
+native-first	1	tuples with a rest|ref|547|0|nil|0
+native-first	1	tuples with a rest|ref2|547|0|nil|0
+native-first	1	tuples with a rest|fold|547|0|nil|0
+native-first	1	tuples with a rest|index|547|0|nil|0
+native-first	1	tuples with a rest|flamework2|547|0|nil|0
+native-first	1	large array|ref|2003|0|nil|0
+native-first	1	large array|ref2|2003|0|nil|0
+native-first	1	large array|index|2003|0|nil|0
+native-first	1	large array|flamework2|2002|0|nil|0
+native-first	1	Blink: Booleans|ref|1003|0|nil|0
+native-first	1	Blink: Booleans|ref2|1003|0|nil|0
+native-first	1	Blink: Booleans|index|1003|0|nil|0
+native-first	1	Blink: Booleans|flamework2|1002|0|nil|0
+native-first	1	Blink: Entities|ref|601|0|nil|0
+native-first	1	Blink: Entities|ref2|601|0|nil|0
+native-first	1	Blink: Entities|index|601|0|nil|0
+native-first	1	Blink: Entities|flamework2|601|0|nil|0
+native-first	1	string-heavy|ref|2081|0|nil|0
+native-first	1	string-heavy|ref2|2081|0|nil|0
+native-first	1	string-heavy|index|2081|0|nil|0
+native-first	1	string-heavy|flamework2|2081|0|nil|0
+native-first	1	enum-heavy|ref|103|0|nil|0
+native-first	1	enum-heavy|ref2|103|0|nil|0
+native-first	1	enum-heavy|index|103|0|nil|0
+native-first	1	enum-heavy|flamework2|205|0|nil|0
+native-first	1	leaderboard|ref|1065|0|nil|0
+native-first	1	leaderboard|ref2|1065|0|nil|0
+native-first	1	leaderboard|index|1065|0|nil|0
+native-first	1	leaderboard|flamework2|1065|0|nil|0
+native-first	1	leaderboard|baseline|1065|0|nil|0
+native-first	1	num_150|blocks|1200|bytes same as blocks true|round trip true
+native-first	1	num_150|blocks2|1200|bytes same as blocks true|round trip true
+native-first	1	num_150|flat|1200|bytes same as blocks true|round trip true
+native-first	1	str_50|blocks|440|bytes same as blocks true|round trip true
+native-first	1	str_50|blocks2|440|bytes same as blocks true|round trip true
+native-first	1	str_50|flat|440|bytes same as blocks true|round trip true
+native-first	1	vec_80|blocks|960|bytes same as blocks true|round trip true
+native-first	1	vec_80|blocks2|960|bytes same as blocks true|round trip true
+native-first	1	vec_80|flat|960|bytes same as blocks true|round trip true
+native-first	1	mix_60|blocks|339|bytes same as blocks true|round trip true
+native-first	1	mix_60|blocks2|339|bytes same as blocks true|round trip true
+native-first	1	mix_60|flat|339|bytes same as blocks true|round trip true
+native-first	1	opt_28|blocks|149|bytes same as blocks true|round trip true
+native-first	1	opt_28|blocks2|149|bytes same as blocks true|round trip true
+native-first	1	opt_28|flat|149|bytes same as blocks true|round trip true
+native-first	1	arr_22|blocks|110|bytes same as blocks true|round trip true
+native-first	1	arr_22|blocks2|110|bytes same as blocks true|round trip true
+native-first	1	arr_22|flat|110|bytes same as blocks true|round trip true
+native-first	1	num_400|blocks|3200|bytes same as blocks true|round trip true
+native-first	1	num_400|blocks2|3200|bytes same as blocks true|round trip true
+native-first	1	num_400|flat|3200|bytes same as blocks true|round trip true
+native-first	1	str_64|blocks|566|bytes same as blocks true|round trip true
+native-first	1	str_64|blocks2|566|bytes same as blocks true|round trip true
+native-first	1	str_64|flat|566|bytes same as blocks true|round trip true
+native-first	1	vec_150|blocks|1800|bytes same as blocks true|round trip true
+native-first	1	vec_150|blocks2|1800|bytes same as blocks true|round trip true
+native-first	1	vec_150|flat|1800|bytes same as blocks true|round trip true
+native-first	1	mix_120|blocks|687|bytes same as blocks true|round trip true
+native-first	1	mix_120|blocks2|687|bytes same as blocks true|round trip true
+native-first	1	mix_120|flat|687|bytes same as blocks true|round trip true
+native-first	1	opt_60|blocks|325|bytes same as blocks true|round trip true
+native-first	1	opt_60|blocks2|325|bytes same as blocks true|round trip true
+native-first	1	opt_60|flat|325|bytes same as blocks true|round trip true
+native-first	1	arr_36|blocks|180|bytes same as blocks true|round trip true
+native-first	1	arr_36|blocks2|180|bytes same as blocks true|round trip true
+native-first	1	arr_36|flat|180|bytes same as blocks true|round trip true
+native-first-strict-off	1	instance references|ref|101|50|nil|0
+native-first-strict-off	1	instance references|ref2|101|50|nil|0
+native-first-strict-off	1	instance references|fold|101|50|nil|0
+native-first-strict-off	1	instance references|index|101|50|nil|0
+native-first-strict-off	1	instance references|flamework2|301|50|nil|0
+native-first-strict-off	1	instance references|baseline|101|50|nil|0
+native-first-strict-off	1	guarded union|ref|750|0|nil|0
+native-first-strict-off	1	guarded union|ref2|750|0|nil|0
+native-first-strict-off	1	guarded union|fold|750|0|nil|0
+native-first-strict-off	1	guarded union|index|750|0|nil|0
+native-first-strict-off	1	guarded union|flamework2|777|0|nil|0
+native-first-strict-off	1	tagged union|ref|1205|0|nil|0
+native-first-strict-off	1	tagged union|ref2|1205|0|nil|0
+native-first-strict-off	1	tagged union|fold|1205|0|nil|0
+native-first-strict-off	1	tagged union|index|1205|0|nil|0
+native-first-strict-off	1	tagged union|flamework2|1205|0|nil|0
+native-first-strict-off	1	tagged union|baseline|1205|0|nil|0
+native-first-strict-off	1	sparse updates|ref|1755|0|nil|0
+native-first-strict-off	1	sparse updates|ref2|1755|0|nil|0
+native-first-strict-off	1	sparse updates|fold|1755|0|nil|0
+native-first-strict-off	1	sparse updates|index|1755|0|nil|0
+native-first-strict-off	1	sparse updates|flamework2|1804|0|nil|0
+native-first-strict-off	1	nested arrays|ref|383|0|nil|0
+native-first-strict-off	1	nested arrays|ref2|383|0|nil|0
+native-first-strict-off	1	nested arrays|fold|383|0|nil|0
+native-first-strict-off	1	nested arrays|index|383|0|nil|0
+native-first-strict-off	1	nested arrays|flamework2|383|0|nil|0
+native-first-strict-off	1	nested arrays|baseline|383|0|nil|0
+native-first-strict-off	1	sequences|ref|1906|0|nil|0
+native-first-strict-off	1	sequences|ref2|1906|0|nil|0
+native-first-strict-off	1	sequences|fold|1906|0|nil|0
+native-first-strict-off	1	sequences|index|1906|0|nil|0
+native-first-strict-off	1	sequences|flamework2|161|40|nil|0
+native-first-strict-off	1	set|ref|401|0|nil|0
+native-first-strict-off	1	set|ref2|401|0|nil|0
+native-first-strict-off	1	set|fold|401|0|nil|0
+native-first-strict-off	1	set|flamework2|402|0|nil|0
+native-first-strict-off	1	tuples with a rest|ref|547|0|nil|0
+native-first-strict-off	1	tuples with a rest|ref2|547|0|nil|0
+native-first-strict-off	1	tuples with a rest|fold|547|0|nil|0
+native-first-strict-off	1	tuples with a rest|index|547|0|nil|0
+native-first-strict-off	1	tuples with a rest|flamework2|547|0|nil|0
+native-first-strict-off	1	large array|ref|2003|0|nil|0
+native-first-strict-off	1	large array|ref2|2003|0|nil|0
+native-first-strict-off	1	large array|index|2003|0|nil|0
+native-first-strict-off	1	large array|flamework2|2002|0|nil|0
+native-first-strict-off	1	Blink: Booleans|ref|1003|0|nil|0
+native-first-strict-off	1	Blink: Booleans|ref2|1003|0|nil|0
+native-first-strict-off	1	Blink: Booleans|index|1003|0|nil|0
+native-first-strict-off	1	Blink: Booleans|flamework2|1002|0|nil|0
+native-first-strict-off	1	Blink: Entities|ref|601|0|nil|0
+native-first-strict-off	1	Blink: Entities|ref2|601|0|nil|0
+native-first-strict-off	1	Blink: Entities|index|601|0|nil|0
+native-first-strict-off	1	Blink: Entities|flamework2|601|0|nil|0
+native-first-strict-off	1	string-heavy|ref|2081|0|nil|0
+native-first-strict-off	1	string-heavy|ref2|2081|0|nil|0
+native-first-strict-off	1	string-heavy|index|2081|0|nil|0
+native-first-strict-off	1	string-heavy|flamework2|2081|0|nil|0
+native-first-strict-off	1	enum-heavy|ref|103|0|nil|0
+native-first-strict-off	1	enum-heavy|ref2|103|0|nil|0
+native-first-strict-off	1	enum-heavy|index|103|0|nil|0
+native-first-strict-off	1	enum-heavy|flamework2|205|0|nil|0
+native-first-strict-off	1	leaderboard|ref|1065|0|nil|0
+native-first-strict-off	1	leaderboard|ref2|1065|0|nil|0
+native-first-strict-off	1	leaderboard|index|1065|0|nil|0
+native-first-strict-off	1	leaderboard|flamework2|1065|0|nil|0
+native-first-strict-off	1	leaderboard|baseline|1065|0|nil|0
+native-first-strict-off	1	num_150|blocks|1200|bytes same as blocks true|round trip true
+native-first-strict-off	1	num_150|blocks2|1200|bytes same as blocks true|round trip true
+native-first-strict-off	1	num_150|flat|1200|bytes same as blocks true|round trip true
+native-first-strict-off	1	str_50|blocks|440|bytes same as blocks true|round trip true
+native-first-strict-off	1	str_50|blocks2|440|bytes same as blocks true|round trip true
+native-first-strict-off	1	str_50|flat|440|bytes same as blocks true|round trip true
+native-first-strict-off	1	vec_80|blocks|960|bytes same as blocks true|round trip true
+native-first-strict-off	1	vec_80|blocks2|960|bytes same as blocks true|round trip true
+native-first-strict-off	1	vec_80|flat|960|bytes same as blocks true|round trip true
+native-first-strict-off	1	mix_60|blocks|339|bytes same as blocks true|round trip true
+native-first-strict-off	1	mix_60|blocks2|339|bytes same as blocks true|round trip true
+native-first-strict-off	1	mix_60|flat|339|bytes same as blocks true|round trip true
+native-first-strict-off	1	opt_28|blocks|149|bytes same as blocks true|round trip true
+native-first-strict-off	1	opt_28|blocks2|149|bytes same as blocks true|round trip true
+native-first-strict-off	1	opt_28|flat|149|bytes same as blocks true|round trip true
+native-first-strict-off	1	arr_22|blocks|110|bytes same as blocks true|round trip true
+native-first-strict-off	1	arr_22|blocks2|110|bytes same as blocks true|round trip true
+native-first-strict-off	1	arr_22|flat|110|bytes same as blocks true|round trip true
+native-first-strict-off	1	num_400|blocks|3200|bytes same as blocks true|round trip true
+native-first-strict-off	1	num_400|blocks2|3200|bytes same as blocks true|round trip true
+native-first-strict-off	1	num_400|flat|3200|bytes same as blocks true|round trip true
+native-first-strict-off	1	str_64|blocks|566|bytes same as blocks true|round trip true
+native-first-strict-off	1	str_64|blocks2|566|bytes same as blocks true|round trip true
+native-first-strict-off	1	str_64|flat|566|bytes same as blocks true|round trip true
+native-first-strict-off	1	vec_150|blocks|1800|bytes same as blocks true|round trip true
+native-first-strict-off	1	vec_150|blocks2|1800|bytes same as blocks true|round trip true
+native-first-strict-off	1	vec_150|flat|1800|bytes same as blocks true|round trip true
+native-first-strict-off	1	mix_120|blocks|687|bytes same as blocks true|round trip true
+native-first-strict-off	1	mix_120|blocks2|687|bytes same as blocks true|round trip true
+native-first-strict-off	1	mix_120|flat|687|bytes same as blocks true|round trip true
+native-first-strict-off	1	opt_60|blocks|325|bytes same as blocks true|round trip true
+native-first-strict-off	1	opt_60|blocks2|325|bytes same as blocks true|round trip true
+native-first-strict-off	1	opt_60|flat|325|bytes same as blocks true|round trip true
+native-first-strict-off	1	arr_36|blocks|180|bytes same as blocks true|round trip true
+native-first-strict-off	1	arr_36|blocks2|180|bytes same as blocks true|round trip true
+native-first-strict-off	1	arr_36|flat|180|bytes same as blocks true|round trip true
+native-second	1	instance references|ref|101|50|nil|0
+native-second	1	instance references|ref2|101|50|nil|0
+native-second	1	instance references|fold|101|50|nil|0
+native-second	1	instance references|index|101|50|nil|0
+native-second	1	instance references|flamework2|301|50|nil|0
+native-second	1	instance references|baseline|101|50|nil|0
+native-second	1	guarded union|ref|750|0|nil|0
+native-second	1	guarded union|ref2|750|0|nil|0
+native-second	1	guarded union|fold|750|0|nil|0
+native-second	1	guarded union|index|750|0|nil|0
+native-second	1	guarded union|flamework2|777|0|nil|0
+native-second	1	tagged union|ref|1205|0|nil|0
+native-second	1	tagged union|ref2|1205|0|nil|0
+native-second	1	tagged union|fold|1205|0|nil|0
+native-second	1	tagged union|index|1205|0|nil|0
+native-second	1	tagged union|flamework2|1205|0|nil|0
+native-second	1	tagged union|baseline|1205|0|nil|0
+native-second	1	sparse updates|ref|1755|0|nil|0
+native-second	1	sparse updates|ref2|1755|0|nil|0
+native-second	1	sparse updates|fold|1755|0|nil|0
+native-second	1	sparse updates|index|1755|0|nil|0
+native-second	1	sparse updates|flamework2|1804|0|nil|0
+native-second	1	nested arrays|ref|383|0|nil|0
+native-second	1	nested arrays|ref2|383|0|nil|0
+native-second	1	nested arrays|fold|383|0|nil|0
+native-second	1	nested arrays|index|383|0|nil|0
+native-second	1	nested arrays|flamework2|383|0|nil|0
+native-second	1	nested arrays|baseline|383|0|nil|0
+native-second	1	sequences|ref|1906|0|nil|0
+native-second	1	sequences|ref2|1906|0|nil|0
+native-second	1	sequences|fold|1906|0|nil|0
+native-second	1	sequences|index|1906|0|nil|0
+native-second	1	sequences|flamework2|161|40|nil|0
+native-second	1	set|ref|401|0|nil|0
+native-second	1	set|ref2|401|0|nil|0
+native-second	1	set|fold|401|0|nil|0
+native-second	1	set|flamework2|402|0|nil|0
+native-second	1	tuples with a rest|ref|547|0|nil|0
+native-second	1	tuples with a rest|ref2|547|0|nil|0
+native-second	1	tuples with a rest|fold|547|0|nil|0
+native-second	1	tuples with a rest|index|547|0|nil|0
+native-second	1	tuples with a rest|flamework2|547|0|nil|0
+native-second	1	large array|ref|2003|0|nil|0
+native-second	1	large array|ref2|2003|0|nil|0
+native-second	1	large array|index|2003|0|nil|0
+native-second	1	large array|flamework2|2002|0|nil|0
+native-second	1	Blink: Booleans|ref|1003|0|nil|0
+native-second	1	Blink: Booleans|ref2|1003|0|nil|0
+native-second	1	Blink: Booleans|index|1003|0|nil|0
+native-second	1	Blink: Booleans|flamework2|1002|0|nil|0
+native-second	1	Blink: Entities|ref|601|0|nil|0
+native-second	1	Blink: Entities|ref2|601|0|nil|0
+native-second	1	Blink: Entities|index|601|0|nil|0
+native-second	1	Blink: Entities|flamework2|601|0|nil|0
+native-second	1	string-heavy|ref|2081|0|nil|0
+native-second	1	string-heavy|ref2|2081|0|nil|0
+native-second	1	string-heavy|index|2081|0|nil|0
+native-second	1	string-heavy|flamework2|2081|0|nil|0
+native-second	1	enum-heavy|ref|103|0|nil|0
+native-second	1	enum-heavy|ref2|103|0|nil|0
+native-second	1	enum-heavy|index|103|0|nil|0
+native-second	1	enum-heavy|flamework2|205|0|nil|0
+native-second	1	leaderboard|ref|1065|0|nil|0
+native-second	1	leaderboard|ref2|1065|0|nil|0
+native-second	1	leaderboard|index|1065|0|nil|0
+native-second	1	leaderboard|flamework2|1065|0|nil|0
+native-second	1	leaderboard|baseline|1065|0|nil|0
+native-second	1	num_150|blocks|1200|bytes same as blocks true|round trip true
+native-second	1	num_150|blocks2|1200|bytes same as blocks true|round trip true
+native-second	1	num_150|flat|1200|bytes same as blocks true|round trip true
+native-second	1	str_50|blocks|440|bytes same as blocks true|round trip true
+native-second	1	str_50|blocks2|440|bytes same as blocks true|round trip true
+native-second	1	str_50|flat|440|bytes same as blocks true|round trip true
+native-second	1	vec_80|blocks|960|bytes same as blocks true|round trip true
+native-second	1	vec_80|blocks2|960|bytes same as blocks true|round trip true
+native-second	1	vec_80|flat|960|bytes same as blocks true|round trip true
+native-second	1	mix_60|blocks|339|bytes same as blocks true|round trip true
+native-second	1	mix_60|blocks2|339|bytes same as blocks true|round trip true
+native-second	1	mix_60|flat|339|bytes same as blocks true|round trip true
+native-second	1	opt_28|blocks|149|bytes same as blocks true|round trip true
+native-second	1	opt_28|blocks2|149|bytes same as blocks true|round trip true
+native-second	1	opt_28|flat|149|bytes same as blocks true|round trip true
+native-second	1	arr_22|blocks|110|bytes same as blocks true|round trip true
+native-second	1	arr_22|blocks2|110|bytes same as blocks true|round trip true
+native-second	1	arr_22|flat|110|bytes same as blocks true|round trip true
+native-second	1	num_400|blocks|3200|bytes same as blocks true|round trip true
+native-second	1	num_400|blocks2|3200|bytes same as blocks true|round trip true
+native-second	1	num_400|flat|3200|bytes same as blocks true|round trip true
+native-second	1	str_64|blocks|566|bytes same as blocks true|round trip true
+native-second	1	str_64|blocks2|566|bytes same as blocks true|round trip true
+native-second	1	str_64|flat|566|bytes same as blocks true|round trip true
+native-second	1	vec_150|blocks|1800|bytes same as blocks true|round trip true
+native-second	1	vec_150|blocks2|1800|bytes same as blocks true|round trip true
+native-second	1	vec_150|flat|1800|bytes same as blocks true|round trip true
+native-second	1	mix_120|blocks|687|bytes same as blocks true|round trip true
+native-second	1	mix_120|blocks2|687|bytes same as blocks true|round trip true
+native-second	1	mix_120|flat|687|bytes same as blocks true|round trip true
+native-second	1	opt_60|blocks|325|bytes same as blocks true|round trip true
+native-second	1	opt_60|blocks2|325|bytes same as blocks true|round trip true
+native-second	1	opt_60|flat|325|bytes same as blocks true|round trip true
+native-second	1	arr_36|blocks|180|bytes same as blocks true|round trip true
+native-second	1	arr_36|blocks2|180|bytes same as blocks true|round trip true
+native-second	1	arr_36|flat|180|bytes same as blocks true|round trip true
+native-second-strict-off	1	instance references|ref|101|50|nil|0
+native-second-strict-off	1	instance references|ref2|101|50|nil|0
+native-second-strict-off	1	instance references|fold|101|50|nil|0
+native-second-strict-off	1	instance references|index|101|50|nil|0
+native-second-strict-off	1	instance references|flamework2|301|50|nil|0
+native-second-strict-off	1	instance references|baseline|101|50|nil|0
+native-second-strict-off	1	guarded union|ref|750|0|nil|0
+native-second-strict-off	1	guarded union|ref2|750|0|nil|0
+native-second-strict-off	1	guarded union|fold|750|0|nil|0
+native-second-strict-off	1	guarded union|index|750|0|nil|0
+native-second-strict-off	1	guarded union|flamework2|777|0|nil|0
+native-second-strict-off	1	tagged union|ref|1205|0|nil|0
+native-second-strict-off	1	tagged union|ref2|1205|0|nil|0
+native-second-strict-off	1	tagged union|fold|1205|0|nil|0
+native-second-strict-off	1	tagged union|index|1205|0|nil|0
+native-second-strict-off	1	tagged union|flamework2|1205|0|nil|0
+native-second-strict-off	1	tagged union|baseline|1205|0|nil|0
+native-second-strict-off	1	sparse updates|ref|1755|0|nil|0
+native-second-strict-off	1	sparse updates|ref2|1755|0|nil|0
+native-second-strict-off	1	sparse updates|fold|1755|0|nil|0
+native-second-strict-off	1	sparse updates|index|1755|0|nil|0
+native-second-strict-off	1	sparse updates|flamework2|1804|0|nil|0
+native-second-strict-off	1	nested arrays|ref|383|0|nil|0
+native-second-strict-off	1	nested arrays|ref2|383|0|nil|0
+native-second-strict-off	1	nested arrays|fold|383|0|nil|0
+native-second-strict-off	1	nested arrays|index|383|0|nil|0
+native-second-strict-off	1	nested arrays|flamework2|383|0|nil|0
+native-second-strict-off	1	nested arrays|baseline|383|0|nil|0
+native-second-strict-off	1	sequences|ref|1906|0|nil|0
+native-second-strict-off	1	sequences|ref2|1906|0|nil|0
+native-second-strict-off	1	sequences|fold|1906|0|nil|0
+native-second-strict-off	1	sequences|index|1906|0|nil|0
+native-second-strict-off	1	sequences|flamework2|161|40|nil|0
+native-second-strict-off	1	set|ref|401|0|nil|0
+native-second-strict-off	1	set|ref2|401|0|nil|0
+native-second-strict-off	1	set|fold|401|0|nil|0
+native-second-strict-off	1	set|flamework2|402|0|nil|0
+native-second-strict-off	1	tuples with a rest|ref|547|0|nil|0
+native-second-strict-off	1	tuples with a rest|ref2|547|0|nil|0
+native-second-strict-off	1	tuples with a rest|fold|547|0|nil|0
+native-second-strict-off	1	tuples with a rest|index|547|0|nil|0
+native-second-strict-off	1	tuples with a rest|flamework2|547|0|nil|0
