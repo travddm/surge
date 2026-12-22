@@ -1793,8 +1793,7 @@ describe("Emitter local-register ceiling", () => {
 
 	const u8: Field = { kind: "num", width: "u8" };
 	// What the emitter declares, which is what this can see. roblox-ts hoists a
-	// local of its own out of an enum's write and out of a quantized rotation's
-	// product; the round trips in `packages/surge/tests` compile shapes at the
+	// local of its own out of an enum's write; the round trips in `packages/surge/tests` compile shapes at the
 	// bound through roblox-ts.
 	test.each([
 		["u8", u8],
@@ -2023,6 +2022,22 @@ describe("Emitter component widths", () => {
 		expect(output.match(/math\.round\(/g)).toHaveLength(3);
 		expect(output.match(/buffer\.writef32\(/g)).toHaveLength(3);
 		expect(output.match(/buffer\.readi16\(/g)).toHaveLength(3);
+	});
+
+	// The engine's axis and angle are wrong near no turn and near a half turn,
+	// so those come from the runtime's `rotationVector`. The Matrix form has no
+	// axis to find.
+	test.each([
+		["AxisAngle", ""],
+		["Quantized", ".mul(10430.060040584269)"],
+	] as const)("the %s form computes the rotation near no turn and near a half turn", (rotation, scale) => {
+		const output = emitSnapshot({ kind: "cframe", rotation }).replace(/\s+/g, " ");
+		const angle = /const \[(\w+), (\w+)\] = value\.ToAxisAngle\(\)/.exec(output);
+		expect(angle).not.toBeNull();
+		const [, axisName, angleName] = angle!;
+		const vector = `${angleName} > 0.1 && ${angleName} < 3.041592653589793 ? ${axisName}.mul(${angleName}) : __surge_rotationVector(value)`;
+		expect(output).toContain(scale === "" ? vector : `(${vector})${scale}`);
+		expect(emitSnapshot({ kind: "cframe" })).not.toContain("rotationVector");
 	});
 
 	test("a quantized CFrame keeps the position widths beside its form", () => {

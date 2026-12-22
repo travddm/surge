@@ -111,15 +111,21 @@ DataType.Transform<DataType.AxisAngle>; // 24 bytes: an f32 position
 DataType.Transform<DataType.i16, DataType.Quantized>; // 12 bytes: an i16 position
 ```
 
-| Form                           | Rotation | Reads back                 |
-| ------------------------------ | -------- | -------------------------- |
-| `DataType.Matrix`, the default | 36 bytes | the rotation written       |
-| `DataType.AxisAngle`           | 12 bytes | the rotation, rounded      |
-| `DataType.Quantized`           | 6 bytes  | the rotation, rounded more |
+| Form                           | Rotation | Reads back                             |
+| ------------------------------ | -------- | -------------------------------------- |
+| `DataType.Matrix`, the default | 36 bytes | the rotation written                   |
+| `DataType.AxisAngle`           | 12 bytes | the rotation, rounded                  |
+| `DataType.Quantized`           | 6 bytes  | the rotation, in steps of about 0.005° |
 
 With `f32` positions and `Matrix`, the `CFrame` read back equals the one
 written, by `==`. In the other two forms it can fail that comparison, so use
-them only where the loss is acceptable.
+them only where the loss is acceptable. They hold a rotation and nothing else:
+a `CFrame` that is scaled, mirrored or sheared loses that in them, its
+rotation can come back wrong, and only `Matrix` keeps it as it is. How much each loses is in
+[research/half-turn-rotations.md](research/half-turn-rotations.md).
+
+Nothing may follow the form. `Transform<DataType.Quantized, DataType.i16>`
+passes the editor's type check, and is a build error.
 
 ## Packing: `Packed<T>`
 
@@ -141,10 +147,14 @@ the header does not stand for adds 12 bytes, and a rotation it does not stand
 for adds the bytes of its form: 36 for `Matrix`, 12 for `AxisAngle`, 6 for
 `Quantized`. So a `CFrame` is 1 byte at its smallest, and 49 at its largest,
 one byte more than outside `Packed<T>`. A rotation within 1e-6 of an
-axis-aligned one is stored as that one, in every form, `Matrix` included, and
-so is a matrix along the axes that is not a rotation, such as a scaled one. A
+axis-aligned one is stored as that one, in every form, `Matrix` included. A
 `Transform` with a width other than the default is a build error inside
 `Packed<T>`, since the packed form writes its position its own way.
+
+Do not pack a `CFrame` that is scaled, mirrored or sheared. Where its X and Y
+vectors lie along the axes, the header can stand for it as a plain rotation,
+and it then reads back without them, in every form. Such a `CFrame` keeps them
+outside `Packed<T>`, in the `Matrix` form.
 
 Packing saves bytes. What it does to speed differs between the bits and a
 `CFrame`, and is in [performance.md](performance.md#what-to-expect).

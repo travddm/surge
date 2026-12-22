@@ -23,5 +23,6 @@ export {
 	writeLongCount,
 	writeLongString,
 } from "./count";
+export { rotationVector } from "./rotation-vector";
 // The type the transformer annotates each closure local of a guard with.
 export type { Guards } from "./serializer";

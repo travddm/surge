@@ -130,10 +130,18 @@ export const PACKED_POSITION_BYTES = 12;
 /**
  * What an axis-angle component is multiplied by before it is rounded to an
  * i16 (Wire format 7.4 in docs/specs/wire-format.md). A
- * component is at most pi once the angle is folded into [-pi, pi], and pi maps
- * to the largest i16.
+ * component is at most pi, and pi maps to the largest i16.
  */
 export const QUANTIZED_ROTATION_SCALE = 32767 / Math.PI;
+/**
+ * A write takes the axis and the angle of a rotation from `ToAxisAngle` when
+ * the angle it returns is between these, and from the runtime's
+ * `rotationVector` otherwise: near no turn and near a half turn the engine's
+ * result is off by far more than an f32 holds. `src/cframe.ts` in the runtime
+ * has the same two for the packed form.
+ */
+export const ENGINE_ANGLE_MIN = 0.1;
+export const ENGINE_ANGLE_MAX = Math.PI - ENGINE_ANGLE_MIN;
 /** The prefix every check's message carries, so one `pcall` can tell a rejection from a bug. */
 export const ERROR_PREFIX = "@rbxts/surge: ";
 /**

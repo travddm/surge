@@ -1,7 +1,7 @@
 # Test harness specification
 
 Status: current
-Applies to: commit `d1572b5` (no tagged release yet)
+Applies to: commit `4a05a31` (no tagged release yet)
 
 ## 1. Scope
 
@@ -52,6 +52,8 @@ compare otherwise:
 - The blob and sequence facts of `roblox.spec.ts` compare fields by identity,
   and the sequences with `Assert.equal`.
 - Part of `packed.spec.ts` asserts header bytes and bits.
+- `rotation.spec.ts` calls `rotationVector` directly and compares its vectors
+  within a tolerance, and compares the bytes a write gives with them.
 - Facts in `strings.spec.ts` and `unions.spec.ts` check only a byte length.
 - A fact of `bytes.spec.ts` checks a length and decoded fields (3.5).
 - `selection.spec.ts` runs no generated code: it tests which columns a scoped
@@ -180,6 +182,7 @@ file in its `lib/` for the snapshot to copy.
 
 ## Changes
 
+- `4a05a31`: 3.3 adds `rotation.spec.ts`.
 - `d1572b5`: 3.3 compares a `CFrame` in the `Matrix` form exactly.
 - `6742343`: 3.1 and its row name the cursor fold's tests; 3.5 no longer says
   that a union with an enum member is unpinned, which `bytes.spec.ts` pins,

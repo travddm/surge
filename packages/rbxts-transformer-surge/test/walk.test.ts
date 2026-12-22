@@ -2410,6 +2410,23 @@ describe("TypeWalker Transform's rotation", () => {
 		});
 	});
 
+	test("generic types pass widths and a form through", () => {
+		const declarations =
+			"interface Narrow<W extends DataType.Width> { at: DataType.Transform<W, DataType.Quantized> }" +
+			"interface Each<A extends DataType.Width, B extends DataType.Width, C extends DataType.Width> " +
+			"{ at: DataType.Transform<A, B, C, DataType.AxisAngle> }";
+		const at = (field: object) => ({
+			field: { kind: "object", fields: [{ name: "at", field: { kind: "cframe", ...field } }] },
+			messages: [],
+		});
+		expect(property("Narrow<DataType.i16>", declarations)).toEqual(
+			at({ position: ["i16", "i16", "i16"], rotation: "Quantized" }),
+		);
+		expect(property("Each<DataType.i16, DataType.u8, DataType.i32>", declarations)).toEqual(
+			at({ position: ["i16", "u8", "i32"], rotation: "AxisAngle" }),
+		);
+	});
+
 	test.each([
 		["DataType.Transform<DataType.Matrix>", {}],
 		["DataType.Transform<DataType.AxisAngle>", { rotation: "AxisAngle" }],
@@ -2433,7 +2450,17 @@ describe("TypeWalker Transform's rotation", () => {
 
 	test.each([
 		["DataType.Transform<DataType.Quantized, DataType.i16>", { rotation: "Quantized" }],
+		["DataType.Transform<DataType.Quantized, DataType.i16, DataType.i16>", { rotation: "Quantized" }],
+		[
+			"DataType.Transform<DataType.i16, DataType.Quantized, DataType.i16>",
+			{ position: ["i16", "i16", "i16"], rotation: "Quantized" },
+		],
 		["DataType.Transform<DataType.AxisAngle, DataType.Quantized>", { rotation: "AxisAngle" }],
+		["DataType.Transform<DataType.Matrix, DataType.Matrix>", {}],
+		[
+			"DataType.Transform<DataType.i16, DataType.i16, DataType.Quantized, DataType.AxisAngle>",
+			{ position: ["i16", "i16", "i16"], rotation: "Quantized" },
+		],
 		[
 			"DataType.Transform<DataType.i16, DataType.AxisAngle, DataType.i16>",
 			{ position: ["i16", "i16", "i16"], rotation: "AxisAngle" },
@@ -2489,9 +2516,9 @@ describe("TypeWalker Transform's rotation", () => {
 
 describe("DataType.Transform's declaration", () => {
 	/** The type errors of one property of the type `type`. */
-	function typeErrors(type: string): string[] {
+	function typeErrors(type: string, declarations = ""): string[] {
 		const { program, sourceFile, cleanup } = createFixtureProgram(
-			`import { DataType } from "@rbxts/surge"; export interface T { c: ${type}; }`,
+			`import { DataType } from "@rbxts/surge"; ${declarations} export interface T { c: ${type}; }`,
 			{ surge: true },
 		);
 		try {
@@ -2515,10 +2542,35 @@ describe("DataType.Transform's declaration", () => {
 		expect(typeErrors(type)).toEqual([]);
 	});
 
+	// A type parameter in each place an argument can take one. A constraint that
+	// depended on an earlier argument would refuse these, since it has no
+	// answer until the parameter is known.
 	test.each([
-		["a width after a form", "DataType.Transform<DataType.Quantized, DataType.i16>"],
-		["a width after a width and a form", "DataType.Transform<DataType.i16, DataType.Quantized, DataType.i16>"],
-		["two forms", "DataType.Transform<DataType.AxisAngle, DataType.Quantized>"],
+		"<W extends DataType.Width>{ c: DataType.Transform<W> }",
+		"<W extends DataType.Width>{ c: DataType.Transform<W, DataType.Quantized> }",
+		"<W extends DataType.Width>{ c: DataType.Transform<W, DataType.i16> }",
+		"<W extends DataType.Width>{ c: DataType.Transform<W, W, W, DataType.Quantized> }",
+		"<A extends DataType.Width, B extends DataType.Width, C extends DataType.Width>{ c: DataType.Transform<A, B, C> }",
+		"<A extends DataType.Width, B extends DataType.Width, C extends DataType.Width>{ c: DataType.Transform<A, B, C, DataType.AxisAngle> }",
+		"<R extends DataType.Matrix | DataType.AxisAngle | DataType.Quantized>{ c: DataType.Transform<R> }",
+		"<R extends DataType.Matrix | DataType.AxisAngle | DataType.Quantized>{ c: DataType.Transform<DataType.i16, R> }",
+	])("a generic type %s passes the type check", (declaration) => {
+		const split = declaration.indexOf("{");
+		expect(
+			typeErrors("string", `interface Generic${declaration.slice(0, split)} ${declaration.slice(split)}`),
+		).toEqual([]);
+	});
+
+	// The walk reports these ("what follows the form"): the type check does not.
+	test.each([
+		"DataType.Transform<DataType.Quantized, DataType.i16>",
+		"DataType.Transform<DataType.i16, DataType.Quantized, DataType.i16>",
+		"DataType.Transform<DataType.AxisAngle, DataType.Quantized>",
+	])("%s passes the type check, and the walk reports it", (type) => {
+		expect(typeErrors(type)).toEqual([]);
+	});
+
+	test.each([
 		[
 			"a fourth argument that is not a form",
 			"DataType.Transform<DataType.i16, DataType.i16, DataType.i16, DataType.i16>",

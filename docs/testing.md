@@ -61,8 +61,8 @@ file the new version would reorder.
 ## Writing suites
 
 - One suite per area: `numbers`, `strings`, `collections`, `literals`,
-  `unions`, `recursion`, `packed`, `roblox`, `factories`, `overlap`,
-  `checks`, `counts` and `cursor`, with
+  `unions`, `recursion`, `packed`, `roblox`, `rotation`, `factories`,
+  `overlap`, `checks`, `counts` and `cursor`, with
   `basic` and `coverage` as regression suites and `bytes` for exact bytes.
 - Compare whole values: assert `difference(value, result) === undefined`,
   with `difference` from `tests/src/support.ts`. It returns the path of the
@@ -87,6 +87,15 @@ file the new version would reorder.
   behaves as Roblox's (4.3), and the speed tier checks the benchmark
   catalog's round trips in Roblox
   ([specs/benchmark-harness.md](specs/benchmark-harness.md) 6.6).
+- Lune's `CFrame` is its own implementation, so a suite shows nothing about
+  how Roblox's rounds. Its `ToAxisAngle` is right near a half turn, where
+  Roblox's is not. `rotation.spec.ts` therefore shows that surge's own
+  computation is right and that each write uses it for those angles; that a
+  `CFrame` near a half turn comes back right in Roblox, and that one in the
+  `Matrix` form comes back equal, is shown only by a run there
+  ([research/half-turn-rotations.md](research/half-turn-rotations.md),
+  [research/rotation-forms.md](research/rotation-forms.md)). Repeat that run
+  after a change to how a rotation is written or read.
 - A transformer change that could break the generated code's types gets a
   `typeErrorsOfGeneratedCode` case in `transform.test.ts`, and one that
   changes what a caller can assign gets a case that assigns the result.

@@ -155,15 +155,18 @@ export namespace DataType {
 	/**
 	 * A form of {@link Transform}'s rotation: its axis times its angle, three
 	 * {@link f32}s, 12 bytes. The rotation comes back rounded, so `==` against
-	 * the one written can fail. See Wire format 7.4 in docs/specs/wire-format.md.
+	 * the one written can fail. A `CFrame` that is scaled, mirrored or sheared
+	 * comes back without that, and its rotation can be wrong. See Wire format
+	 * 7.4 in docs/specs/wire-format.md.
 	 */
 	export type AxisAngle = { readonly _surge_rotation: "AxisAngle" };
 
 	/**
 	 * A form of {@link Transform}'s rotation: its axis times its angle, each
 	 * component an {@link i16}, rounded, 6 bytes. It is the smallest form and
-	 * the least precise, so use it only where that loss is acceptable. See
-	 * Wire format 7.4 in docs/specs/wire-format.md.
+	 * the least precise, so use it only where that loss is acceptable. A
+	 * `CFrame` that is scaled, mirrored or sheared comes back as in
+	 * {@link AxisAngle}. See Wire format 7.4 in docs/specs/wire-format.md.
 	 */
 	export type Quantized = { readonly _surge_rotation: "Quantized" };
 
@@ -185,6 +188,10 @@ export namespace DataType {
 	 * a runtime function writes it with a layout of its own; a width other
 	 * than the default is a diagnostic.
 	 *
+	 * A width or another form after the form is a diagnostic too, and not a
+	 * type error in the second and third place: a constraint that ruled it out would refuse `Transform<W, i16>` for a `W`
+	 * that is a type parameter, since it cannot be resolved until `W` is known.
+	 *
 	 * @typeParam X the width of the position's X, or the form
 	 * @typeParam Y the width of its Y, X's by default, or the form
 	 * @typeParam Z the width of its Z, X's by default, or the form
@@ -192,9 +199,9 @@ export namespace DataType {
 	 */
 	export type Transform<
 		X extends Width | Rotation = f32,
-		Y extends (X extends Rotation ? never : Width | Rotation) = X extends Rotation ? never : X,
-		Z extends ([X | Y] extends [Width] ? Width | Rotation : never) = [X | Y] extends [Width] ? X : never,
-		R extends ([X | Y | Z] extends [Width] ? Rotation : never) = [X | Y | Z] extends [Width] ? Matrix : never,
+		Y extends Width | Rotation = X extends Rotation ? never : X,
+		Z extends Width | Rotation = [X | Y] extends [Width] ? X : never,
+		R extends Rotation = [X | Y | Z] extends [Width] ? Matrix : never,
 	> = CFrame & { readonly _surge_transform?: [X, Y, Z, R] };
 
 	/**

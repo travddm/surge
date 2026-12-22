@@ -1,7 +1,7 @@
 # Runtime API specification
 
 Status: current
-Applies to: commit `d1572b5` (no tagged release yet)
+Applies to: commit `4a05a31` (no tagged release yet)
 
 ## 1. Scope
 
@@ -293,6 +293,7 @@ module, type-only, which compiles to nothing.
 | `finishWrite`                                                       | once per `serialize`, except as 5.4 and 5.9 state                                                           | `finishWrite(written, size)` returns a new buffer of exactly `size` bytes holding `written`'s first `size`.                                                                                                                                                         |
 | `writePackedMatrix`, `writePackedAxisAngle`, `writePackedQuantized` | per `CFrame` inside `Packed<T>`, the one of its form                                                        | writes the packed form at the given offset and returns the bytes it used.                                                                                                                                                                                           |
 | `readPackedMatrix`, `readPackedAxisAngle`, `readPackedQuantized`    | per `CFrame` inside `Packed<T>`, the one of its form                                                        | reads the packed form at the given offset and returns the value and the bytes it used.                                                                                                                                                                              |
+| `rotationVector`                                                    | per `CFrame` in the `AxisAngle` or `Quantized` form outside `Packed<T>` whose angle is near 0 or π (5.10)   | `rotationVector(value)` returns the axis of `value`'s rotation times its angle, computed from the matrix.                                                                                                                                                           |
 | `writeLongCount`                                                    | per variable-length count of 254 or more of an `array` or a tuple's rest in a sized buffer, and of a `dict` | `writeLongCount(target, offset, count)` writes the long form of Wire format 6.9 at `offset`: the marker byte, then a `u16` or a `u32`. It returns the offset after it.                                                                                              |
 | `writeLongString`                                                   | per `str` of 254 or more bytes in a sized buffer                                                            | `writeLongString(target, offset, source, len)` writes `len` as `writeLongCount` does, then `source`'s `len` bytes, and returns the offset after them.                                                                                                               |
 | `writeLongBuffer`                                                   | per `buffer` of 254 or more bytes in a sized buffer                                                         | as `writeLongString`, for a `buffer` `source`.                                                                                                                                                                                                                      |
@@ -381,6 +382,14 @@ the second read or iteration differently gets a result of the wrong size: a
 longer answer raises, and a shorter one leaves bytes at the end that
 `deserialize` does not read.
 
+**5.10** `rotationVector` returns `Vector3.zero` for a `CFrame` whose X and Y
+vectors are exactly the axes. For any other it takes the nine rotation
+components from one `GetComponents` call, forms the quaternion from a
+component of at least a half, and returns its axis times its angle, which is from 0 to π.
+The packed writes of the `AxisAngle` and `Quantized` forms call it for the
+same angles as generated code does (Transformer 5.27), where the header does
+not already give the rotation (Wire format 8.7).
+
 ## 6. Version coupling
 
 **6.1** Generated code calls the helper ABI of section 5 with no version
@@ -437,10 +446,12 @@ A test file named `*.spec.ts` is under `tests/src/tests/`. A path starting
 | 5.7                         | Source only: the emitter reads a value's properties, lengths and `for … in` iterations under `emit/`, and calls nothing else of the value's. Which metamethods may yield is Luau's: `luaD_call` and `luaD_performcally` in its `VM/src/ldo.cpp`. No test yields inside `serialize`, because Lune 0.10.5 bundles Luau 0.709                                                                                                                                                                                                                                                                                                      |
 | 5.8                         | `overlap.spec.ts`: `runsAnotherSerializerInsideAnIterator`, a call from inside an `__iter` iterator. A call while an iterator is suspended is not run, as the 5.7 row states                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | 5.9                         | `test/golden.test.mjs`: a shape sized exactly creates its result at that size and checks no capacity, and a size binds the locals its write reads, ahead of the result; `overlap.spec.ts`: `iteratesAnArrayOfUnionsOnceForItsSizeAndOnceForItsWrite`, `iteratesAnArrayOfObjectsOnceForItsSizeAndOnceForItsWrite` and `iteratesAnArrayOfArraysOnceForItsSizeAndOnceForItsWrite`. Source only for a second read that differs: `exactSize` in `emit/size.ts`                                                                                                                                                                       |
+| 5.10                        | `rotation.spec.ts`: `findsTheAxisOfAHalfTurn`, `findsTheAxisAndTheAngleOfAnyTurn`, `keepsASmallTurn`, `writesTheComputedVectorNearNoTurnAndNearAHalfTurn`                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | 6.1–6.2                     | Source only: no version field is read or written by either package                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 
 ## Changes
 
+- `4a05a31`: 5.1 adds `rotationVector`, and 5.10 states it.
 - `d1572b5`: 3.9 names the forms of a `CFrame`'s rotation, and 5.1 has one
   function per form for a packed `CFrame`, where it had one for all.
 - `9a846f8`: adds 3.20 (`DataType.Guarded<T, K>` and the `guards` option);

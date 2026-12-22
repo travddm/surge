@@ -25,6 +25,7 @@
 // because the cursor lives in the generated code (Transformer 5.3 in
 // docs/specs/transformer.md). The caller of a write reserves the most the form
 // can take, calls, and then sets its cursor from what came back.
+import { rotationVector } from "./rotation-vector";
 
 const GENERAL_ROTATION = 31;
 const POSITION_ZERO = 1;
@@ -102,9 +103,16 @@ const AXIS_ANGLE_BYTES = 12;
 const QUANTIZED_BYTES = 6;
 
 // What an axis-angle component is multiplied by before it is rounded to an
-// i16: a component is at most pi once the angle is folded into [-pi, pi], and
-// pi maps to the largest i16 (Wire format 7.4 in docs/specs/wire-format.md).
+// i16: a component is at most pi, and pi maps to the largest i16 (Wire format
+// 7.4 in docs/specs/wire-format.md).
 const QUANTIZED_SCALE = 32767 / math.pi;
+
+// Between these angles a write takes the axis and the angle from
+// `ToAxisAngle`, and outside them from `rotationVector`. The byte-aligned
+// form's write has the same two (`ENGINE_ANGLE_MIN` in the transformer's
+// `emit/constants.ts`).
+const ENGINE_ANGLE_MIN = 0.1;
+const ENGINE_ANGLE_MAX = math.pi - ENGINE_ANGLE_MIN;
 
 /**
  * Reads the position that follows a header with `positionCode` in its bits 5
@@ -203,7 +211,7 @@ export function writePackedAxisAngle(buf: buffer, pos: number, value: CFrame): n
 		return size;
 	}
 	const [axis, angle] = value.ToAxisAngle();
-	const scaled = axis.mul(angle);
+	const scaled = angle > ENGINE_ANGLE_MIN && angle < ENGINE_ANGLE_MAX ? axis.mul(angle) : rotationVector(value);
 	const at = pos + size;
 	buffer.writef32(buf, at, scaled.X);
 	buffer.writef32(buf, at + 4, scaled.Y);
@@ -233,7 +241,11 @@ export function writePackedQuantized(buf: buffer, pos: number, value: CFrame): n
 		return size;
 	}
 	const [axis, angle] = value.ToAxisAngle();
-	const scaled = axis.mul((angle > math.pi ? angle - 2 * math.pi : angle) * QUANTIZED_SCALE);
+	// The scale last, as generated code does it: one step can come out otherwise
+	// where the vector's f32s round differently.
+	const scaled = (angle > ENGINE_ANGLE_MIN && angle < ENGINE_ANGLE_MAX ? axis.mul(angle) : rotationVector(value)).mul(
+		QUANTIZED_SCALE,
+	);
 	const at = pos + size;
 	buffer.writei16(buf, at, math.round(scaled.X));
 	buffer.writei16(buf, at + 2, math.round(scaled.Y));

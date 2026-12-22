@@ -9,6 +9,8 @@ import {
 	COMPONENT_NAMES,
 	CURSOR,
 	DEFAULT_COMPONENTS,
+	ENGINE_ANGLE_MAX,
+	ENGINE_ANGLE_MIN,
 	LONG_COUNT_MARKER,
 	QUANTIZED_ROTATION_SCALE,
 	U16_COUNT_MAX,
@@ -911,9 +913,9 @@ function writeCFrame(
 	// One reservation for both halves. `ToAxisAngle` and `Vector3.mul`
 	// sit between the two writes, and neither can grow the scratch
 	// buffer, so `buf` is still the buffer `alloc` handed back when the
-	// rotation is written. Taking an axis-angle from `GetComponents` instead,
-	// by converting the matrix in Luau, wrote slower
-	// (docs/research/enum-and-cframe-rows.md).
+	// rotation is written. Taking every axis-angle from `GetComponents`, by
+	// converting the matrix in Luau, wrote slower
+	// (docs/research/enum-and-cframe-rows.md), so only the angles that need it do.
 	const { buf, pos, statements } = ctx.destructureAlloc("alloc", cframeBytes(field));
 	out.push(...statements);
 	// Read once rather than once per component: `Position` is a property of
@@ -944,37 +946,34 @@ function writeCFrame(
 	);
 	const rv = ctx.fresh("rv");
 	const rotationSlot = { buf, pos, offset: positionBytes };
+	// The engine's axis times its angle, or the runtime's own near no turn and
+	// near a half turn, where the engine's is wrong. Either is at most pi long.
+	const syntax = ctx.ts_.SyntaxKind;
+	const vector = f.createConditionalExpression(
+		f.createLogicalAnd(
+			f.createBinaryExpression(angle, syntax.GreaterThanToken, ctx.num(ENGINE_ANGLE_MIN)),
+			f.createBinaryExpression(angle, syntax.LessThanToken, ctx.num(ENGINE_ANGLE_MAX)),
+		),
+		undefined,
+		f.createCallExpression(f.createPropertyAccessExpression(axis, "mul"), undefined, [angle]),
+		undefined,
+		ctx.call("rotationVector", [value]),
+	);
 	if (field.rotation === "AxisAngle") {
-		out.push(
-			ctx.constStatement(
-				rv,
-				f.createCallExpression(f.createPropertyAccessExpression(axis, "mul"), undefined, [angle]),
-			),
-		);
+		out.push(ctx.constStatement(rv, vector));
 		writeComponents(ctx, rv, DEFAULT_COMPONENTS, rotationSlot, out);
 		return;
 	}
-	// The angle is folded into [-pi, pi], which turns the same rotation the
-	// other way round the axis, so that no component is larger than pi and the
-	// scale maps each onto an i16. Rounded, not truncated, which halves the error.
-	const syntax = ctx.ts_.SyntaxKind;
-	const turn = f.createConditionalExpression(
-		f.createBinaryExpression(angle, syntax.GreaterThanToken, ctx.num(Math.PI)),
-		undefined,
-		f.createBinaryExpression(angle, syntax.MinusToken, ctx.num(2 * Math.PI)),
-		undefined,
-		angle,
-	);
+	// The scale maps a component onto an i16. Rounded, not truncated, which
+	// halves the error.
 	out.push(
 		ctx.constStatement(
 			rv,
-			f.createCallExpression(f.createPropertyAccessExpression(axis, "mul"), undefined, [
-				f.createBinaryExpression(
-					f.createParenthesizedExpression(turn),
-					syntax.AsteriskToken,
-					ctx.num(QUANTIZED_ROTATION_SCALE),
-				),
-			]),
+			f.createCallExpression(
+				f.createPropertyAccessExpression(f.createParenthesizedExpression(vector), "mul"),
+				undefined,
+				[ctx.num(QUANTIZED_ROTATION_SCALE)],
+			),
 		),
 	);
 	const rounded = (component: string) =>

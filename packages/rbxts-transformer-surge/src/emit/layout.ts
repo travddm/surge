@@ -297,10 +297,9 @@ function kindLocals(field: Field, writeChecks: boolean): number {
 			if (field.rotation === undefined) {
 				return 13;
 			}
-			// `position`, `axis`, `angle` and `rv` on the write side, a local
-			// roblox-ts hoists out of a quantized rotation's product, and under
+			// `position`, `axis`, `angle` and `rv` on the write side, and under
 			// `writeChecks` each position component of an integer width.
-			return (field.rotation === "Quantized" ? 6 : 5) + (writeChecks ? checkedComponents(field.position) : 0);
+			return 5 + (writeChecks ? checkedComponents(field.position) : 0);
 		case "bitSet":
 			// The read's set, and one local for each byte it reads.
 			return 2 + bitSetBytes(field);
