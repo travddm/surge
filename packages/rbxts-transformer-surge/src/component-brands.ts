@@ -77,7 +77,7 @@ const FORM_NAMES = ROTATION_FORMS.map((form) => `"DataType.${form}"`).join(", ")
  * `DataType.Transform<X, Y, Z, R>` sets the widths of a `CFrame`'s position
  * and the form of its rotation. The first argument that is a form ends the
  * widths, so `Transform<i16, Quantized>` records `[i16, Quantized, never,
- * never]`, and what follows the form is not read. The default form is
+ * never]`, and anything but that `never` after the form is reported. The default form is
  * recorded as no form, as the default widths are recorded as no widths.
  *
  * Inside `Packed<T>` the form sets how a rotation that is not axis-aligned
@@ -87,6 +87,7 @@ const FORM_NAMES = ROTATION_FORMS.map((form) => `"DataType.${form}"`).join(", ")
  * default is reported there rather than silently dropped.
  */
 export function transformField(
+	typescript: typeof ts,
 	checker: ts.TypeChecker,
 	args: readonly ts.Type[],
 	packed: boolean,
@@ -99,6 +100,13 @@ export function transformField(
 		report(
 			`"DataType.Transform"'s last argument must be one form of the rotation -- ${FORM_NAMES} -- or be ` +
 				`left off for "DataType.Matrix".`,
+		);
+	}
+	const after = formIndex === -1 ? [] : args.slice(formIndex + 1);
+	if (after.some((argument) => (argument.flags & typescript.TypeFlags.Never) === 0)) {
+		report(
+			`"DataType.Transform"'s arguments end at the form of the rotation -- the position's widths come before ` +
+				`it, and there is one form, as in "DataType.Transform<DataType.i16, DataType.${form ?? "AxisAngle"}>".`,
 		);
 	}
 	const position = componentWidths(

@@ -32,9 +32,11 @@ const POSITION_ONE = 3;
 
 // A CFrame stores f32 components, so `CFrame.Angles(math.pi / 2, 0, 0)` has a
 // component of -4.4e-8 where the exact rotation has 0. The tolerance is about
-// 20 times that drift. Snapping moves a component by at most 1e-6, in the
-// `Matrix` form too, which is otherwise exact, and that is far below a
-// deliberate offset.
+// 20 times that drift. Snapping moves a rotation's component by at most 1e-6, in
+// the `Matrix` form too, which is otherwise exact, and that is far below a
+// deliberate offset. Only the X and Y vectors are looked at, and not their
+// lengths, so a matrix along the axes that is not a rotation, as one with a
+// scale or a mirrored Z is not, is written as the rotation its X and Y name.
 const ALIGNED_TOLERANCE = 1e-6;
 
 /**
@@ -105,33 +107,6 @@ const QUANTIZED_BYTES = 6;
 const QUANTIZED_SCALE = 32767 / math.pi;
 
 /**
- * Writes the header at `pos`, and the position where the header does not give
- * it. Returns how many bytes that took, and the rotation's code: where it is
- * `GENERAL_ROTATION`, the caller writes the rotation after them.
- */
-// eslint-disable-next-line roblox-ts/no-user-defined-lua-tuple -- a real Luau multi-return, not a stored value.
-function writeHead(buf: buffer, pos: number, value: CFrame): LuaTuple<[size: number, rotation: number]> {
-	const position = value.Position;
-	let positionCode = 0;
-	if (position === Vector3.zero) {
-		positionCode = POSITION_ZERO;
-	} else if (position === Vector3.one) {
-		positionCode = POSITION_ONE;
-	}
-	const rotation = rotationIndex(value);
-	buffer.writeu8(buf, pos, rotation + positionCode * 32);
-	let size = 1;
-	if (positionCode === 0) {
-		buffer.writef32(buf, pos + size, position.X);
-		buffer.writef32(buf, pos + size + 4, position.Y);
-		buffer.writef32(buf, pos + size + 8, position.Z);
-		size += 12;
-	}
-	// eslint-disable-next-line roblox-ts/no-user-defined-lua-tuple -- the sanctioned way to return one.
-	return $tuple(size, rotation);
-}
-
-/**
  * Reads the position that follows a header with `positionCode` in its bits 5
  * and 6, or the one the code gives, and returns it beside the bytes the header
  * and the position took.
@@ -167,9 +142,28 @@ function fromRotationVector(position: Vector3, x: number, y: number, z: number):
  * Writes a `CFrame` at `pos` as described at the top of this file, with a
  * rotation that is not axis-aligned in the `Matrix` form, and returns how many
  * of the 49 bytes the caller reserved it used.
+ *
+ * The header and the position are written the same way in all three writes, and
+ * stay in each: as a function of their own that returns the size and the code,
+ * they made every packed write slower (docs/research/rotation-forms.md).
  */
 export function writePackedMatrix(buf: buffer, pos: number, value: CFrame): number {
-	const [size, rotation] = writeHead(buf, pos, value);
+	const position = value.Position;
+	let positionCode = 0;
+	if (position === Vector3.zero) {
+		positionCode = POSITION_ZERO;
+	} else if (position === Vector3.one) {
+		positionCode = POSITION_ONE;
+	}
+	const rotation = rotationIndex(value);
+	buffer.writeu8(buf, pos, rotation + positionCode * 32);
+	let size = 1;
+	if (positionCode === 0) {
+		buffer.writef32(buf, pos + size, position.X);
+		buffer.writef32(buf, pos + size + 4, position.Y);
+		buffer.writef32(buf, pos + size + 8, position.Z);
+		size += 12;
+	}
 	if (rotation !== GENERAL_ROTATION) {
 		return size;
 	}
@@ -189,7 +183,22 @@ export function writePackedMatrix(buf: buffer, pos: number, value: CFrame): numb
 
 /** As {@link writePackedMatrix}, in the `AxisAngle` form, of the 25 bytes the caller reserved. */
 export function writePackedAxisAngle(buf: buffer, pos: number, value: CFrame): number {
-	const [size, rotation] = writeHead(buf, pos, value);
+	const position = value.Position;
+	let positionCode = 0;
+	if (position === Vector3.zero) {
+		positionCode = POSITION_ZERO;
+	} else if (position === Vector3.one) {
+		positionCode = POSITION_ONE;
+	}
+	const rotation = rotationIndex(value);
+	buffer.writeu8(buf, pos, rotation + positionCode * 32);
+	let size = 1;
+	if (positionCode === 0) {
+		buffer.writef32(buf, pos + size, position.X);
+		buffer.writef32(buf, pos + size + 4, position.Y);
+		buffer.writef32(buf, pos + size + 8, position.Z);
+		size += 12;
+	}
 	if (rotation !== GENERAL_ROTATION) {
 		return size;
 	}
@@ -204,7 +213,22 @@ export function writePackedAxisAngle(buf: buffer, pos: number, value: CFrame): n
 
 /** As {@link writePackedMatrix}, in the `Quantized` form, of the 19 bytes the caller reserved. */
 export function writePackedQuantized(buf: buffer, pos: number, value: CFrame): number {
-	const [size, rotation] = writeHead(buf, pos, value);
+	const position = value.Position;
+	let positionCode = 0;
+	if (position === Vector3.zero) {
+		positionCode = POSITION_ZERO;
+	} else if (position === Vector3.one) {
+		positionCode = POSITION_ONE;
+	}
+	const rotation = rotationIndex(value);
+	buffer.writeu8(buf, pos, rotation + positionCode * 32);
+	let size = 1;
+	if (positionCode === 0) {
+		buffer.writef32(buf, pos + size, position.X);
+		buffer.writef32(buf, pos + size + 4, position.Y);
+		buffer.writef32(buf, pos + size + 8, position.Z);
+		size += 12;
+	}
 	if (rotation !== GENERAL_ROTATION) {
 		return size;
 	}

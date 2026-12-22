@@ -582,7 +582,9 @@ export class TypeWalker {
 			return components === undefined ? { kind: "vector3" } : { kind: "vector3", components };
 		}
 		if (surgeBrand?.name === "Transform") {
-			return transformField(checker, surgeBrand.args, packed, (message) => this.report(message, node));
+			return transformField(this.typescript, checker, surgeBrand.args, packed, (message) =>
+				this.report(message, node),
+			);
 		}
 		if (surgeBrand?.name === "Range") {
 			return this.walkRange(surgeBrand.args, node);

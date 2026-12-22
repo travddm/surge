@@ -1,7 +1,7 @@
 # Wire format specification
 
 Status: current
-Applies to: commit `d1572b5` (no tagged release yet)
+Applies to: commit `33660ff` (no tagged release yet)
 
 ## 1. Scope
 
@@ -320,7 +320,8 @@ from `0`, of the Y vector's code among the four codes not on the X vector's
 axis, in ascending order. A vector is axis-aligned when both of its other
 components are within `1e-6` of zero. A rotation is axis-aligned when its X
 and Y vectors both are, and it is written as the exact rotation its index
-names, whatever its form.
+names, whatever its form. Neither the vectors' lengths nor the Z vector is
+compared.
 
 **8.8** A `Set` anywhere in a packed subtree whose key is a `literal` without
 `undefined`, or a `literalConst` other than `undefined` or an enum item, is a
@@ -415,6 +416,7 @@ in `@rbxts/surge`.
 
 ## Changes
 
+- `33660ff`: 8.7 states what the header's rotation does not compare.
 - `d1572b5`: 4.8 writes a `cframe`'s rotation as its matrix, 9×`f32`, where it
   wrote an axis-angle, so a `cframe` outside a packed subtree is 48 bytes, and
   8.6 a packed one whose rotation the header does not give 37 or 49. 7.1, 7.2

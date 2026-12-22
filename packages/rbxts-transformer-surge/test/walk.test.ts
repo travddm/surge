@@ -2431,6 +2431,22 @@ describe("TypeWalker Transform's rotation", () => {
 		expect(field).toEqual({ kind: "cframe", packed: true, rotation: "Quantized" });
 	});
 
+	test.each([
+		["DataType.Transform<DataType.Quantized, DataType.i16>", { rotation: "Quantized" }],
+		["DataType.Transform<DataType.AxisAngle, DataType.Quantized>", { rotation: "AxisAngle" }],
+		[
+			"DataType.Transform<DataType.i16, DataType.AxisAngle, DataType.i16>",
+			{ position: ["i16", "i16", "i16"], rotation: "AxisAngle" },
+		],
+	])("%s is a diagnostic, for what follows the form", (type, expected) => {
+		const walked = {
+			field: { kind: "cframe", ...expected },
+			messages: [expect.stringContaining(`"DataType.Transform"'s arguments end at the form of the rotation`)],
+		};
+		expect(property(type)).toEqual(walked);
+		expect(property("Placement", `type Placement = ${type};`)).toEqual(walked);
+	});
+
 	test("a Transform whose form is a union of forms is a diagnostic", () => {
 		const { field, messages } = property("DataType.Transform<DataType.AxisAngle | DataType.Quantized>");
 		expect(messages).toEqual([

@@ -141,7 +141,8 @@ the header does not stand for adds 12 bytes, and a rotation it does not stand
 for adds the bytes of its form: 36 for `Matrix`, 12 for `AxisAngle`, 6 for
 `Quantized`. So a `CFrame` is 1 byte at its smallest, and 49 at its largest,
 one byte more than outside `Packed<T>`. A rotation within 1e-6 of an
-axis-aligned one is stored as that one, in every form, `Matrix` included. A
+axis-aligned one is stored as that one, in every form, `Matrix` included, and
+so is a matrix along the axes that is not a rotation, such as a scaled one. A
 `Transform` with a width other than the default is a build error inside
 `Packed<T>`, since the packed form writes its position its own way.
 

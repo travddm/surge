@@ -1,7 +1,7 @@
 # Transformer specification
 
 Status: current
-Applies to: commit `d1572b5` (no tagged release yet)
+Applies to: commit `33660ff` (no tagged release yet)
 
 ## 1. Scope
 
@@ -426,8 +426,9 @@ it has guards (5.32), whatever the flags; a `cframe` thirteen in the
 an `enum`, a `literal`, a `vector2`, a `vector3`, a
 `color3`, and a `datatype` of more than one component two (5.26); a `bitSet`
 two, and one more for each of its bytes; and, under `writeChecks: true`, a
-`num` with a range or of an integer width two, and a `vector2`, a `vector3`, or a
-`cframe`'s position, one more for each component of an integer width (5.14).
+`num` with a range or of an integer width two, and a `vector2`, a `vector3`, or the
+position of a `cframe` in the `AxisAngle` or `Quantized` form, one more for
+each component of an integer width (5.14).
 A nested object declares
 what its properties declare, at any depth, and a tuple what its elements
 declare. A tuple's consecutive fixed-size elements share a reservation, as an
@@ -939,6 +940,8 @@ of `rbxts-transformer-surge`, cited by `describe` block. Source paths are in
 
 ## Changes
 
+- `33660ff`: 5.5 no longer counts a local for an integer component of a
+  position in the `Matrix` form, whose twelve numbers are locals already.
 - `d1572b5`: adds 4.21 (`Transform`'s last argument is the form of a `cframe`'s
   rotation) and withdraws 4.15 (`DataType.Quantized<T>`, which is now a form);
   4.1, 4.3, 4.19, 4.20 and 7.2 follow. 5.5 counts thirteen locals for a `cframe`
