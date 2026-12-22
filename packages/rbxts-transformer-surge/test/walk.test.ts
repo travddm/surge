@@ -1348,6 +1348,502 @@ describe("TypeWalker Packed<T>", () => {
 	});
 });
 
+// A mapped type over a brand that wraps a type, such as "Partial" or "Omit",
+// keeps the brand property while it changes or drops the properties the
+// brand wraps (Transformer 4.20 in docs/specs/transformer.md).
+describe("TypeWalker a mapped type over a brand", () => {
+	// Nested deeper than the comparison goes, with an array at each level, so
+	// that a deep `readonly` type over it is not assignable to it.
+	const chain = Array.from(
+		{ length: 150 },
+		(_, i) => `interface L${i} { v: number; n: ${i === 0 ? "string" : `L${i - 1}[]`} }`,
+	).join("\n");
+	const fixture = (shape: string) =>
+		walkDeclaration(
+			`import { DataType } from "@rbxts/surge";
+			interface F { a: boolean; b: boolean; }
+			interface Move { kind: "move"; x: number; }
+			interface Chat { kind: "chat"; text: string; }
+			type PF = DataType.Packed<F>;
+			type PU = DataType.Packed<Move | Chat>;
+			type GA = DataType.Guarded<number[], "k">;
+			type GM = DataType.Guarded<Map<string, F>, "k">;
+			interface FX extends F { c: number }
+			type Ch<T, N, U> = { [K in keyof T]: K extends N ? U : T[K] };
+			type KeepMarkerPartial<T> = { [K in keyof T]: K extends \`_surge_\${string}\` ? T[K] : Partial<T[K]> };
+			type DeepPartial<T> = { [K in keyof T]?: K extends \`_surge_\${string}\` ? T[K] : DeepPartial<T[K]> };
+			type ReadonlyCollections<T> = T extends ReadonlyMap<infer MK, infer MV>
+				? Readonly<Map<MK, ReadonlyCollections<MV>>>
+				: T extends ReadonlySet<infer SV>
+					? Readonly<Set<ReadonlyCollections<SV>>>
+					: T extends object
+						? { readonly [K in keyof T]: K extends \`_surge_\${string}\` ? T[K] : ReadonlyCollections<T[K]> }
+						: T;
+			interface Rows { m: Map<string, F[]> }
+			type AnyFn<T> = { [K in keyof T]: K extends \`_surge_\${string}\` ? T[K] : (...args: any[]) => any };
+			interface Maybe { a: boolean | undefined; b?: number }
+			interface Held { m: Map<string, F>; s: ReadonlySet<"x" | "y">; xs: Map<string, Set<string>>[] }
+			type Grow<T, N> =
+				T extends object ? { readonly [K in keyof T]: K extends \`_surge_\${string}\` ? T[K] : Grow<T[K], [N]> } : T;
+			interface Branch { l: Branch[]; r: Branch[]; v: boolean }
+			type Path<T, P extends string> = T extends object
+				? { readonly [K in keyof T]: K extends \`_surge_\${string}\` ? T[K] : Path<T[K], \`\${P}.\${K & string}\`> }
+				: T;
+			${chain}
+			interface GAX extends DataType.Guarded<number[], "k"> { coins: number }
+			interface XF extends DataType.Packed<F> {}
+			enum E { A, B, C }
+			class C { a = true; private s = 1; }
+			type DeepReadonly<T> = { readonly [K in keyof T]: DeepReadonly<T[K]> };
+			interface G { q: { a: boolean; b: boolean } }
+			type NestedPartial<T> = { [K in keyof T]: Partial<T[K]> };
+			interface H { m: Map<string, F> }
+			interface Link { v: boolean; next?: Link }
+			interface Tree { v: boolean; kids: Tree[] }
+			type DR<T> = { readonly [K in keyof T]: K extends \`_surge_\${string}\` ? T[K] : DR<T[K]> };
+			interface D0 { xs: number[]; f: boolean; back?: D3 }
+			interface D1 { a: D0; b: D0 }
+			interface D2 { a: D1; b: D1 }
+			interface D3 { a: D2; b: D2 }
+			interface C0 { back: C1; g: boolean }
+			interface C1 { a: C0; h: boolean }
+			type UndefinedC<T> = {
+				[K in keyof T]: K extends "g" ? T[K] | undefined : K extends \`_surge_\${string}\` ? T[K] : UndefinedC<T[K]>;
+			};
+			type PartialKids<T> = { [K in keyof T]: K extends "kids" ? Partial<Tree>[] : T[K] };
+			interface HX { outer: { m: Map<string, F> } }
+			interface HS { s: Set<"x" | "y"> }
+			type Swap<T> = { [K in keyof T]: T[K] extends Map<infer MK, infer MV> ? Map<MK, Partial<MV>> : T[K] };
+			type WidenSet<T> = { [K in keyof T]: T[K] extends ReadonlySet<unknown> ? Set<string> : T[K] };
+			type ToReadonly<T> = {
+				[K in keyof T]: T[K] extends Map<infer MK, infer MV> ? ReadonlyMap<MK, MV> :
+					T[K] extends Set<infer SV> ? ReadonlySet<SV> : T[K];
+			};
+			interface State {
+				flag: DataType.Packed<boolean>;
+				name: DataType.Packed<string>;
+				list: DataType.Packed<{ names: string[] }>;
+				q: DataType.Packed<{ a: boolean }>;
+			}
+			interface T { v: ${shape}; }`,
+			"T",
+			{ surge: true, roblox: true },
+		);
+
+	test.each([
+		"Partial<DataType.Packed<F>>",
+		"Partial<PF>",
+		"Partial<DataType.Packed<{ a: boolean | undefined; b: number }>>",
+		`Partial<DataType.Guarded<{ a: boolean | undefined; b: number }, "k">>`,
+		// A mapped `Map` or `Set` that leaves a member out or makes one
+		// optional, is of another kind, or shows another value type.
+		"DeepPartial<DataType.Packed<Map<string, F>>>",
+		"DeepPartial<DataType.Packed<Set<string>>>",
+		"DeepPartial<DataType.Packed<{ h: H }>>",
+		"KeepMarkerPartial<DataType.Packed<H>>",
+		`KeepMarkerPartial<DataType.Guarded<H, "k">>`,
+		`Ch<DataType.Packed<H>, "m", Omit<Map<string, F>, "get">>`,
+		// Every member a function, the brand's marker `_nominal_Map` included.
+		"AnyFn<DataType.Packed<Map<string, F>>>",
+		"AnyFn<DataType.Packed<Set<string>>>",
+		"AnyFn<DataType.Packed<ReadonlyMap<string, F>>>",
+		`AnyFn<DataType.Guarded<Map<string, F>, "k">>`,
+		`AnyFn<DataType.Guarded<Set<string>, "k">>`,
+		`Ch<DataType.Packed<H>, "m", AnyFn<Map<string, F>>>`,
+		// Every field optional at the top, a required one inside.
+		"DeepPartial<DataType.Packed<{ video?: { a: boolean } }>>",
+		`Ch<DataType.Packed<H>, "m", DeepReadonly<Set<string>>>`,
+		`Ch<DataType.Packed<HS>, "s", DeepReadonly<Map<"x" | "y", true>>>`,
+		`Ch<DataType.Packed<H>, "m", Readonly<Map<string, Partial<F>>>>`,
+		`Ch<DataType.Packed<Rows>, "m", Readonly<Map<string, readonly Partial<F>[]>>>`,
+		`Ch<DataType.Packed<Rows>, "m", Readonly<Map<number, readonly F[]>>>`,
+		`Ch<DataType.Packed<{ s: Set<F[]> }>, "s", Readonly<Set<readonly Partial<F>[]>>>`,
+		`Ch<DataType.Packed<Rows>, "m", Ch<Readonly<Map<string, readonly F[]>>, "forEach", (f: (v: Partial<F>[]) => void) => void>>`,
+		`Ch<DataType.Packed<Rows>, "m", Ch<Readonly<Map<string, readonly F[]>>, "get", (key: string) => Partial<F>[] | undefined>>`,
+		`Ch<DataType.Packed<Rows>, "m", Ch<Readonly<Map<string, readonly F[]>>, typeof Symbol.iterator, () => Iterator<[string, Partial<F>[]]>>>`,
+		`Ch<DataType.Packed<Rows>, "m", Ch<Readonly<Map<string, readonly F[]>>, typeof Symbol.iterator, () => { next: () => F }>>`,
+		"NestedPartial<DataType.Packed<G>>",
+		// A collection holds its key and value types only in its methods.
+		"Swap<DataType.Packed<H>>",
+		`Swap<DataType.Guarded<H, "k">>`,
+		`{ [K in keyof DataType.Packed<HX>]: K extends "outer" ? { m: Map<string, Partial<F>> } : DataType.Packed<HX>[K] }`,
+		"WidenSet<DataType.Packed<HS>>",
+		// An `Omit` of a method leaves an object that is not a collection.
+		`Omit<DataType.Packed<Map<string, F>>, "get">`,
+		`Omit<DataType.Packed<Set<"x" | "y">>, "add">`,
+		`Omit<DataType.Packed<F>, "b">`,
+		`Pick<DataType.Packed<F>, "a" | "_surge_packed">`,
+		`Omit<PU, "x">`,
+		"Partial<DataType.Packed<boolean>>",
+		"Partial<DataType.Packed<boolean[]>>",
+		"Partial<DataType.Packed<[boolean, boolean]>>",
+		"Partial<DataType.Packed<Record<string, boolean>>>",
+		"Partial<DataType.Packed<Map<string, boolean>>>",
+		"Partial<DataType.Length<string[], DataType.u8>>",
+		"Partial<DataType.Length<string, DataType.u8>>",
+		"Partial<DataType.Length<DataType.Packed<F[]>, DataType.u8>>",
+		"Partial<DataType.Exact<string[], 2>>",
+		"Partial<DataType.Quantized<CFrame>>",
+		`Partial<DataType.Packed<DataType.Guarded<F, "k">>>`,
+		"Partial<DataType.Vector2D<DataType.i16>>",
+		"Partial<DataType.Vector3D<DataType.i16>>",
+		`Omit<DataType.Vector3D<DataType.i16>, "X">`,
+		"Partial<DataType.Transform<DataType.i16>>",
+		"Partial<DataType.Range<0, 10, DataType.u8>>",
+		`Partial<DataType.Guarded<number[], "k">>`,
+		`Partial<DataType.Guarded<Map<string, F>, "k">>`,
+		`Omit<DataType.Guarded<Map<string, F>, "k">, "get">`,
+		// A class's private member is a property of the base that a mapped type drops.
+		"Readonly<DataType.Packed<C>>",
+	])("%s is a diagnostic", (shape) => {
+		const { field, diagnostics } = fixture(shape);
+		expect(diagnostics.map((d) => d.message)).toEqual([
+			expect.stringContaining("changes the properties of the type"),
+		]);
+		// A guard inside the brand still names its key, so the walk records it.
+		expect(field).toMatchObject({ kind: "object", fields: [{ name: "v", field: { kind: "blob" } }] });
+	});
+
+	// The comparison stops at a limit and walks the type as the brand: a type
+	// that is new at each level of a recursive base has no last level, and a
+	// path-keyed one over two recursive fields doubles at each.
+	test.each([
+		["Grow<DataType.Packed<Tree>, 0>", "DataType.Packed<Tree>"],
+		[`Grow<DataType.Guarded<Tree, "k">, 0>`, `DataType.Guarded<Tree, "k">`],
+		[`Path<DataType.Packed<Branch>, "">`, "DataType.Packed<Branch>"],
+		["Grow<DataType.Packed<L149>, 0>", "DataType.Packed<L149>"],
+	])("%s is compared to a limit, and walks as %s", (shape, brand) => {
+		const named = (field: unknown) => JSON.stringify(field).replace(/surge_(\w+?)_\d+/g, "$1");
+		const { field, diagnostics } = fixture(shape);
+		expect(diagnostics.map((d) => d.message)).toEqual([]);
+		expect(named(field)).toBe(named(fixture(brand).field));
+	});
+
+	// A property that admits `undefined` is written the same where it is left
+	// out, so making it optional changes no value. A mapped `Map` or `Set` is
+	// no collection, but holds each value of the one it maps while it has every
+	// member of it.
+	test.each([
+		["Partial<DataType.Packed<Maybe>>", "DataType.Packed<Maybe>"],
+		[`Partial<DataType.Guarded<Maybe, "k">>`, `DataType.Guarded<Maybe, "k">`],
+		["Partial<DataType.Packed<{ a: unknown }>>", "DataType.Packed<{ a: unknown }>"],
+		["KeepMarkerPartial<DataType.Packed<{ p: Maybe }>>", "DataType.Packed<{ p: Maybe }>"],
+		["DR<DataType.Packed<Map<string, F>>>", "DataType.Packed<Map<string, F>>"],
+		[`DR<DataType.Packed<Set<"x" | "y">>>`, `DataType.Packed<Set<"x" | "y">>`],
+		["DR<DataType.Packed<ReadonlyMap<string, F>>>", "DataType.Packed<ReadonlyMap<string, F>>"],
+		["DR<DataType.Packed<Held>>", "DataType.Packed<Held>"],
+		["DR<GM>", "GM"],
+		[`DR<DataType.Guarded<Set<string>, "k">>`, `DataType.Guarded<Set<string>, "k">`],
+		[`DR<DataType.Guarded<Held, "k">>`, `DataType.Guarded<Held, "k">`],
+		// The methods of these are still functions, and show `readonly` arrays.
+		[
+			"ReadonlyCollections<DataType.Packed<{ m: Map<string, { id: number; tags: string[] }> }>>",
+			"DataType.Packed<{ m: Map<string, { id: number; tags: string[] }> }>",
+		],
+		[
+			"ReadonlyCollections<DataType.Packed<{ m: Set<{ xs: number[] }> }>>",
+			"DataType.Packed<{ m: Set<{ xs: number[] }> }>",
+		],
+		[`ReadonlyCollections<DataType.Guarded<Rows, "k">>`, `DataType.Guarded<Rows, "k">`],
+		[`Ch<DataType.Packed<Rows>, "m", Readonly<Map<string, readonly F[]>>>`, "DataType.Packed<Rows>"],
+		["ReadonlyCollections<DataType.Packed<{ m: Map<string, Held> }>>", "DataType.Packed<{ m: Map<string, Held> }>"],
+	])("%s changes no value, and walks as %s", (shape, brand) => {
+		const { field, diagnostics } = fixture(shape);
+		expect(diagnostics.map((d) => d.message)).toEqual([]);
+		expect(field).toEqual(fixture(brand).field);
+	});
+
+	// A type assignable to the base is accepted with the data it adds, which
+	// the brand leaves out of the bytes.
+	test.each([
+		[`Ch<DataType.Packed<{ p: F }>, "p", FX>`, "DataType.Packed<{ p: F }>"],
+		[`Ch<DataType.Guarded<{ xs: F[] }, "k">, "xs", FX[]>`, `DataType.Guarded<{ xs: F[] }, "k">`],
+	])("%s adds data, and walks as %s", (shape, brand) => {
+		const { field, diagnostics } = fixture(shape);
+		expect(diagnostics.map((d) => d.message)).toEqual([]);
+		expect(field).toEqual(fixture(brand).field);
+	});
+
+	// The methods of a collection are all that say what it holds.
+	test.each([
+		`Ch<GM, "get", (key: string) => FX | undefined>`,
+		`Ch<DataType.Guarded<F[], "k">, "pop", () => FX | undefined>`,
+		`Ch<DataType.Guarded<F[], "k">, "pop", (() => FX | undefined) | undefined>`,
+		`Ch<DataType.Guarded<[F, string], "k">, "pop", () => FX | undefined>`,
+		`Ch<DataType.Guarded<Set<F>, "k">, "forEach", (f: (value: FX) => void) => void>`,
+	])("%s changes what a guarded collection holds, and is a diagnostic", (shape) => {
+		const { field, diagnostics } = fixture(shape);
+		expect(diagnostics.map((d) => d.message)).toEqual([
+			expect.stringContaining("changes the properties of the type"),
+		]);
+		expect(field).toMatchObject({ kind: "object", fields: [{ name: "v", field: { kind: "blob" } }] });
+	});
+
+	// Transformer 4.19 reports what a type adds to a brand, and 4.20 a type
+	// whose values are not the brand's base. A type that does both reports
+	// 4.20 alone.
+	test.each([
+		["Partial<DataType.Packed<F>> & { coins: number }", "changes the properties of the type"],
+		["Partial<DataType.Packed<F> & { coins: number }>", "changes the properties of the type"],
+		["Partial<DataType.Vector3D<DataType.i16>> & { tag: number }", "changes the properties of the type"],
+		["Readonly<DataType.Packed<F>> & { coins: number }", "encodes only the type it wraps"],
+		["DataType.Packed<F> & Partial<{ coins: number }>", "encodes only the type it wraps"],
+	])("%s reports one diagnostic", (shape, message) => {
+		const { diagnostics } = fixture(shape);
+		expect(diagnostics.map((d) => d.message)).toEqual([expect.stringContaining(message)]);
+	});
+
+	// `Readonly` and `Required` over a brand on a primitive or a tuple with a
+	// rest element give an object type, which holds each value of the base.
+	test.each([
+		["Readonly<DataType.Packed<boolean>>", "DataType.Packed<boolean>"],
+		["Readonly<DataType.Packed<number>>", "DataType.Packed<number>"],
+		["Readonly<DataType.Packed<string>>", "DataType.Packed<string>"],
+		[`Readonly<DataType.Packed<"x" | "y">>`, `DataType.Packed<"x" | "y">`],
+		["Readonly<DataType.Packed<E>>", "DataType.Packed<E>"],
+		["Readonly<DataType.Packed<[number, ...string[]]>>", "DataType.Packed<[number, ...string[]]>"],
+		[
+			"Readonly<DataType.Length<[number, ...string[]], DataType.u8>>",
+			"DataType.Length<[number, ...string[]], DataType.u8>",
+		],
+		["Readonly<DataType.Range<0, 10, DataType.u8>>", "DataType.Range<0, 10, DataType.u8>"],
+		["Required<DataType.Range<0, 10, DataType.u8>>", "DataType.Range<0, 10, DataType.u8>"],
+		["DeepReadonly<State>", "State"],
+		["Readonly<DataType.Packed<Enum.KeyCode>>", "DataType.Packed<Enum.KeyCode>"],
+		["Readonly<DataType.Packed<Map<string, F>>>", "DataType.Packed<Map<string, F>>"],
+		["ToReadonly<DataType.Packed<H>>", "DataType.Packed<H>"],
+		["ToReadonly<DataType.Packed<HS>>", "DataType.Packed<HS>"],
+		// An `Omit` of a method leaves the array, which is written exactly.
+		[`Omit<DataType.Packed<number[]>, "push">`, "DataType.Packed<number[]>"],
+		[`Omit<DataType.Packed<[number, string]>, "push">`, "DataType.Packed<[number, string]>"],
+		// A re-aliased `Guarded` over a primitive walks as the primitive.
+		[`Readonly<DataType.Guarded<number, "n">>`, `DataType.Guarded<number, "n">`],
+		[`Readonly<DataType.Guarded<string, "s">>`, `DataType.Guarded<string, "s">`],
+		[`Readonly<DataType.Guarded<boolean, "b">>`, `DataType.Guarded<boolean, "b">`],
+		[
+			`DataType.Length<Readonly<DataType.Guarded<string, "s">>, DataType.u8>`,
+			`DataType.Length<DataType.Guarded<string, "s">, DataType.u8>`,
+		],
+		// A re-aliased `Guarded` over a collection walks as the collection,
+		// whose iterator is a symbol-keyed member.
+		[`Readonly<DataType.Guarded<number[], "k">>`, `DataType.Guarded<number[], "k">`],
+		[`Readonly<DataType.Guarded<readonly number[], "k">>`, `DataType.Guarded<readonly number[], "k">`],
+		[`Readonly<DataType.Guarded<[number, string], "k">>`, `DataType.Guarded<[number, string], "k">`],
+		[`Readonly<DataType.Guarded<[number, ...string[]], "k">>`, `DataType.Guarded<[number, ...string[]], "k">`],
+		[`Readonly<DataType.Guarded<Map<string, F>, "k">>`, `DataType.Guarded<Map<string, F>, "k">`],
+		[`Readonly<DataType.Guarded<ReadonlyMap<string, F>, "k">>`, `DataType.Guarded<ReadonlyMap<string, F>, "k">`],
+		[`Readonly<DataType.Guarded<Set<string>, "k">>`, `DataType.Guarded<Set<string>, "k">`],
+		[`Readonly<DataType.Guarded<Record<string, number>, "k">>`, `DataType.Guarded<Record<string, number>, "k">`],
+		[`Omit<DataType.Guarded<number[], "k">, "push">`, `DataType.Guarded<number[], "k">`],
+		[`Omit<DataType.Guarded<[number, string], "k">, "push">`, `DataType.Guarded<[number, string], "k">`],
+		[
+			`Omit<DataType.Guarded<DataType.Packed<number[]>, "k">, "push">`,
+			`DataType.Guarded<DataType.Packed<number[]>, "k">`,
+		],
+		["GA", `DataType.Guarded<number[], "k">`],
+		["GM", `DataType.Guarded<Map<string, F>, "k">`],
+		["Readonly<GA>", `DataType.Guarded<number[], "k">`],
+		[`Omit<GA, "push">`, `DataType.Guarded<number[], "k">`],
+	])("%s walks as %s does", (shape, plain) => {
+		const mapped = fixture(shape);
+		expect(mapped.diagnostics.map((d) => d.message)).toEqual([]);
+		expect(mapped.field).toEqual(fixture(plain).field);
+	});
+
+	// Transformer 4.18 walks a type that adds a property to a guarded type, or
+	// declares one again, whole. An object with the members of an array or a
+	// `Map` is not a collection, so the walk reports those members.
+	const bothMessage = "a type with both declared properties and an index signature isn't supported";
+	const functionMessage = "a function type can't be encoded";
+	test.each([
+		[`DataType.Guarded<number[], "k"> & { coins: number }`, bothMessage],
+		[`DataType.Guarded<number[], "k"> & { length: 3 }`, bothMessage],
+		[`DataType.Guarded<number[], "k"> & { push: 3 }`, bothMessage],
+		[`DataType.Guarded<number[], "k"> & { [index: number]: 5 }`, bothMessage],
+		[`DataType.Guarded<number[], "k"> & { [Symbol.iterator]: 5 }`, bothMessage],
+		[`DataType.Guarded<[number, string], "k"> & { coins: number }`, bothMessage],
+		[`DataType.Guarded<[number, string], "k"> & { 0: 5 }`, bothMessage],
+		[`Readonly<DataType.Guarded<number[], "k">> & { coins: number }`, bothMessage],
+		[`Readonly<DataType.Guarded<number[], "k"> & { coins: number }>`, bothMessage],
+		["GAX", bothMessage],
+		["Readonly<GAX>", bothMessage],
+		[`DataType.Guarded<Map<string, F>, "k"> & { coins: number }`, functionMessage],
+		[`DataType.Guarded<Map<string, F>, "k"> & { size: () => 3 }`, functionMessage],
+		[`DataType.Guarded<Map<string, F>, "k"> & Map<string, number>`, functionMessage],
+		[`DataType.Guarded<Set<string>, "k"> & { coins: number }`, functionMessage],
+		[`Readonly<DataType.Guarded<Map<string, F>, "k">> & { coins: number }`, functionMessage],
+	])("%s is not walked as the guarded collection", (shape, message) => {
+		const { field, diagnostics } = fixture(shape);
+		expect(diagnostics.map((d) => d.message)).toContainEqual(expect.stringContaining(message));
+		expect(field).toMatchObject({
+			kind: "object",
+			fields: [{ name: "v", field: { kind: message === bothMessage ? "blob" : "object", guards: ["k"] } }],
+		});
+	});
+
+	// A recursive type meets a pair again, which is taken to hold. The walk
+	// names its helpers after the mapped type, so only the kind is compared.
+	test.each([
+		"DeepReadonly<DataType.Packed<Link>>",
+		"DeepReadonly<DataType.Packed<Tree>>",
+		"DR<DataType.Packed<D3>>",
+	])("%s walks with no diagnostic", (shape) => {
+		const { field, diagnostics } = fixture(shape);
+		expect(diagnostics.map((d) => d.message)).toEqual([]);
+		expect(field).toMatchObject({ kind: "object", fields: [{ name: "v", field: { kind: "object" } }] });
+	});
+
+	// The first field finds that `UndefinedC<C1>` holds `C1` while it takes
+	// `UndefinedC<C0>` to hold `C0`, which then fails on `g`. The second
+	// field meets the first pair again and must compare it again.
+	test("a pair compared while a pair further up was taken to hold is compared again", () => {
+		const { diagnostics } = fixture(
+			"UndefinedC<DataType.Packed<{ x: C0 }>>; w: UndefinedC<DataType.Packed<{ y: C1 }>>",
+		);
+		expect(diagnostics.map((d) => d.message)).toEqual([
+			expect.stringContaining("changes the properties of the type"),
+			expect.stringContaining("changes the properties of the type"),
+		]);
+	});
+
+	// The walk keeps a pair that failed, and the second field reports it too.
+	test("a recursive type that a mapped type changes is reported at each position", () => {
+		const { field, diagnostics } = fixture(
+			"PartialKids<DataType.Packed<Tree>>; w: PartialKids<DataType.Packed<Tree>>",
+		);
+		expect(diagnostics.map((d) => d.message)).toEqual([
+			expect.stringContaining("changes the properties of the type"),
+			expect.stringContaining("changes the properties of the type"),
+		]);
+		expect(field).toMatchObject({
+			kind: "object",
+			fields: [
+				{ name: "v", field: { kind: "blob" } },
+				{ name: "w", field: { kind: "blob" } },
+			],
+		});
+	});
+
+	// The advice names the brand. A brand that fixes its value type, as
+	// `Range` does, has no argument to take the mapped type, and neither
+	// does `Quantized`, whose argument must be a `CFrame`.
+	test.each([
+		["Partial<DataType.Range<number, number>>", "Remove the mapped type"],
+		[`Partial<DataType.Guarded<F, "k">>`, `"DataType.Guarded<Partial<T>, K>"`],
+		["Partial<DataType.Length<string[], DataType.u8>>", `"DataType.Length<Partial<T>, L>"`],
+		["Partial<DataType.Quantized<CFrame>>", "Remove the mapped type"],
+	])("the diagnostic for %s advises %s", (shape, advice) => {
+		const { diagnostics } = fixture(shape);
+		expect(diagnostics.map((d) => d.message)).toEqual([expect.stringContaining(advice)]);
+	});
+
+	const packedF = {
+		kind: "object",
+		fields: [
+			{ name: "a", field: { kind: "bool", packed: true } },
+			{ name: "b", field: { kind: "bool", packed: true } },
+		],
+	};
+	const packedPartialF = {
+		kind: "object",
+		fields: [
+			{ name: "a", field: { kind: "optional", inner: { kind: "bool", packed: true }, packed: true } },
+			{ name: "b", field: { kind: "optional", inner: { kind: "bool", packed: true }, packed: true } },
+		],
+	};
+	test.each([
+		["Readonly<DataType.Packed<F>>", packedF],
+		["DataType.Packed<Readonly<F>>", packedF],
+		["Readonly<PF>", packedF],
+		["XF", packedF],
+		["Readonly<XF>", packedF],
+		["DataType.Packed<Partial<F>>", packedPartialF],
+		// Each value of it is a value of the brand's argument, which the walk writes.
+		["Required<DataType.Packed<Partial<F>>>", packedPartialF],
+		["Readonly<DataType.Packed<boolean[]>>", { kind: "array", element: { kind: "bool", packed: true } }],
+		[
+			"Readonly<DataType.Packed<[boolean, boolean]>>",
+			{
+				kind: "tuple",
+				fixed: [
+					{ kind: "bool", packed: true },
+					{ kind: "bool", packed: true },
+				],
+			},
+		],
+		[
+			"Readonly<DataType.Packed<Record<string, boolean>>>",
+			{ kind: "dict", key: { kind: "str" }, value: { kind: "bool", packed: true }, source: "record" },
+		],
+		["Readonly<DataType.Length<string[], DataType.u8>>", { kind: "array", element: { kind: "str" }, length: "u8" }],
+		[`Readonly<DataType.Packed<DataType.Guarded<F, "k">>>`, { ...packedF, guards: ["k"] }],
+		["Readonly<DataType.Vector3D<DataType.i16>>", { kind: "vector3", components: ["i16", "i16", "i16"] }],
+		["Readonly<DataType.Vector2D<DataType.i16>>", { kind: "vector2", components: ["i16", "i16"] }],
+	])("%s walks as the brand does", (shape, expected) => {
+		const { field, diagnostics } = fixture(shape);
+		expect(diagnostics).toEqual([]);
+		expect(field).toEqual({ kind: "object", fields: [{ name: "v", field: expected }] });
+	});
+
+	test("a re-aliased Packed union and a Readonly over it walk as the brand does", () => {
+		const plain = fixture("PU");
+		const readonly = fixture("Readonly<PU>");
+		expect(plain.diagnostics).toEqual([]);
+		expect(readonly.diagnostics).toEqual([]);
+		expect(plain.field).toMatchObject({ fields: [{ field: { kind: "taggedUnion" } }] });
+		expect(readonly.field).toEqual(plain.field);
+	});
+
+	test.each([
+		[`Partial<DataType.Guarded<DataType.Vector3D<DataType.i16>, "k">>`, "Vector3D"],
+		[`Partial<DataType.Guarded<DataType.Range<0, 10, DataType.u8>, "k">>`, "Range"],
+	])("%s is a diagnostic of the brand the guard wraps, and keeps the guard's key", (shape, brand) => {
+		const { field, diagnostics } = fixture(shape);
+		expect(diagnostics.map((d) => d.message)).toEqual([
+			expect.stringContaining(`changes the properties of the type "DataType.${brand}"`),
+		]);
+		expect(field).toEqual({ kind: "object", fields: [{ name: "v", field: { kind: "blob", guards: ["k"] } }] });
+	});
+
+	test.each([
+		`Partial<DataType.Guarded<F, "k">>`,
+		`Omit<DataType.Guarded<F, "k">, "b">`,
+		`Partial<DataType.Guarded<DataType.u8, "k">>`,
+	])("%s is a diagnostic, and keeps the guard's key", (shape) => {
+		const { field, diagnostics } = fixture(shape);
+		expect(diagnostics.map((d) => d.message)).toEqual([
+			expect.stringContaining('changes the properties of the type "DataType.Guarded" wraps'),
+		]);
+		expect(field).toEqual({ kind: "object", fields: [{ name: "v", field: { kind: "blob", guards: ["k"] } }] });
+	});
+
+	const bool = { kind: "bool", packed: false };
+	const optionalBool = { kind: "optional", inner: bool, packed: false };
+	test.each([
+		[`Readonly<DataType.Guarded<F, "k">>`, bool],
+		[`Required<DataType.Guarded<Partial<F>, "k">>`, optionalBool],
+	])("%s walks the type the guard wraps, with the guard", (shape, flag) => {
+		const { field, diagnostics } = fixture(shape);
+		expect(diagnostics).toEqual([]);
+		expect(field).toEqual({
+			kind: "object",
+			fields: [
+				{
+					name: "v",
+					field: {
+						kind: "object",
+						fields: [
+							{ name: "a", field: flag },
+							{ name: "b", field: flag },
+						],
+						guards: ["k"],
+					},
+				},
+			],
+		});
+	});
+});
+
 describe("TypeWalker Length<T, L> and Exact<T, N>", () => {
 	/** The `length` each named field of `T` carries, `undefined` where it carries none. */
 	function lengths(source: string): Map<string, unknown> {

@@ -42,7 +42,8 @@ and `mise run format:fix` also cover surge and the root files:
 ## Where to make changes
 
 - `src/walk.ts` turns a TypeScript type into a `Field` tree, and
-  `src/field.ts` defines the tree. `src/emit/` turns the tree into
+  `src/field.ts` defines the tree. `src/brand-comparison.ts` compares a
+  mapped type over a brand with the brand's base. `src/emit/` turns the tree into
   statements, one module per concern; `src/field.ts` lists every switch a new
   kind needs. `src/index.ts` finds call sites and reads their options, and
   `src/detect.ts` recognizes surge's factories and brands.

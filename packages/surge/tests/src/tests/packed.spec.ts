@@ -88,6 +88,16 @@ function assertCFramesMatch(expected: CFrame, actual: CFrame, epsilon: number): 
 	}
 }
 
+// A mapped type over the brand that keeps every property as it is, and the
+// brand over a mapped type (Transformer 4.20 in docs/specs/transformer.md).
+interface Switches {
+	a: boolean;
+	b: boolean;
+}
+const readonlyPackedSerializer = createCodec<Readonly<DataType.Packed<Switches>>>();
+const packedReadonlySerializer = createCodec<DataType.Packed<Readonly<Switches>>>();
+const packedPartialSerializer = createCodec<DataType.Packed<Partial<Switches>>>();
+
 const FLAG_NAMES = ["f0", "f1", "f2", "f3", "f4", "f5", "f6", "f7", "f8", "f9"] as const;
 
 class PackedTest {
@@ -296,6 +306,22 @@ class PackedTest {
 			// element, and a byte of modes when present.
 			Assert.equal(1 + 2 + 1 + each.size() + (value.modes === undefined ? 0 : 1), buffer.len(bytes));
 			Assert.equal(undefined, difference(value, bitSetsSerializer.deserialize(bytes)));
+		}
+	}
+
+	@Fact
+	public packsAReadonlyBrandAndABrandOverAMappedType(): void {
+		const value = { a: true, b: false };
+		for (const serializer of [readonlyPackedSerializer, packedReadonlySerializer]) {
+			const bytes = serializer.serialize(value);
+			Assert.equal(1, buffer.len(bytes));
+			Assert.equal(undefined, difference(value, serializer.deserialize(bytes)));
+		}
+		for (const partial of [{}, { a: true }, { b: false }, { a: false, b: true }]) {
+			Assert.equal(
+				undefined,
+				difference(partial, packedPartialSerializer.deserialize(packedPartialSerializer.serialize(partial))),
+			);
 		}
 	}
 }

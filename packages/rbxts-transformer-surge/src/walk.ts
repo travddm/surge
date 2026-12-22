@@ -1,18 +1,21 @@
 import type ts from "typescript";
 
+import { BrandComparison } from "./brand-comparison";
 import { isFixedDatatype } from "./datatypes";
 import type { GuardRecord, SurgeBrand } from "./detect";
 import {
 	NUM_BRAND_WIDTHS,
+	WRAPPING_BRANDS,
 	getBrandBase,
 	getDataTypeBrand,
 	getSurgeBrand,
 	guardRecords,
 	isBrandMarker,
-	isBuiltinCollection,
 	isFromTypesPackage,
 	isGuardMarker,
+	isMapType,
 	isRobloxNominalType,
+	isSetType,
 } from "./detect";
 import type {
 	ComponentWidths,
@@ -204,10 +207,14 @@ export class TypeWalker {
 	private readonly unwritten = new WeakSet<Field>();
 	public readonly diagnostics: WalkDiagnostic[] = [];
 
+	private readonly comparison: BrandComparison;
+
 	public constructor(
 		private readonly typescript: typeof ts,
 		private readonly checker: ts.TypeChecker,
-	) {}
+	) {
+		this.comparison = new BrandComparison(typescript, checker);
+	}
 
 	private report(message: string, node: ts.Node): void {
 		this.diagnostics.push({ message, node });
@@ -277,12 +284,23 @@ export class TypeWalker {
 			// A re-aliased `Guarded` with no other brand: what the innermost
 			// application wraps is the type without any of them.
 			// A type that adds properties to it, by an intersection or an
-			// `extends`, is walked whole, as an object.
+			// `extends`, is walked whole, as an object. A mapped type that
+			// changes its properties would give the guard a value of another
+			// type.
 			const inner = records.find((record) => guardRecords(this.checker, record.value).length === 0);
-			field =
-				inner && !this.addsProperties(type, inner.value)
-					? this.walkType(inner.value, node, packed)
-					: this.walkType(type, node, packed);
+			if (
+				inner &&
+				(this.comparison.reshapesBrand(type, inner.value) || this.comparison.remapsMethod(type, inner.value))
+			) {
+				this.reportReshapedBrand(type, "Guarded", inner.value, node);
+				field = { kind: "blob" };
+				this.unwritten.add(field);
+			} else {
+				field =
+					inner && !this.addsProperties(type, inner.value)
+						? this.walkType(inner.value, node, packed)
+						: this.walkType(type, node, packed);
+			}
 		} else {
 			field = this.walkType(type, node, packed);
 		}
@@ -356,8 +374,10 @@ export class TypeWalker {
 	 * extends a guarded object adds, or a property declared again, as an
 	 * intersection that merges into one of `inner`'s gives. An intersection
 	 * with a guarded union distributes over it, so a union is compared member
-	 * by member. A primitive's properties are its methods, which no data
-	 * property adds to, so a primitive `inner` holds what `type` does.
+	 * by member. A primitive `inner` holds `type` where `type` is `inner`,
+	 * an intersection with it, or an object with none of its own properties,
+	 * as a mapped type over the `Guarded`, such as `Readonly`, gives: its
+	 * properties are the primitive's, mapped, and the brand markers.
 	 */
 	private addsProperties(type: ts.Type, inner: ts.Type): boolean {
 		const checker = this.checker;
@@ -369,13 +389,32 @@ export class TypeWalker {
 		}
 		const parts = inner.isIntersection() ? inner.types : [inner];
 		if (parts.some((part) => (part.flags & this.typescript.TypeFlags.Object) === 0)) {
-			return type !== inner && !(type.isIntersection() && type.types.includes(inner));
+			if (type === inner || (type.isIntersection() && type.types.includes(inner))) {
+				return false;
+			}
+			if ((type.flags & this.typescript.TypeFlags.Object) === 0) {
+				return true;
+			}
+			const innerNames = new Set(checker.getPropertiesOfType(inner).map((property) => property.escapedName));
+			const innerKeys = checker.getIndexInfosOfType(inner).map((info) => info.keyType);
+			return (
+				checker
+					.getPropertiesOfType(type)
+					.some((property) => !isBrandMarker(property) && !innerNames.has(property.escapedName)) ||
+				checker.getIndexInfosOfType(type).some((info) => !innerKeys.includes(info.keyType))
+			);
 		}
 		if (type.isUnion()) {
 			return true;
 		}
+		// Looked up by `escapedName`: `getPropertyOfType` would escape its `name`
+		// again, and never find a symbol-keyed member, such as the iterator of an
+		// array or a `Map`.
+		const innerProperties = new Map(
+			checker.getPropertiesOfType(inner).map((property) => [property.escapedName, property]),
+		);
 		const added = this.dataProperties(type).some((property) => {
-			const innerProperty = checker.getPropertyOfType(inner, property.name);
+			const innerProperty = innerProperties.get(property.escapedName);
 			if (innerProperty === undefined) {
 				return true;
 			}
@@ -394,6 +433,34 @@ export class TypeWalker {
 			checker
 				.getIndexInfosOfType(type)
 				.some((info) => !innerIndexes.some((i) => i.keyType === info.keyType && i.type === info.type))
+		);
+	}
+
+	/**
+	 * Reports `type`, which carries the brand property of `DataType.<brand>`
+	 * but holds values that are not `base`'s, the type the brand is applied
+	 * over ({@link BrandComparison.reshapesBrand}). The brand would encode
+	 * `base` as it is, and a guard would be given a value that is not a `base`.
+	 * A brand that wraps its argument, and `Guarded`, take the mapped type
+	 * inside them, except `Quantized`, whose argument must be a `CFrame`. A
+	 * brand that fixes its value type, as `Vector3D` and `Range` do, has no
+	 * place for it.
+	 */
+	private reportReshapedBrand(type: ts.Type, brand: string, base: ts.Type, node: ts.Node): void {
+		const checker = this.checker;
+		// The brand's other type parameters, for the advice, by brand.
+		const rest: Readonly<Record<string, string>> = { Packed: "", Length: ", L", Exact: ", N", Guarded: ", K" };
+		const wraps = brand === "Guarded" || WRAPPING_BRANDS.has(brand);
+		const inside = rest[brand];
+		this.report(
+			`"${checker.typeToString(type)}" changes the properties of the type "DataType.${brand}" ` +
+				`${wraps ? "wraps" : "encodes"}, "${checker.typeToString(base)}", which the brand writes as it is -- ` +
+				`a property made optional or left out would still be written. ` +
+				(inside !== undefined
+					? `Apply the mapped type to the brand's argument instead, as in ` +
+						`"DataType.${brand}<Partial<T>${inside}>".`
+					: `Remove the mapped type: a "${checker.typeToString(base)}" is written whole.`),
+			node,
 		);
 	}
 
@@ -472,6 +539,13 @@ export class TypeWalker {
 		// before anything else can misclassify them (a plain `number & {...}`
 		// brand would otherwise just look like `number`).
 		const surgeBrand = getSurgeBrand(checker, type);
+		const base = surgeBrand && getBrandBase(this.typescript, checker, type, surgeBrand);
+		if (surgeBrand && base && this.comparison.reshapesBrand(type, base)) {
+			this.reportReshapedBrand(type, surgeBrand.name, base, node);
+			const blob: Field = { kind: "blob" };
+			this.unwritten.add(blob);
+			return blob;
+		}
 		if (surgeBrand !== undefined && this.reportAddedProperties(type, surgeBrand, node)) {
 			const blob: Field = { kind: "blob" };
 			this.unwritten.add(blob);
@@ -645,7 +719,7 @@ export class TypeWalker {
 			return this.walkArrayOrTuple(type, node, packed);
 		}
 
-		if (this.isMapType(type) || this.isSetType(type)) {
+		if (isMapType(type) || isSetType(type)) {
 			return this.walkMapOrSet(type, node, packed);
 		}
 
@@ -1051,8 +1125,8 @@ export class TypeWalker {
 		return (
 			checker.isArrayType(type) ||
 			checker.isTupleType(type) ||
-			this.isMapType(type) ||
-			this.isSetType(type) ||
+			isMapType(type) ||
+			isSetType(type) ||
 			(checker.getPropertiesOfType(type).length === 0 && checker.getIndexInfosOfType(type).length > 0)
 		);
 	}
@@ -1475,15 +1549,6 @@ export class TypeWalker {
 
 	// ---- map / set / record (unified `dict`) -----------------------------
 
-	private isMapType(type: ts.Type): boolean {
-		const symbol = type.symbol;
-		return (symbol?.name === "Map" || symbol?.name === "ReadonlyMap") && isBuiltinCollection(symbol.declarations);
-	}
-	private isSetType(type: ts.Type): boolean {
-		const symbol = type.symbol;
-		return (symbol?.name === "Set" || symbol?.name === "ReadonlySet") && isBuiltinCollection(symbol.declarations);
-	}
-
 	// A `Map`, a `Set` or an index signature can hold itself, as in
 	// `interface D { [k: string]: D }`, with no object type of properties or
 	// union on the cycle to stop it, so each is guarded as an array is.
@@ -1493,7 +1558,7 @@ export class TypeWalker {
 
 	private walkMapOrSetBody(type: ts.Type, node: ts.Node, packed: boolean): Field {
 		const checker = this.checker;
-		const isSet = this.isSetType(type);
+		const isSet = isSetType(type);
 		const typeArgs = checker.getTypeArguments(type as ts.TypeReference);
 		const keyField = this.walk(typeArgs[0], node, packed);
 		const members = isSet && packed ? setMembers(keyField) : undefined;

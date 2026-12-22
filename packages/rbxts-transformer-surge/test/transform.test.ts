@@ -379,6 +379,23 @@ describe("transform diagnostics", () => {
 		}
 	});
 
+	// "Partial" over the brand keeps its brand property, so the brand would
+	// write every property as required.
+	test("a mapped type over DataType.Packed reports a diagnostic, and the call is left untransformed", () => {
+		const source = `import { DataType, createCodec } from "@rbxts/surge";
+			interface Flags { a: boolean; b: boolean; }
+			const s = createCodec<Partial<DataType.Packed<Flags>>>();`;
+		const { printed, diagnostics, cleanup } = runTransform(source);
+		try {
+			expect(diagnostics.map((diagnostic) => diagnostic.messageText)).toEqual([
+				expect.stringContaining('changes the properties of the type "DataType.Packed" wraps'),
+			]);
+			expect(printed).not.toContain("__surge_");
+		} finally {
+			cleanup();
+		}
+	});
+
 	// A serializer is generated for one concrete type. Transformed, an
 	// unconstrained parameter became a blob serializer, and a constrained one
 	// a serializer for its constraint that dropped every other property.
@@ -1177,6 +1194,22 @@ describe("transform guards option", () => {
 			expect(printed.includes(WRITE_REJECTS)).toBe(write);
 		} finally {
 			cleanup();
+		}
+	});
+
+	// A mapped type over a `Guarded` on a collection reaches the guard as the
+	// mapped type, and roblox-ts type-checks that call.
+	test.each([
+		["number[]", "readonly number[]"],
+		["[number, string]", "readonly [number, string]"],
+		["Map<string, number>", "ReadonlyMap<string, number>"],
+		["Set<string>", "ReadonlySet<string>"],
+	])("the generated code for a Readonly over a Guarded %s type-checks", (mutable, readonly) => {
+		for (const base of [mutable, readonly]) {
+			const source = `import { DataType, createCodec } from "@rbxts/surge";
+				interface P { v: Readonly<DataType.Guarded<${base}, "k">>; }
+				const s = createCodec<P>({ readChecks: true, writeChecks: true, guards: { k: (v) => v !== undefined } });`;
+			expect(typeErrorsOfGeneratedCode(source)).toEqual([]);
 		}
 	});
 
