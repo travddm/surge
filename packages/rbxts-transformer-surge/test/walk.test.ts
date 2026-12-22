@@ -1380,6 +1380,7 @@ describe("TypeWalker a mapped type over a brand", () => {
 						? { readonly [K in keyof T]: K extends \`_surge_\${string}\` ? T[K] : ReadonlyCollections<T[K]> }
 						: T;
 			interface Rows { m: Map<string, F[]> }
+			type AnyFn<T> = { [K in keyof T]: K extends \`_surge_\${string}\` ? T[K] : (...args: any[]) => any };
 			interface Maybe { a: boolean | undefined; b?: number }
 			interface Held { m: Map<string, F>; s: ReadonlySet<"x" | "y">; xs: Map<string, Set<string>>[] }
 			type Grow<T, N> =
@@ -1442,6 +1443,15 @@ describe("TypeWalker a mapped type over a brand", () => {
 		"KeepMarkerPartial<DataType.Packed<H>>",
 		`KeepMarkerPartial<DataType.Guarded<H, "k">>`,
 		`Ch<DataType.Packed<H>, "m", Omit<Map<string, F>, "get">>`,
+		// Every member a function, the brand's marker `_nominal_Map` included.
+		"AnyFn<DataType.Packed<Map<string, F>>>",
+		"AnyFn<DataType.Packed<Set<string>>>",
+		"AnyFn<DataType.Packed<ReadonlyMap<string, F>>>",
+		`AnyFn<DataType.Guarded<Map<string, F>, "k">>`,
+		`AnyFn<DataType.Guarded<Set<string>, "k">>`,
+		`Ch<DataType.Packed<H>, "m", AnyFn<Map<string, F>>>`,
+		// Every field optional at the top, a required one inside.
+		"DeepPartial<DataType.Packed<{ video?: { a: boolean } }>>",
 		`Ch<DataType.Packed<H>, "m", DeepReadonly<Set<string>>>`,
 		`Ch<DataType.Packed<HS>, "s", DeepReadonly<Map<"x" | "y", true>>>`,
 		`Ch<DataType.Packed<H>, "m", Readonly<Map<string, Partial<F>>>>`,

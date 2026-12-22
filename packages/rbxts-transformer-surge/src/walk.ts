@@ -654,10 +654,10 @@ export class TypeWalker {
 	}
 
 	/**
-	 * Whether the function `type` is assignable to `base`, a method of a
-	 * `Map` or a `Set`, or takes and returns types that hold `base`'s
-	 * ({@link holds}), also in the callback of `forEach`. Assignability alone
-	 * fails for a value type that differs in `readonly`, as
+	 * Whether the function `type` is assignable to `base`, a member of a `Map`
+	 * or a `Set`, or, where `base` is a method, takes and returns types that
+	 * hold `base`'s ({@link holds}), also in the callback of `forEach`.
+	 * Assignability alone fails for a value type that differs in `readonly`, as
 	 * `readonly string[]` does from `string[]`. An iterator is compared by its
 	 * type arguments, since its one property is a function, which
 	 * {@link reshapesMember} skips.
@@ -679,6 +679,7 @@ export class TypeWalker {
 			const [baseSignature] = baseType.getCallSignatures();
 			return (
 				signature !== undefined &&
+				baseSignature !== undefined &&
 				overloads.length === 0 &&
 				signature.parameters.length === baseSignature.parameters.length &&
 				signature.parameters.every((parameter, index) => {
