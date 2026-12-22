@@ -149,6 +149,14 @@ code, so its figures without it are from a process run without that option. Each
 is the lowest and highest reading, in the native set for
 `luau.exe`, from `native-check.tsv`.
 
+Studio was also started with `FFlagLuauCodegen=True` on its command line, to time
+native code there. Its launch parser knows an undocumented `flags` argument, and
+four forms of it were tried: the pair itself, a JSON object, the path of a JSON
+file, and the pair beside `--skipHttpFFlags`. Studio started with each and ran
+interpreted. In the last of three readings the `--!native` arithmetic took 5.81 to
+5.86 µs and the plain 5.72 to 5.92 µs (`launch-flag-check.tsv`). So this
+paper has no native timing of Studio 0.751.
+
 ### The two copies and the controls
 
 | Set    | Encode, rows   | Decode, rows   | Encode, wide   | Decode, wide   | Controls, quartiles |
@@ -380,6 +388,7 @@ All in [data/loops-and-locals-again/](data/loops-and-locals-again/):
   `node analyze.cjs studio native-second native-second-strict-off` prints the
   tables' figures, and takes `native-first`, `native-first-strict-off` and `lune`
   too.
+- `launch-flag-check.tsv`: the kernels under each form of the launch argument.
 - `native-check.tsv`, `studio-flags.tsv` and `luau-flags.tsv`: the kernels, and
   the flags Studio and `luau.exe` ran with. `checks.tsv`: the bytes and round
   trips of the first process of each set.
