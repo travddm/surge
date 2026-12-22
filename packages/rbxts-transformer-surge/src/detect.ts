@@ -95,6 +95,18 @@ export function isBuiltinCollection(declarations: ts.Declaration[] | undefined):
 	return isFromPackage(declarations, "@rbxts/compiler-types") || isFromPackage(declarations, "typescript");
 }
 
+/** Whether `type` is the built-in `Map` or `ReadonlyMap`, not a user type of either name. */
+export function isMapType(type: ts.Type): boolean {
+	const symbol = type.symbol;
+	return (symbol?.name === "Map" || symbol?.name === "ReadonlyMap") && isBuiltinCollection(symbol.declarations);
+}
+
+/** Whether `type` is the built-in `Set` or `ReadonlySet`, not a user type of either name. */
+export function isSetType(type: ts.Type): boolean {
+	const symbol = type.symbol;
+	return (symbol?.name === "Set" || symbol?.name === "ReadonlySet") && isBuiltinCollection(symbol.declarations);
+}
+
 /**
  * Resolves a call expression's callee to its canonical declaration --
  * following `checker.getAliasedSymbol` through any re-export/import alias --

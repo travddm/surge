@@ -97,9 +97,10 @@ as a tuple's `length`, so each is a 4.20 diagnostic.
 
 ## How, briefly
 
-- The comparison is `holds` in `src/walk.ts`, and what a type adds is
-  `addsProperties` and `reportAddedProperties` there. A check for added data
-  cannot accept a type because it is assignable.
+- The comparison is `BrandComparison` in `src/brand-comparison.ts`, and what
+  a type adds is `addsProperties` and `reportAddedProperties` in
+  `src/walk.ts`. A check for added data cannot accept a type because it is
+  assignable.
 - **It must not overflow the stack on a type that expands.** A mapped type,
   or an interface such as `interface G<T> { next?: G<T[]> }` over a base with
   a recursive `next`, gives a new type at every level. TypeScript accepts
