@@ -68,8 +68,11 @@ interface WithDatatypes {
 }
 const datatypesSerializer = createCodec<WithDatatypes>();
 
+const axisAngleSerializer = createCodec<DataType.Transform<DataType.AxisAngle>>();
+const narrowAxisAngleSerializer = createCodec<DataType.Transform<DataType.i16, DataType.AxisAngle>>();
+
 interface WithQuantized {
-	placement: DataType.Quantized<CFrame>;
+	placement: DataType.Transform<DataType.Quantized>;
 }
 const quantizedSerializer = createCodec<WithQuantized>();
 
@@ -350,13 +353,15 @@ class RobloxTest {
 		}
 	}
 
+	// The default form writes the twelve f32s a `CFrame` holds, so it comes back
+	// as the `CFrame` that was written, by `==` and by each component.
 	@Fact
-	public roundTripsACFrameRotationWithinF32Precision(): void {
+	public roundTripsACFrameExactly(): void {
 		const rng = new Rng(12);
-		for (const _ of $range(1, 100)) {
-			const placement = CFrame.Angles(rng.next() * 6 - 3, rng.next() * 6 - 3, rng.next() * 6 - 3).add(
-				randomVector3(rng),
-			);
+		for (const _ of $range(1, 200)) {
+			const placement = CFrame.Angles(rng.next() * 6 - 3, rng.next() * 6 - 3, rng.next() * 6 - 3)
+				.mul(CFrame.Angles(rng.next() * 6 - 3, rng.next() * 6 - 3, rng.next() * 6 - 3))
+				.add(randomVector3(rng));
 			const value: WithDatatypes = {
 				position: Vector3.zero,
 				offset: Vector2.zero,
@@ -367,10 +372,35 @@ class RobloxTest {
 			};
 			const buffer = datatypesSerializer.serialize(value);
 			const result = datatypesSerializer.deserialize(buffer).placement;
+			Assert.true(placement === result);
 			const expectedComponents = [...placement.GetComponents()];
 			const actualComponents = [...result.GetComponents()];
 			for (const i of $range(0, 11)) {
-				Assert.fuzzyEqual(expectedComponents[i], actualComponents[i], 0.0001);
+				Assert.equal(expectedComponents[i], actualComponents[i]);
+			}
+		}
+	}
+
+	@Fact
+	public roundTripsAnAxisAngleRotationWithinF32Precision(): void {
+		const rng = new Rng(12);
+		for (const _ of $range(1, 100)) {
+			const placement = CFrame.Angles(rng.next() * 6 - 3, rng.next() * 6 - 3, rng.next() * 6 - 3).add(
+				new Vector3(rng.int(-32768, 32767), rng.int(-32768, 32767), rng.int(-32768, 32767)),
+			);
+			const bytes = axisAngleSerializer.serialize(placement);
+			Assert.equal(24, buffer.len(bytes));
+			const narrow = narrowAxisAngleSerializer.serialize(placement);
+			Assert.equal(18, buffer.len(narrow));
+			const expectedComponents = [...placement.GetComponents()];
+			for (const result of [
+				axisAngleSerializer.deserialize(bytes),
+				narrowAxisAngleSerializer.deserialize(narrow),
+			]) {
+				const actualComponents = [...result.GetComponents()];
+				for (const i of $range(0, 11)) {
+					Assert.fuzzyEqual(expectedComponents[i], actualComponents[i], 0.0001);
+				}
 			}
 		}
 	}

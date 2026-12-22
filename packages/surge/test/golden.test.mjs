@@ -118,37 +118,48 @@ test("a tagged-union read builds the variant literal with its tag, not a copy of
 
 // Regression check for the single CFrame reservation. What it was measured as worth is in
 // docs/research/generated-code-against-hand-written.md.
-test("an unpacked CFrame reserves its 24 bytes once, not 12 bytes twice", () => {
+test("an unpacked CFrame reserves its 48 bytes once, not the position's 12 and then the rotation's 36", () => {
 	const luau = readCompiledLuau("tests/coverage.spec.luau");
-	// The rotation vector's last component, written into the same reservation
-	// the position was: an offset of 20 exists only when the two halves share
-	// one reservation.
-	assert.match(luau, /buffer[.]writef32[(]__surge_scratch, pos[0-9]+ [+] 20,/);
-	assert.match(luau, /buffer[.]readf32[(]__surge_input, pos[0-9]+ [+] 20[)]/);
+	// The matrix's last component, written into the same reservation the
+	// position was: an offset of 44 exists only when the two halves share one
+	// reservation.
+	assert.match(luau, /buffer[.]writef32[(]__surge_scratch, pos[0-9]+ [+] 44, r22[0-9]+[)]$/m);
+	assert.match(luau, /buffer[.]readf32[(]__surge_input, pos[0-9]+ [+] 44[)]/);
 	// The `CFrame` variant of `PlacementOrLabel` shares its reservation with
-	// its index, at the head of the buffer, so its last component is at 21.
-	assert.match(luau, /buffer[.]writef32[(]__surge_scratch, 21, rv[0-9]+[.]Z[)]$/m);
-	assert.match(luau, /buffer[.]readf32[(]__surge_input, 21[)][)]$/m);
+	// its index, at the head of the buffer, so its last component is at 45.
+	assert.match(luau, /buffer[.]writef32[(]__surge_scratch, 45, r22[0-9]+[)]$/m);
+	assert.match(luau, /buffer[.]readf32[(]__surge_input, 45[)][)]$/m);
 });
 
 // Regression check for the single read of a CFrame's position. What it was
 // measured as worth is in docs/research/per-element-encode.md.
-test("an unpacked CFrame reads its Position once for its three components", () => {
+test("a CFrame in the axis-angle form reads its Position once for its three components", () => {
 	const luau = readCompiledLuau("tests/coverage.spec.luau");
 	assert.match(luau, /local position[0-9]+ = [a-zA-Z_0-9.]+[.]Position$/m);
-	assert.match(luau, /buffer[.]writef32[(]__surge_scratch, pos[0-9]+ [+] 8, position[0-9]+[.]Z[)]/);
+	assert.match(luau, /buffer[.]writef32[(]__surge_scratch, (pos[0-9]+ [+] )?[0-9]+, position[0-9]+[.]Z[)]/);
 	assert.doesNotMatch(luau, /buffer[.]write[a-z0-9]+[(]__surge_scratch, .*[.]Position[.][XYZ]/);
 });
 
 // Regression check for the single constructor of a CFrame's read (Transformer 5.27). What it was
 // measured as worth is in docs/research/enum-and-cframe-rows.md.
-test("an unpacked CFrame is read into one constructor from a quaternion", () => {
+test("a CFrame in the axis-angle form is read into one constructor from a quaternion", () => {
 	const luau = readCompiledLuau("tests/coverage.spec.luau");
 	assert.match(
 		luau,
-		/CFrame[.]new[(]buffer[.]readf32[(]__surge_input, pos[0-9]+[)], .*, math[.]cos[(]angle[0-9]+ [*] 0[.]5[)][)]$/m,
+		/CFrame[.]new[(]buffer[.]readf32[(]__surge_input, (pos)?[0-9]+[)], .*, math[.]cos[(]angle[0-9]+ [*] 0[.]5[)][)]$/m,
 	);
 	assert.doesNotMatch(luau, /CFrame[.]fromAxisAngle[(]/);
+});
+
+// The default form takes its twelve numbers from one engine call, and reads
+// them back into one constructor (Transformer 5.27).
+test("an unpacked CFrame is written from one GetComponents and read into one constructor", () => {
+	const luau = readCompiledLuau("tests/coverage.spec.luau");
+	assert.match(
+		luau,
+		/local x[0-9]+, y[0-9]+, z[0-9]+, r00[0-9]+, .*, r22[0-9]+ = [a-zA-Z_0-9.]+:GetComponents[(][)]$/m,
+	);
+	assert.match(luau, /CFrame[.]new[(](buffer[.]readf32[(]__surge_input, pos[0-9]+( [+] [0-9]+)?[)](, )?){12}[)]/);
 });
 
 // Regression check for the shared reservation. What it was measured as worth is in
@@ -613,7 +624,7 @@ test("generated code imports its helpers from the package's abi module", () => {
 	assert.match(luau, /"@rbxts", "surge", "out", "abi"\)$/m);
 	// The package's own exports hold the consumer API and no helper.
 	const index = readFileSync(join(here, "..", "out", "index.d.ts"), "utf8");
-	for (const name of ["finishWrite", "grow", "writePackedCFrame", "readPackedCFrame"]) {
+	for (const name of ["finishWrite", "grow", "writePackedMatrix", "readPackedMatrix"]) {
 		assert.doesNotMatch(index, new RegExp(`\\b${name}\\b`), `index.d.ts exports ${name}`);
 	}
 });

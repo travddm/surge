@@ -121,7 +121,7 @@ describe("transform (end-to-end)", () => {
 				c: DataType.Packed<{ x: boolean }>;
 				d: DataType.Vector3D<DataType.i16>;
 				e: DataType.Transform<DataType.i16>;
-				f: DataType.Quantized<CFrame>;
+				f: DataType.Transform<DataType.Quantized>;
 				g: DataType.Range<0, 100, DataType.u8>;
 			}`,
 			false,
@@ -669,7 +669,7 @@ describe("transform generated code", () => {
 		expect(errors).toEqual([]);
 	});
 
-	test("the generated code for ranges, quantized rotations and bit sets passes the type check", () => {
+	test("the generated code for ranges, each form of a rotation and bit sets passes the type check", () => {
 		for (const options of ["", "{ writeChecks: true }"]) {
 			const errors = typeErrorsOfGeneratedCode(
 				`import { DataType, createCodec } from "@rbxts/surge";
@@ -679,8 +679,10 @@ describe("transform generated code", () => {
 					ratio: DataType.Range<0, 1, DataType.f32>;
 					scores: Map<DataType.Range<1, 500, DataType.u16>, DataType.Range<-1, 1>>;
 					turn: -1 | 0 | 1;
-					placement: DataType.Quantized<CFrame>;
-					narrow?: DataType.Quantized<DataType.Transform<DataType.i16>>;
+					placement: CFrame;
+					turned: DataType.Transform<DataType.AxisAngle>;
+					narrow?: DataType.Transform<DataType.i16, DataType.Quantized>;
+					placements: DataType.Packed<[CFrame, DataType.Transform<DataType.AxisAngle>, DataType.Transform<DataType.Quantized>]>;
 					flags: DataType.Packed<{ tags: Set<"a" | "b" | "c" | "d" | "e" | "f" | "g" | "h" | "i">; modes?: ReadonlySet<1 | -2 | true>; each: Array<Set<"x">> }>;
 				}
 				export const s = createCodec<T>(${options});`,

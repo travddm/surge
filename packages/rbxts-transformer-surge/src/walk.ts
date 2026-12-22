@@ -1,7 +1,7 @@
 import type ts from "typescript";
 
 import { BrandComparison } from "./brand-comparison";
-import { componentWidths, transformField } from "./component-brands";
+import { componentWidths, reportRotationForm, transformField } from "./component-brands";
 import { isFixedDatatype } from "./datatypes";
 import type { GuardRecord, SurgeBrand } from "./detect";
 import {
@@ -16,6 +16,7 @@ import {
 	isGuardMarker,
 	isMapType,
 	isRobloxNominalType,
+	isRotationForm,
 	isSetType,
 } from "./detect";
 import type {
@@ -441,9 +442,8 @@ export class TypeWalker {
 	 * over ({@link BrandComparison.reshapesBrand}). The brand would encode
 	 * `base` as it is, and a guard would be given a value that is not a `base`.
 	 * A brand that wraps its argument, and `Guarded`, take the mapped type
-	 * inside them, except `Quantized`, whose argument must be a `CFrame`. A
-	 * brand that fixes its value type, as `Vector3D` and `Range` do, has no
-	 * place for it.
+	 * inside them. A brand that fixes its value type, as `Vector3D` and
+	 * `Range` do, has no place for it.
 	 */
 	private reportReshapedBrand(type: ts.Type, brand: string, base: ts.Type, node: ts.Node): void {
 		const checker = this.checker;
@@ -533,6 +533,15 @@ export class TypeWalker {
 			return { kind: "blob" };
 		}
 
+		// A form of `Transform`'s rotation, before anything reads it as an object
+		// or as a brand: a union of forms is one with a tag, to the union rows.
+		if (isRotationForm(checker, type)) {
+			reportRotationForm(checker, type, (message) => this.report(message, node));
+			const blob: Field = { kind: "blob" };
+			this.unwritten.add(blob);
+			return blob;
+		}
+
 		// `DataType.*` brands are detected by alias identity (detect.ts),
 		// independent of the structural checks below, so they must be checked
 		// before anything else can misclassify them (a plain `number & {...}`
@@ -573,13 +582,10 @@ export class TypeWalker {
 			return components === undefined ? { kind: "vector3" } : { kind: "vector3", components };
 		}
 		if (surgeBrand?.name === "Transform") {
-			return transformField(surgeBrand.args, packed, (message) => this.report(message, node));
+			return transformField(checker, surgeBrand.args, packed, (message) => this.report(message, node));
 		}
 		if (surgeBrand?.name === "Range") {
 			return this.walkRange(surgeBrand.args, node);
-		}
-		if (surgeBrand?.name === "Quantized") {
-			return this.walkQuantized(surgeBrand.args, node, packed);
 		}
 		if (surgeBrand && NUM_BRAND_WIDTHS.has(surgeBrand.name)) {
 			return { kind: "num", width: surgeBrand.name as NumWidth };
@@ -1298,39 +1304,6 @@ export class TypeWalker {
 				);
 				return field;
 		}
-	}
-
-	// ---- DataType.Quantized<T> --------------------------------------------
-
-	/**
-	 * `DataType.Quantized<T>` writes a `CFrame`'s rotation as three i16s
-	 * instead of three f32s, and leaves its position to `T`, which may be a
-	 * `Transform`. Inside `Packed<T>` the rotation goes through
-	 * `writePackedCFrame` instead, so there is nothing for it to set.
-	 */
-	private walkQuantized(args: readonly ts.Type[], node: ts.Node, packed: boolean): Field {
-		const [innerType] = args;
-		if (!innerType) {
-			return { kind: "blob" };
-		}
-		const field = this.walk(innerType, node, packed);
-		if (field.kind !== "cframe") {
-			if (this.unwritten.has(field)) {
-				return field;
-			}
-			this.report(`"DataType.Quantized" applies to a CFrame, and "${field.kind}" is not one.`, node);
-			return field;
-		}
-		if (field.packed) {
-			this.report(
-				`"DataType.Quantized" has nothing to set on a CFrame inside "DataType.Packed" -- the packed ` +
-					`form writes the rotation through a runtime function, and only when its header does not ` +
-					`already give it.`,
-				node,
-			);
-			return field;
-		}
-		return { ...field, quantized: true };
 	}
 
 	// ---- DataType.Range<Min, Max, W> --------------------------------------

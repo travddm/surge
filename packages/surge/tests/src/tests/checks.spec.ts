@@ -78,6 +78,8 @@ interface WithPackedCFrame {
 	placement: DataType.Packed<{ at: CFrame }>;
 }
 const packedCFrame = createCodec<WithPackedCFrame>({ readChecks: true });
+const packedAxisAngle = createCodec<DataType.Packed<DataType.Transform<DataType.AxisAngle>>>({ readChecks: true });
+const packedQuantized = createCodec<DataType.Packed<DataType.Transform<DataType.Quantized>>>({ readChecks: true });
 
 interface WithEnum {
 	material: Enum.Material;
@@ -131,6 +133,7 @@ interface Widths {
 	cursor: DataType.Vector2D<DataType.u16>;
 	velocity: DataType.Vector3D<DataType.i16>;
 	spawn: DataType.Transform<DataType.u8>;
+	turned: DataType.Transform<DataType.u8, DataType.AxisAngle>;
 }
 const widths = createCodec<Widths>({ writeChecks: true });
 const widthsUnchecked = createCodec<Widths>();
@@ -143,6 +146,7 @@ function widthsValue(): Widths {
 		cursor: new Vector2(0, 65535),
 		velocity: new Vector3(1, -2, 3),
 		spawn: new CFrame(1, 2, 3),
+		turned: new CFrame(1, 2, 3),
 	};
 }
 
@@ -297,14 +301,25 @@ class ChecksTest {
 
 	@Fact
 	public rejectsATruncatedPackedCFrame(): void {
-		// An arbitrary rotation away from the origin takes all 25 bytes.
-		const value: WithPackedCFrame = { placement: { at: CFrame.Angles(0.1, 0.2, 0.3).add(new Vector3(1, 2, 3)) } };
+		// An arbitrary rotation away from the origin takes all 49 bytes.
+		const at = CFrame.Angles(0.1, 0.2, 0.3).add(new Vector3(1, 2, 3));
+		const value: WithPackedCFrame = { placement: { at } };
 		const full = hex(packedCFrame.serialize(value));
-		Assert.equal(25 * 2, full.size());
+		Assert.equal(49 * 2, full.size());
 		for (const bytes of $range(0, full.size() / 2 - 1)) {
 			assertRejected(() => packedCFrame.deserialize(unhex(full.sub(1, bytes * 2))));
 		}
 		Assert.undefined(rejection(() => packedCFrame.deserialize(unhex(full))));
+		// The other forms take 25 bytes and 19, and the bound follows the form.
+		for (const [codec, size] of [
+			[packedAxisAngle, 25],
+			[packedQuantized, 19],
+		] as const) {
+			const whole = hex(codec.serialize(at));
+			Assert.equal(size * 2, whole.size());
+			assertRejected(() => codec.deserialize(unhex(whole.sub(1, -3))));
+			Assert.undefined(rejection(() => codec.deserialize(unhex(whole))));
+		}
 	}
 
 	// Header 0x38 is rotation code 24, which names no rotation, at the origin;
@@ -403,6 +418,7 @@ class ChecksTest {
 		assertRejected(() => widths.serialize({ ...widthsValue(), velocity: new Vector3(0, 40000, 0) }));
 		assertRejected(() => widths.serialize({ ...widthsValue(), velocity: new Vector3(0.5, 0, 0) }));
 		assertRejected(() => widths.serialize({ ...widthsValue(), spawn: new CFrame(300, 0, 0) }));
+		assertRejected(() => widths.serialize({ ...widthsValue(), turned: new CFrame(0, 300, 0) }));
 		// A float width holds any number, a NaN included.
 		Assert.undefined(rejection(() => widths.serialize({ ...widthsValue(), ratio: 1e30 })));
 		Assert.undefined(rejection(() => widths.serialize({ ...widthsValue(), ratio: 0 / 0 })));

@@ -128,16 +128,21 @@ type WideCells = { [K in `c${Digit}${Digit}`]: Cell };
 const CELL_COUNT = 100;
 const wideCellsSerializer = createCodec<WideCells>();
 
-// Transformer 5.5: a run counts the locals each property declares, five for a
-// CFrame and six for a quantized one. Counted as one each, 31 CFrames next to
-// the 32 locals sixteen strings bind ahead of a sized result (5.20) took
+// Transformer 5.5: a run counts the locals each property declares, thirteen
+// for a CFrame, five in the axis-angle form and six in the quantized one.
+// Counted as one each, 31 CFrames next to the 32 locals sixteen strings bind ahead of a sized result (5.20) took
 // `serialize` past Luau's 200 locals.
 type Labels = { [K in `s${"0" | "1"}${"0" | "1" | "2" | "3" | "4" | "5" | "6" | "7"}`]: string };
 type FrameKey = `c${"0" | "1" | "2"}${Digit}` | "c30";
 type Frames = { [K in FrameKey]: CFrame };
-type QuantizedFrames = { [K in FrameKey]: DataType.Quantized<CFrame> };
+type QuantizedFrames = { [K in FrameKey]: DataType.Transform<DataType.Quantized> };
 interface LabelledQuantizedFrames extends Labels, QuantizedFrames {}
 const labelledQuantizedFramesSerializer = createCodec<LabelledQuantizedFrames>();
+interface LabelledFrames extends Labels, Frames {}
+const labelledFramesSerializer = createCodec<LabelledFrames>();
+type AxisAngleFrames = { [K in FrameKey]: DataType.Transform<DataType.AxisAngle> };
+interface LabelledAxisAngleFrames extends Labels, AxisAngleFrames {}
+const labelledAxisAngleFramesSerializer = createCodec<LabelledAxisAngleFrames>();
 interface LabelledFrameSets {
 	meta: Labels;
 	frames: Frames;
@@ -423,6 +428,12 @@ class CoverageTest {
 			frames[string.format("c%02d", i)] = new CFrame(i, i + 1, i + 2);
 			both[string.format("c%02d", i)] = new CFrame(i, i + 1, i + 2);
 		}
+		const matrices = both as unknown as LabelledFrames;
+		const matricesBuf = labelledFramesSerializer.serialize(matrices);
+		Assert.equal(undefined, difference(matrices, labelledFramesSerializer.deserialize(matricesBuf)));
+		const turned = both as unknown as LabelledAxisAngleFrames;
+		const turnedBuf = labelledAxisAngleFramesSerializer.serialize(turned);
+		Assert.equal(undefined, difference(turned, labelledAxisAngleFramesSerializer.deserialize(turnedBuf)));
 		const quantized = both as unknown as LabelledQuantizedFrames;
 		const quantizedBuf = labelledQuantizedFramesSerializer.serialize(quantized);
 		Assert.equal(undefined, difference(quantized, labelledQuantizedFramesSerializer.deserialize(quantizedBuf)));

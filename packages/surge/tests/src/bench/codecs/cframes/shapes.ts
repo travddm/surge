@@ -18,6 +18,16 @@ export interface Transforms {
 }
 
 /**
+ * The same rotations in surge's 24-byte `AxisAngle` form, which is the form
+ * fbs gives every `CFrame`. serio's cell writes its `CFrame` as the CFrame
+ * array's does, so that a scoped run has two controls (Benchmark harness 9.3
+ * in docs/specs/benchmark-harness.md).
+ */
+export interface AxisAngleTransforms {
+	list: Array<DataType.Transform<DataType.AxisAngle>>;
+}
+
+/**
  * The same rotations in surge's 18-byte `Quantized` form. fbs and serio have
  * no such brand, so their cells write their `CFrame` as the CFrame array's do:
  * serio quantized to 18 bytes as it always is, which is the comparison, and
@@ -26,5 +36,5 @@ export interface Transforms {
  * full width too, and the CFrame array row times them on the same rotations.
  */
 export interface QuantizedTransforms {
-	list: Array<DataType.Quantized<CFrame>>;
+	list: Array<DataType.Transform<DataType.Quantized>>;
 }

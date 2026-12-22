@@ -1,5 +1,5 @@
 /** The fixed numbers and injected names the emitter's modules share. */
-import type { ComponentWidths, NumWidth, Vector2Widths } from "../field";
+import type { ComponentWidths, NumWidth, RotationForm, Vector2Widths } from "../field";
 import { DEFAULT_COMPONENT_WIDTH } from "../field";
 
 /** What a `vector3`'s or a `cframe` position's absent widths mean. */
@@ -115,14 +115,18 @@ export const READ_BLOB_INDEX = importAlias("readBlobIndex");
  * fewer.
  */
 export const INITIAL_CAPACITY = 64;
-/** The largest form `writePackedCFrame` can write: header, position, rotation. */
-export const PACKED_CFRAME_MAX_BYTES = 25;
-// A `cframe`'s rotation is an f32 axis-angle triple, or an i16 triple under
-// `DataType.Quantized`. `DataType.Transform` sets the widths of the position,
-// and of nothing else.
-export const ROTATION_BYTES = 12;
-export const QUANTIZED_ROTATION_BYTES = 6;
-export const QUANTIZED_COMPONENTS: ComponentWidths = ["i16", "i16", "i16"];
+/**
+ * The widths of the numbers each form of a `cframe`'s rotation writes (Wire
+ * format 7.4 in docs/specs/wire-format.md): the nine rotation components of
+ * `GetComponents`, or the three components of the axis times the angle.
+ */
+export const ROTATION_WIDTHS: Readonly<Record<RotationForm, readonly NumWidth[]>> = {
+	Matrix: ["f32", "f32", "f32", "f32", "f32", "f32", "f32", "f32", "f32"],
+	AxisAngle: ["f32", "f32", "f32"],
+	Quantized: ["i16", "i16", "i16"],
+};
+/** The bytes a packed `CFrame`'s position takes where its header does not give it: 3 f32s (Wire format 8.6). */
+export const PACKED_POSITION_BYTES = 12;
 /**
  * What an axis-angle component is multiplied by before it is rounded to an
  * i16 (Wire format 7.4 in docs/specs/wire-format.md). A

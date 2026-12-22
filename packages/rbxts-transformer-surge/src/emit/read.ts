@@ -2,20 +2,10 @@
 import type ts from "typescript";
 
 import { FIXED_DATATYPES } from "../datatypes";
-import type {
-	ComponentWidths,
-	CountSpec,
-	Field,
-	FieldKey,
-	LengthWidth,
-	NumWidth,
-	ObjectFieldEntry,
-	SetMember,
-} from "../field";
+import type { CountSpec, Field, FieldKey, LengthWidth, NumWidth, ObjectFieldEntry, SetMember } from "../field";
 import {
-	DEFAULT_COMPONENTS,
 	LOCALS_PER_BLOCK,
-	QUANTIZED_COMPONENTS,
+	PACKED_POSITION_BYTES,
 	QUANTIZED_ROTATION_SCALE,
 	READ_BUFFER,
 	READ_CURSOR,
@@ -38,6 +28,7 @@ import {
 	joinedRunBytes,
 	minBytes,
 	packedBits,
+	rotationWidths,
 	tagKeyOf,
 	vectorComponents,
 } from "./layout";
@@ -91,7 +82,7 @@ function readKind(ctx: EmitContext, field: Field, out: ts.Statement[]): ts.Expre
 		case "color3":
 			return readColor3(ctx, out);
 		case "cframe":
-			return field.packed ? readPackedCFrame(ctx, out) : readCFrame(ctx, field, out);
+			return field.packed ? readPackedCFrame(ctx, field, out) : readCFrame(ctx, field, out);
 		case "colorSequence":
 			return readSequence(ctx, "ColorSequence", out);
 		case "numberSequence":
@@ -553,10 +544,13 @@ function readCFrame(ctx: EmitContext, field: Extract<Field, { kind: "cframe" }>,
 	const { buf, pos, statements } = ctx.destructureAlloc("readAlloc", cframeBytes(field));
 	out.push(...statements);
 	const [px, py, pz] = readComponents(ctx, widths, { buf, pos, offset: 0 });
-	const rotationSlot = { buf, pos, offset: positionBytes };
-	const rotationWidths: ComponentWidths = field.quantized ? QUANTIZED_COMPONENTS : DEFAULT_COMPONENTS;
-	let [rx, ry, rz] = readComponents(ctx, rotationWidths, rotationSlot);
-	if (field.quantized) {
+	const rotation = readComponents(ctx, rotationWidths(field), { buf, pos, offset: positionBytes });
+	const type = f.createIdentifier("CFrame");
+	if (field.rotation === undefined) {
+		return f.createNewExpression(type, undefined, [px, py, pz, ...rotation]);
+	}
+	let [rx, ry, rz] = rotation;
+	if (field.rotation === "Quantized") {
 		[rx, ry, rz] = [rx, ry, rz].map((component) =>
 			f.createBinaryExpression(
 				component,
@@ -603,7 +597,7 @@ function readCFrame(ctx: EmitContext, field: Extract<Field, { kind: "cframe" }>,
 		),
 	);
 	const scaled = (name: string) => f.createBinaryExpression(component(name), syntax.AsteriskToken, scale);
-	return f.createNewExpression(f.createIdentifier("CFrame"), undefined, [
+	return f.createNewExpression(type, undefined, [
 		px,
 		py,
 		pz,
@@ -618,11 +612,15 @@ function readCFrame(ctx: EmitContext, field: Extract<Field, { kind: "cframe" }>,
  * Reads a packed `CFrame`, whose size is in its own header, so the read
  * cursor can only be advanced by what the call reports back.
  */
-function readPackedCFrame(ctx: EmitContext, out: ts.Statement[]): ts.Expression {
+function readPackedCFrame(
+	ctx: EmitContext,
+	field: Extract<Field, { kind: "cframe" }>,
+	out: ts.Statement[],
+): ts.Expression {
 	const f = ctx.factory;
 	ctx.usesReadBytes = true;
 	if (ctx.readChecks) {
-		out.push(...packedCFrameChecks(ctx));
+		out.push(...packedCFrameChecks(ctx, field));
 	}
 	const value = ctx.fresh("val");
 	const used = ctx.fresh("size");
@@ -638,7 +636,7 @@ function readPackedCFrame(ctx: EmitContext, out: ts.Statement[]): ts.Expression 
 						]),
 						undefined,
 						undefined,
-						ctx.call("readPackedCFrame", [
+						ctx.call(`readPacked${field.rotation ?? "Matrix"}`, [
 							f.createIdentifier(READ_BUFFER),
 							f.createIdentifier(READ_CURSOR),
 						]),
@@ -659,10 +657,10 @@ function readPackedCFrame(ctx: EmitContext, out: ts.Statement[]): ts.Expression 
 
 // The header of Wire format 8.6: bits 0-4 the rotation code, 0 to 23 for an
 // axis-aligned rotation and 31 for any other; bits 5-6 the position code, 0
-// when the position follows. Each part the header does not give is 3 f32s.
+// when the position follows. The rotation follows it where the header does not
+// give it, in the field's form.
 const PACKED_GENERAL_ROTATION = 31;
 const PACKED_LAST_ALIGNED_ROTATION = 23;
-const PACKED_PART_BYTES = 12;
 
 /**
  * The bound on a packed `CFrame` under `readChecks`. Its size is in its own
@@ -671,7 +669,7 @@ const PACKED_PART_BYTES = 12;
  * rotation is rejected here too: the runtime would otherwise raise an error
  * that does not carry the prefix.
  */
-function packedCFrameChecks(ctx: EmitContext): ts.Statement[] {
+function packedCFrameChecks(ctx: EmitContext, field: Extract<Field, { kind: "cframe" }>): ts.Statement[] {
 	const f = ctx.factory;
 	const syntax = ctx.ts_.SyntaxKind;
 	const cursor = f.createIdentifier(READ_CURSOR);
@@ -688,9 +686,9 @@ function packedCFrameChecks(ctx: EmitContext): ts.Statement[] {
 	const header = ctx.fresh("header");
 	const rotation = ctx.fresh("rotation");
 	const size = ctx.fresh("size");
-	const extra = (condition: ts.Expression) =>
+	const extra = (condition: ts.Expression, bytes: number) =>
 		f.createParenthesizedExpression(
-			f.createConditionalExpression(condition, undefined, ctx.num(PACKED_PART_BYTES), undefined, ctx.num(0)),
+			f.createConditionalExpression(condition, undefined, ctx.num(bytes), undefined, ctx.num(0)),
 		);
 	return [
 		pastEnd(ctx.num(1)),
@@ -720,10 +718,11 @@ function packedCFrameChecks(ctx: EmitContext): ts.Statement[] {
 							syntax.EqualsEqualsEqualsToken,
 							ctx.num(PACKED_GENERAL_ROTATION),
 						),
+						componentBytes(rotationWidths(field)),
 					),
 				),
 				syntax.PlusToken,
-				extra(f.createBinaryExpression(header, syntax.LessThanToken, ctx.num(32))),
+				extra(f.createBinaryExpression(header, syntax.LessThanToken, ctx.num(32)), PACKED_POSITION_BYTES),
 			),
 		),
 		pastEnd(size),

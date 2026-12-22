@@ -3,6 +3,7 @@ import type { Fixture } from "./adapter";
 import { blinkBooleans, blinkEntities } from "./fixtures/blink-benches";
 import {
 	cframeArray,
+	cframeArrayAxisAngle,
 	cframeArrayPackedAligned,
 	cframeArrayPackedArbitrary,
 	cframeArrayQuantized,
@@ -58,6 +59,7 @@ export const CATALOG: ReadonlyArray<Fixture> = [
 	cframeArray,
 	cframeArrayPackedAligned,
 	cframeArrayPackedArbitrary,
+	cframeArrayAxisAngle,
 	cframeArrayQuantized,
 	layout,
 	sequences,

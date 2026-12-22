@@ -1,6 +1,8 @@
+import * as ts from "typescript";
+
 import { FIXED_DATATYPES } from "../src/datatypes";
 import type { Field } from "../src/field";
-import { loadDeclaration, walkDeclaration } from "./harness";
+import { createFixtureProgram, loadDeclaration, walkDeclaration } from "./harness";
 
 describe("TypeWalker classification", () => {
 	// Regression test for the bug this task's advisor review caught: the
@@ -1483,7 +1485,6 @@ describe("TypeWalker a mapped type over a brand", () => {
 		"Partial<DataType.Length<string, DataType.u8>>",
 		"Partial<DataType.Length<DataType.Packed<F[]>, DataType.u8>>",
 		"Partial<DataType.Exact<string[], 2>>",
-		"Partial<DataType.Quantized<CFrame>>",
 		`Partial<DataType.Packed<DataType.Guarded<F, "k">>>`,
 		"Partial<DataType.Vector2D<DataType.i16>>",
 		"Partial<DataType.Vector3D<DataType.i16>>",
@@ -1725,13 +1726,11 @@ describe("TypeWalker a mapped type over a brand", () => {
 	});
 
 	// The advice names the brand. A brand that fixes its value type, as
-	// `Range` does, has no argument to take the mapped type, and neither
-	// does `Quantized`, whose argument must be a `CFrame`.
+	// `Range` does, has no argument to take the mapped type.
 	test.each([
 		["Partial<DataType.Range<number, number>>", "Remove the mapped type"],
 		[`Partial<DataType.Guarded<F, "k">>`, `"DataType.Guarded<Partial<T>, K>"`],
 		["Partial<DataType.Length<string[], DataType.u8>>", `"DataType.Length<Partial<T>, L>"`],
-		["Partial<DataType.Quantized<CFrame>>", "Remove the mapped type"],
 	])("the diagnostic for %s advises %s", (shape, advice) => {
 		const { diagnostics } = fixture(shape);
 		expect(diagnostics.map((d) => d.message)).toEqual([expect.stringContaining(advice)]);
@@ -2162,7 +2161,7 @@ describe("TypeWalker Length<T, L> and Exact<T, N>", () => {
 	});
 });
 
-describe("TypeWalker Vector2D<X, Y>, Vector3D<X, Y, Z> and Transform<X, Y, Z>", () => {
+describe("TypeWalker Vector2D<X, Y>, Vector3D<X, Y, Z> and Transform<X, Y, Z, R>", () => {
 	/** The component widths each named field of `T` carries, `undefined` where it carries none. */
 	function widths(source: string): Map<string, unknown> {
 		const { field, diagnostics } = walkDeclaration(source, "T", { surge: true });
@@ -2212,13 +2211,17 @@ describe("TypeWalker Vector2D<X, Y>, Vector3D<X, Y, Z> and Transform<X, Y, Z>", 
 	test("the default arguments leave the field identical to the unbranded one", () => {
 		const { field: branded, diagnostics } = walkDeclaration(
 			`import { DataType } from "@rbxts/surge";
-			interface T { w: DataType.Vector2D<DataType.f32>; v: DataType.Vector3D; c: DataType.Transform<DataType.f32>; }`,
+			interface T { w: DataType.Vector2D<DataType.f32>; v: DataType.Vector3D; c: DataType.Transform<DataType.f32>; d: DataType.Transform; e: DataType.Transform<DataType.Matrix>; }`,
 			"T",
 			{ surge: true },
 		);
-		const { field: bare } = walkDeclaration("interface T { w: Vector2; v: Vector3; c: CFrame; }", "T", {
-			surge: true,
-		});
+		const { field: bare } = walkDeclaration(
+			"interface T { w: Vector2; v: Vector3; c: CFrame; d: CFrame; e: CFrame; }",
+			"T",
+			{
+				surge: true,
+			},
+		);
 		expect(diagnostics).toHaveLength(0);
 		expect(branded).toEqual(bare);
 	});
@@ -2280,9 +2283,9 @@ describe("TypeWalker Vector2D<X, Y>, Vector3D<X, Y, Z> and Transform<X, Y, Z>", 
 		});
 	});
 
-	// The packed CFrame writes its position through `writePackedCFrame`, at a
-	// layout of its own and only when the header does not already give it.
-	test("a Transform inside a Packed subtree is a diagnostic", () => {
+	// A runtime function writes the packed CFrame's position, at a layout of its
+	// own and only when the header does not already give it.
+	test("a Transform's width inside a Packed subtree is a diagnostic", () => {
 		const { field, diagnostics } = walkDeclaration(
 			`import { DataType } from "@rbxts/surge";
 			interface T { c: DataType.Packed<DataType.Transform<DataType.u8>>; }`,
@@ -2341,6 +2344,175 @@ describe("TypeWalker Vector2D<X, Y>, Vector3D<X, Y, Z> and Transform<X, Y, Z>", 
 			if (field.kind !== "object") throw new Error("expected an object");
 			expect(field.fields[0].field).toEqual(expected);
 		}
+	});
+});
+
+describe("TypeWalker Transform's rotation", () => {
+	function property(type: string, declarations = ""): { field: Field; messages: string[] } {
+		const { field, diagnostics } = walkDeclaration(
+			`import { DataType } from "@rbxts/surge"; ${declarations} interface T { c: ${type}; }`,
+			"T",
+			{ surge: true },
+		);
+		if (field.kind !== "object") throw new Error("expected an object");
+		return { field: field.fields[0].field, messages: diagnostics.map((diagnostic) => diagnostic.message) };
+	}
+
+	// The re-alias has no brand alias left, so the same arguments are read
+	// back out of the brand property.
+	test.each([
+		["DataType.Transform", {}],
+		["DataType.Transform<DataType.Matrix>", {}],
+		["DataType.Transform<DataType.AxisAngle>", { rotation: "AxisAngle" }],
+		["DataType.Transform<DataType.Quantized>", { rotation: "Quantized" }],
+		["DataType.Transform<DataType.i16>", { position: ["i16", "i16", "i16"] }],
+		["DataType.Transform<DataType.i16, DataType.Matrix>", { position: ["i16", "i16", "i16"] }],
+		[
+			"DataType.Transform<DataType.i16, DataType.Quantized>",
+			{ position: ["i16", "i16", "i16"], rotation: "Quantized" },
+		],
+		[
+			"DataType.Transform<DataType.i16, DataType.i32, DataType.AxisAngle>",
+			{ position: ["i16", "i32", "i16"], rotation: "AxisAngle" },
+		],
+		[
+			"DataType.Transform<DataType.i16, DataType.i32, DataType.u8, DataType.Quantized>",
+			{ position: ["i16", "i32", "u8"], rotation: "Quantized" },
+		],
+		["DataType.Transform<DataType.f32, DataType.f32, DataType.f32, DataType.AxisAngle>", { rotation: "AxisAngle" }],
+	])("%s sets the widths before the form, and the form", (type, expected) => {
+		const walked = { field: { kind: "cframe", ...expected }, messages: [] };
+		expect(property(type)).toEqual(walked);
+		expect(property("Placement", `type Placement = ${type};`)).toEqual(walked);
+	});
+
+	test("an optional Transform is an optional of its form", () => {
+		const { field, diagnostics } = walkDeclaration(
+			`import { DataType } from "@rbxts/surge"; interface T { c?: DataType.Transform<DataType.Quantized>; }`,
+			"T",
+			{ surge: true },
+		);
+		expect(diagnostics).toEqual([]);
+		if (field.kind !== "object") throw new Error("expected an object");
+		expect(field.fields[0].field).toEqual({
+			kind: "optional",
+			inner: { kind: "cframe", rotation: "Quantized" },
+			packed: false,
+		});
+	});
+
+	test("a generic type passes a form through", () => {
+		const declarations =
+			"interface Pose<R extends DataType.Matrix | DataType.AxisAngle | DataType.Quantized> { at: DataType.Transform<R> }";
+		expect(property("Pose<DataType.AxisAngle>", declarations)).toEqual({
+			field: { kind: "object", fields: [{ name: "at", field: { kind: "cframe", rotation: "AxisAngle" } }] },
+			messages: [],
+		});
+	});
+
+	test.each([
+		["DataType.Transform<DataType.Matrix>", {}],
+		["DataType.Transform<DataType.AxisAngle>", { rotation: "AxisAngle" }],
+		["DataType.Transform<DataType.Quantized>", { rotation: "Quantized" }],
+	])("%s keeps its form inside a Packed subtree", (type, expected) => {
+		expect(property(`DataType.Packed<${type}>`)).toEqual({
+			field: { kind: "cframe", packed: true, ...expected },
+			messages: [],
+		});
+	});
+
+	test("a width beside a form inside a Packed subtree is a diagnostic, and the form stays", () => {
+		const { field, messages } = property("DataType.Packed<DataType.Transform<DataType.i16, DataType.Quantized>>");
+		expect(messages).toEqual([
+			expect.stringContaining(
+				`"DataType.Transform"'s widths have nothing to set on a CFrame inside "DataType.Packed"`,
+			),
+		]);
+		expect(field).toEqual({ kind: "cframe", packed: true, rotation: "Quantized" });
+	});
+
+	test("a Transform whose form is a union of forms is a diagnostic", () => {
+		const { field, messages } = property("DataType.Transform<DataType.AxisAngle | DataType.Quantized>");
+		expect(messages).toEqual([
+			expect.stringContaining(`"DataType.Transform"'s last argument must be one form of the rotation`),
+		]);
+		expect(field).toEqual({ kind: "cframe" });
+	});
+
+	// Walked as the object it is declared as, a form holds one literal and no
+	// bytes, so the `CFrame` it was meant for would vanish from the payload.
+	test.each([
+		["DataType.Matrix", "DataType.Matrix"],
+		["DataType.AxisAngle", "DataType.AxisAngle"],
+		["DataType.Quantized", "DataType.Quantized"],
+		["DataType.AxisAngle | DataType.Quantized", "DataType.AxisAngle"],
+		["CFrame & DataType.Quantized", "DataType.Quantized"],
+		["DataType.Transform<DataType.i16> & DataType.Quantized", "DataType.Quantized"],
+		["DataType.Quantized[]", "DataType.Quantized"],
+		["DataType.Quantized | undefined", "DataType.Quantized"],
+		["DataType.Packed<DataType.Quantized>", "DataType.Quantized"],
+		["Partial<DataType.Quantized>", "DataType.AxisAngle"],
+	])("a property typed %s is a diagnostic that spells the Transform", (type, form) => {
+		const { messages } = property(type);
+		expect(messages).toEqual([
+			expect.stringContaining("is a form of a CFrame's rotation, not the type of a value"),
+		]);
+		expect(messages[0]).toContain(`"DataType.Transform<${form}>"`);
+	});
+
+	test("a user's own type with a property of the marker's name is an object", () => {
+		expect(property('{ _surge_rotation: "Quantized" }')).toEqual({
+			field: {
+				kind: "object",
+				fields: [{ name: "_surge_rotation", field: { kind: "literalConst", value: "Quantized" } }],
+			},
+			messages: [],
+		});
+	});
+});
+
+describe("DataType.Transform's declaration", () => {
+	/** The type errors of one property of the type `type`. */
+	function typeErrors(type: string): string[] {
+		const { program, sourceFile, cleanup } = createFixtureProgram(
+			`import { DataType } from "@rbxts/surge"; export interface T { c: ${type}; }`,
+			{ surge: true },
+		);
+		try {
+			return program
+				.getSemanticDiagnostics(sourceFile)
+				.map((diagnostic) => ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n"));
+		} finally {
+			cleanup();
+		}
+	}
+
+	test.each([
+		"DataType.Transform",
+		"DataType.Transform<DataType.AxisAngle>",
+		"DataType.Transform<DataType.Quantized>",
+		"DataType.Transform<DataType.i16>",
+		"DataType.Transform<DataType.i16, DataType.Quantized>",
+		"DataType.Transform<DataType.i16, DataType.i32, DataType.AxisAngle>",
+		"DataType.Transform<DataType.i16, DataType.i32, DataType.u8, DataType.Quantized>",
+	])("%s passes the type check", (type) => {
+		expect(typeErrors(type)).toEqual([]);
+	});
+
+	test.each([
+		["a width after a form", "DataType.Transform<DataType.Quantized, DataType.i16>"],
+		["a width after a width and a form", "DataType.Transform<DataType.i16, DataType.Quantized, DataType.i16>"],
+		["two forms", "DataType.Transform<DataType.AxisAngle, DataType.Quantized>"],
+		[
+			"a fourth argument that is not a form",
+			"DataType.Transform<DataType.i16, DataType.i16, DataType.i16, DataType.i16>",
+		],
+		[
+			"a fifth argument",
+			"DataType.Transform<DataType.i16, DataType.i16, DataType.i16, DataType.Quantized, DataType.Quantized>",
+		],
+	])("%s fails the type check", (_name, type) => {
+		expect(typeErrors(type)).toHaveLength(1);
 	});
 });
 
@@ -2548,67 +2720,6 @@ describe("TypeWalker Range<Min, Max, W>", () => {
 	});
 });
 
-describe("TypeWalker Quantized<T>", () => {
-	function quantizedField(type: string): { field: Field; messages: string[] } {
-		const { field, diagnostics } = walkDeclaration(
-			`import { DataType } from "@rbxts/surge"; interface T { c: ${type}; }`,
-			"T",
-			{ surge: true },
-		);
-		if (field.kind !== "object") throw new Error("expected an object");
-		return { field: field.fields[0].field, messages: diagnostics.map((diagnostic) => diagnostic.message) };
-	}
-
-	test("marks a CFrame's rotation as quantized and leaves its position alone", () => {
-		expect(quantizedField("DataType.Quantized<CFrame>")).toEqual({
-			field: { kind: "cframe", quantized: true },
-			messages: [],
-		});
-	});
-
-	test("composes with Transform, which still sets the position's widths", () => {
-		const expected = { kind: "cframe", position: ["i16", "i16", "i16"], quantized: true };
-		expect(quantizedField("DataType.Quantized<DataType.Transform<DataType.i16>>")).toEqual({
-			field: expected,
-			messages: [],
-		});
-		const { field, diagnostics } = walkDeclaration(
-			`import { DataType } from "@rbxts/surge";
-			type Placement = DataType.Quantized<DataType.Transform<DataType.i16>>;
-			interface T { c: Placement; }`,
-			"T",
-			{ surge: true },
-		);
-		expect(diagnostics).toEqual([]);
-		if (field.kind !== "object") throw new Error("expected an object");
-		expect(field.fields[0].field).toEqual(expected);
-	});
-
-	test("an optional quantized CFrame is an optional of the quantized form", () => {
-		const { field, diagnostics } = walkDeclaration(
-			`import { DataType } from "@rbxts/surge"; interface T { c?: DataType.Quantized<CFrame>; }`,
-			"T",
-			{ surge: true },
-		);
-		expect(diagnostics).toEqual([]);
-		if (field.kind !== "object") throw new Error("expected an object");
-		expect(field.fields[0].field).toEqual({
-			kind: "optional",
-			inner: { kind: "cframe", quantized: true },
-			packed: false,
-		});
-	});
-
-	// The packed CFrame writes its rotation through `writePackedCFrame`, at a
-	// layout of its own and only when the header does not already give it.
-	test("a Quantized inside a Packed subtree is a diagnostic", () => {
-		const { field, messages } = quantizedField("DataType.Packed<DataType.Quantized<CFrame>>");
-		expect(messages).toHaveLength(1);
-		expect(messages[0]).toContain('"DataType.Quantized" has nothing to set on a CFrame inside "DataType.Packed"');
-		expect(field).toEqual({ kind: "cframe", packed: true });
-	});
-});
-
 describe("TypeWalker bit sets inside Packed<T>", () => {
 	function packedProperty(type: string): { field: Field; messages: string[] } {
 		const { field, diagnostics } = walkDeclaration(
@@ -2739,7 +2850,7 @@ describe("TypeWalker brands with properties added to them", () => {
 		["a Vector3D", "interface T { s: DataType.Vector3D<DataType.i16> & { tag: string }; }"],
 		["a Vector2D", "interface T { s: DataType.Vector2D<DataType.i16> & { tag: string }; }"],
 		["a Transform", "interface T { s: DataType.Transform<DataType.i16> & { tag: string }; }"],
-		["a Quantized CFrame", "interface T { s: DataType.Quantized<CFrame> & { tag: string }; }"],
+		["a quantized Transform", "interface T { s: DataType.Transform<DataType.Quantized> & { tag: string }; }"],
 		[
 			"an interface that extends a Vector3D",
 			"interface V extends DataType.Vector3D<DataType.i16> { tag: string; } interface T { s: V; }",
@@ -2990,8 +3101,8 @@ describe("TypeWalker brands with properties added to them", () => {
 		],
 		[
 			"a quantized Transform",
-			'interface T { s: DataType.Quantized<DataType.Transform<DataType.i16>> & { readonly __brand: "Pose" } }',
-			{ kind: "cframe", position: ["i16", "i16", "i16"], quantized: true },
+			'interface T { s: DataType.Transform<DataType.i16, DataType.Quantized> & { readonly __brand: "Pose" } }',
+			{ kind: "cframe", position: ["i16", "i16", "i16"], rotation: "Quantized" },
 		],
 		[
 			"a counted guarded string",
@@ -3158,8 +3269,8 @@ describe("TypeWalker brands with properties added to them", () => {
 	// positions reports once, as any counted type the walk rejects does.
 	test.each([
 		[
-			"Quantized around a Transform",
-			"interface T { s: DataType.Quantized<DataType.Transform<DataType.i16> & { tag: string }> }",
+			"Packed around a Transform",
+			"interface T { s: DataType.Packed<DataType.Transform<DataType.i16> & { tag: string }> }",
 			1,
 		],
 		[

@@ -10,8 +10,8 @@ import {
 	ALLOC_RUN_LOCALS,
 	DEFAULT_COMPONENTS,
 	DEFAULT_VECTOR2_COMPONENTS,
-	QUANTIZED_ROTATION_BYTES,
-	ROTATION_BYTES,
+	PACKED_POSITION_BYTES,
+	ROTATION_WIDTHS,
 	WIDTH_BYTES,
 } from "./constants";
 
@@ -75,9 +75,19 @@ export function componentBytes(widths: readonly NumWidth[]): number {
 	return widths.reduce((total, width) => total + WIDTH_BYTES[width], 0);
 }
 
+/** The widths a `cframe`'s rotation is stored at, in the order its form writes them, with absence resolved. */
+export function rotationWidths(field: Extract<Field, { kind: "cframe" }>): readonly NumWidth[] {
+	return ROTATION_WIDTHS[field.rotation ?? "Matrix"];
+}
+
 /** The bytes a `cframe` outside `Packed<T>` writes: its position, then its rotation. */
 export function cframeBytes(field: Extract<Field, { kind: "cframe" }>): number {
-	return componentBytes(componentsOf(field.position)) + (field.quantized ? QUANTIZED_ROTATION_BYTES : ROTATION_BYTES);
+	return componentBytes(componentsOf(field.position)) + componentBytes(rotationWidths(field));
+}
+
+/** The most bytes a `cframe` inside `Packed<T>` writes: its header, its position and its rotation. */
+export function packedCFrameMaxBytes(field: Extract<Field, { kind: "cframe" }>): number {
+	return 1 + PACKED_POSITION_BYTES + componentBytes(rotationWidths(field));
 }
 
 /** The bytes a `bitSet` writes: one bit per member, rounded up to whole bytes. */
@@ -282,10 +292,15 @@ function kindLocals(field: Field, writeChecks: boolean): number {
 			// is read into one table constructor.
 			return field.fixed.reduce((total, element) => total + runLocals(element, writeChecks), 0);
 		case "cframe":
+			// The twelve numbers a `Matrix` write takes from `GetComponents`,
+			// which `writeChecks` checks as they are.
+			if (field.rotation === undefined) {
+				return 13;
+			}
 			// `position`, `axis`, `angle` and `rv` on the write side, a local
 			// roblox-ts hoists out of a quantized rotation's product, and under
 			// `writeChecks` each position component of an integer width.
-			return (field.quantized ? 6 : 5) + (writeChecks ? checkedComponents(field.position) : 0);
+			return (field.rotation === "Quantized" ? 6 : 5) + (writeChecks ? checkedComponents(field.position) : 0);
 		case "bitSet":
 			// The read's set, and one local for each byte it reads.
 			return 2 + bitSetBytes(field);

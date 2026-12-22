@@ -3,6 +3,9 @@ import * as path from "path";
 
 import type ts from "typescript";
 
+import type { RotationForm } from "./field";
+import { ROTATION_FORMS } from "./field";
+
 const FACTORY_NAMES = new Set(["createCodec", "createSerializer", "createDeserializer", "createCursorCodec"]);
 export type FactoryName = "createCodec" | "createSerializer" | "createDeserializer" | "createCursorCodec";
 
@@ -232,7 +235,6 @@ const PARAMETERIZED_BRANDS = [
 	{ name: "Vector3D", property: "_surge_vector3d" },
 	{ name: "Transform", property: "_surge_transform" },
 	{ name: "Range", property: "_surge_range" },
-	{ name: "Quantized", property: "_surge_quantized" },
 ] as const;
 
 type ParameterizedBrand = (typeof PARAMETERIZED_BRANDS)[number];
@@ -313,10 +315,10 @@ export function guardRecords(checker: ts.TypeChecker, type: ts.Type): GuardRecor
 
 /**
  * The outermost `DataType.*` brand on `type`, with its type arguments
- * (`Packed<T>` and `Quantized<T>` give `[T]`, `Length<T, L>` gives `[T, L]`,
+ * (`Packed<T>` gives `[T]`, `Length<T, L>` gives `[T, L]`,
  * `Exact<T, N>` gives `[T, N]`, `Vector2D<X, Y>` gives `[X, Y]`,
- * `Vector3D<X, Y, Z>` and `Transform<X, Y, Z>` give `[X, Y, Z]`,
- * `Range<Min, Max, W>` gives `[Min, Max, W]`, and a width brand gives none).
+ * `Vector3D<X, Y, Z>` gives `[X, Y, Z]`, `Transform<X, Y, Z, R>` gives
+ * `[X, Y, Z, R]`, `Range<Min, Max, W>` gives `[Min, Max, W]`, and a width brand gives none).
  *
  * Alias identity is tried first, and for every brand rather than one brand at
  * a time, because a composition flattens into an intersection carrying both
@@ -371,12 +373,37 @@ export function isBrandMarker(property: ts.Symbol): boolean {
 	return property.name.startsWith("_surge_") && isFromSurgePackage(property.declarations);
 }
 
+/**
+ * The marker a form of `Transform`'s rotation is declared with, or
+ * `undefined` where `type` is no form. Unlike a width brand, each form is a
+ * plain object type with this one property, so a union of forms has it too.
+ */
+function rotationMarker(checker: ts.TypeChecker, type: ts.Type): ts.Symbol | undefined {
+	const marker = checker.getPropertyOfType(type, "_surge_rotation");
+	return marker && isFromSurgePackage(marker.declarations) ? marker : undefined;
+}
+
+/** Whether `type` is one of the forms of `Transform`'s rotation, a union of them, or either with more added. */
+export function isRotationForm(checker: ts.TypeChecker, type: ts.Type): boolean {
+	return rotationMarker(checker, type) !== undefined;
+}
+
+/**
+ * Which form of `Transform`'s rotation `type` is, from the string literal its
+ * marker holds, or `undefined` where it is no form or a union of several.
+ */
+export function getRotationForm(checker: ts.TypeChecker, type: ts.Type): RotationForm | undefined {
+	const marker = rotationMarker(checker, type);
+	const literal = marker && checker.getTypeOfSymbol(marker);
+	return literal?.isStringLiteral() ? ROTATION_FORMS.find((form) => form === literal.value) : undefined;
+}
+
 /** The brands whose first type argument is the type they wrap. */
-export const WRAPPING_BRANDS: ReadonlySet<string> = new Set(["Packed", "Length", "Exact", "Quantized"]);
+export const WRAPPING_BRANDS: ReadonlySet<string> = new Set(["Packed", "Length", "Exact"]);
 
 /**
  * The type `brand` is applied over, which is all the brand encodes: the type
- * `Packed`, `Length`, `Exact` and `Quantized` wrap, or, for a brand that
+ * `Packed`, `Length` and `Exact` wrap, or, for a brand that
  * fixes its value type, that type as data-type.ts intersects it with the
  * brand's marker (`number` for a width brand or `Range`, `Vector3` for
  * `Vector3D`). `undefined` where `type` carries no marker of `brand`, as

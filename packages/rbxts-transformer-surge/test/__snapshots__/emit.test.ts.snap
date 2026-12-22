@@ -38,30 +38,58 @@ if ((bits6 & 1) !== 0)
 return result4;"
 `;
 
-exports[`Emitter component widths a CFrame narrows its position and leaves its rotation an f32 triple 1`] = `
+exports[`Emitter component widths a CFrame narrows its position and leaves its rotation nine f32s 1`] = `
 "// write
 const pos1 = __surge_cursor;
-__surge_cursor = pos1 + 18;
+__surge_cursor = pos1 + 42;
 if (__surge_cursor > __surge_capacity) {
     [__surge_scratch, __surge_capacity] = __surge_grow(__surge_scratch, pos1, __surge_cursor);
 }
-const position2 = value.Position;
-buffer.writei16(__surge_scratch, pos1, position2.X);
-buffer.writei16(__surge_scratch, pos1 + 2, position2.Y);
-buffer.writei16(__surge_scratch, pos1 + 4, position2.Z);
-const [axis3, angle4] = value.ToAxisAngle();
-const rv5 = axis3.mul(angle4);
-buffer.writef32(__surge_scratch, pos1 + 6, rv5.X);
-buffer.writef32(__surge_scratch, pos1 + 10, rv5.Y);
-buffer.writef32(__surge_scratch, pos1 + 14, rv5.Z);
+const [x2, y3, z4, r005, r016, r027, r108, r119, r1210, r2011, r2112, r2213] = value.GetComponents();
+buffer.writei16(__surge_scratch, pos1, x2);
+buffer.writei16(__surge_scratch, pos1 + 2, y3);
+buffer.writei16(__surge_scratch, pos1 + 4, z4);
+buffer.writef32(__surge_scratch, pos1 + 6, r005);
+buffer.writef32(__surge_scratch, pos1 + 10, r016);
+buffer.writef32(__surge_scratch, pos1 + 14, r027);
+buffer.writef32(__surge_scratch, pos1 + 18, r108);
+buffer.writef32(__surge_scratch, pos1 + 22, r119);
+buffer.writef32(__surge_scratch, pos1 + 26, r1210);
+buffer.writef32(__surge_scratch, pos1 + 30, r2011);
+buffer.writef32(__surge_scratch, pos1 + 34, r2112);
+buffer.writef32(__surge_scratch, pos1 + 38, r2213);
 
 // read
-const pos6 = __surge_readCursor;
-__surge_readCursor = pos6 + 18;
-const rv7 = new Vector3(buffer.readf32(__surge_input, pos6 + 6), buffer.readf32(__surge_input, pos6 + 10), buffer.readf32(__surge_input, pos6 + 14));
-const angle8 = math.sqrt(rv7.X * rv7.X + rv7.Y * rv7.Y + rv7.Z * rv7.Z);
-const scale9 = angle8 > 1e-6 ? math.sin(angle8 * 0.5) / angle8 : 0.5;
-return new CFrame(buffer.readi16(__surge_input, pos6), buffer.readi16(__surge_input, pos6 + 2), buffer.readi16(__surge_input, pos6 + 4), rv7.X * scale9, rv7.Y * scale9, rv7.Z * scale9, math.cos(angle8 * 0.5));"
+const pos14 = __surge_readCursor;
+__surge_readCursor = pos14 + 42;
+return new CFrame(buffer.readi16(__surge_input, pos14), buffer.readi16(__surge_input, pos14 + 2), buffer.readi16(__surge_input, pos14 + 4), buffer.readf32(__surge_input, pos14 + 6), buffer.readf32(__surge_input, pos14 + 10), buffer.readf32(__surge_input, pos14 + 14), buffer.readf32(__surge_input, pos14 + 18), buffer.readf32(__surge_input, pos14 + 22), buffer.readf32(__surge_input, pos14 + 26), buffer.readf32(__surge_input, pos14 + 30), buffer.readf32(__surge_input, pos14 + 34), buffer.readf32(__surge_input, pos14 + 38));"
+`;
+
+exports[`Emitter component widths a CFrame writes the twelve numbers of one GetComponents, and reads them into one constructor 1`] = `
+"// write
+const pos1 = __surge_cursor;
+__surge_cursor = pos1 + 48;
+if (__surge_cursor > __surge_capacity) {
+    [__surge_scratch, __surge_capacity] = __surge_grow(__surge_scratch, pos1, __surge_cursor);
+}
+const [x2, y3, z4, r005, r016, r027, r108, r119, r1210, r2011, r2112, r2213] = value.GetComponents();
+buffer.writef32(__surge_scratch, pos1, x2);
+buffer.writef32(__surge_scratch, pos1 + 4, y3);
+buffer.writef32(__surge_scratch, pos1 + 8, z4);
+buffer.writef32(__surge_scratch, pos1 + 12, r005);
+buffer.writef32(__surge_scratch, pos1 + 16, r016);
+buffer.writef32(__surge_scratch, pos1 + 20, r027);
+buffer.writef32(__surge_scratch, pos1 + 24, r108);
+buffer.writef32(__surge_scratch, pos1 + 28, r119);
+buffer.writef32(__surge_scratch, pos1 + 32, r1210);
+buffer.writef32(__surge_scratch, pos1 + 36, r2011);
+buffer.writef32(__surge_scratch, pos1 + 40, r2112);
+buffer.writef32(__surge_scratch, pos1 + 44, r2213);
+
+// read
+const pos14 = __surge_readCursor;
+__surge_readCursor = pos14 + 48;
+return new CFrame(buffer.readf32(__surge_input, pos14), buffer.readf32(__surge_input, pos14 + 4), buffer.readf32(__surge_input, pos14 + 8), buffer.readf32(__surge_input, pos14 + 12), buffer.readf32(__surge_input, pos14 + 16), buffer.readf32(__surge_input, pos14 + 20), buffer.readf32(__surge_input, pos14 + 24), buffer.readf32(__surge_input, pos14 + 28), buffer.readf32(__surge_input, pos14 + 32), buffer.readf32(__surge_input, pos14 + 36), buffer.readf32(__surge_input, pos14 + 40), buffer.readf32(__surge_input, pos14 + 44));"
 `;
 
 exports[`Emitter component widths a Vector3 writes each component at its own width, at cumulative offsets 1`] = `
@@ -103,6 +131,32 @@ buffer.writei16(__surge_scratch, pos1 + 16, math.round(rv5.Z));
 const pos6 = __surge_readCursor;
 __surge_readCursor = pos6 + 18;
 const rv7 = new Vector3(buffer.readi16(__surge_input, pos6 + 12) * 0.00009587672516830327, buffer.readi16(__surge_input, pos6 + 14) * 0.00009587672516830327, buffer.readi16(__surge_input, pos6 + 16) * 0.00009587672516830327);
+const angle8 = math.sqrt(rv7.X * rv7.X + rv7.Y * rv7.Y + rv7.Z * rv7.Z);
+const scale9 = angle8 > 1e-6 ? math.sin(angle8 * 0.5) / angle8 : 0.5;
+return new CFrame(buffer.readf32(__surge_input, pos6), buffer.readf32(__surge_input, pos6 + 4), buffer.readf32(__surge_input, pos6 + 8), rv7.X * scale9, rv7.Y * scale9, rv7.Z * scale9, math.cos(angle8 * 0.5));"
+`;
+
+exports[`Emitter component widths an axis-angle CFrame writes its rotation as three f32s 1`] = `
+"// write
+const pos1 = __surge_cursor;
+__surge_cursor = pos1 + 24;
+if (__surge_cursor > __surge_capacity) {
+    [__surge_scratch, __surge_capacity] = __surge_grow(__surge_scratch, pos1, __surge_cursor);
+}
+const position2 = value.Position;
+buffer.writef32(__surge_scratch, pos1, position2.X);
+buffer.writef32(__surge_scratch, pos1 + 4, position2.Y);
+buffer.writef32(__surge_scratch, pos1 + 8, position2.Z);
+const [axis3, angle4] = value.ToAxisAngle();
+const rv5 = axis3.mul(angle4);
+buffer.writef32(__surge_scratch, pos1 + 12, rv5.X);
+buffer.writef32(__surge_scratch, pos1 + 16, rv5.Y);
+buffer.writef32(__surge_scratch, pos1 + 20, rv5.Z);
+
+// read
+const pos6 = __surge_readCursor;
+__surge_readCursor = pos6 + 24;
+const rv7 = new Vector3(buffer.readf32(__surge_input, pos6 + 12), buffer.readf32(__surge_input, pos6 + 16), buffer.readf32(__surge_input, pos6 + 20));
 const angle8 = math.sqrt(rv7.X * rv7.X + rv7.Y * rv7.Y + rv7.Z * rv7.Z);
 const scale9 = angle8 > 1e-6 ? math.sin(angle8 * 0.5) / angle8 : 0.5;
 return new CFrame(buffer.readf32(__surge_input, pos6), buffer.readf32(__surge_input, pos6 + 4), buffer.readf32(__surge_input, pos6 + 8), rv7.X * scale9, rv7.Y * scale9, rv7.Z * scale9, math.cos(angle8 * 0.5));"
@@ -515,40 +569,41 @@ return bytes7;"
 exports[`Emitter per-kind write/read snapshots cframe 1`] = `
 "// write
 const pos1 = __surge_cursor;
-__surge_cursor = pos1 + 24;
+__surge_cursor = pos1 + 48;
 if (__surge_cursor > __surge_capacity) {
     [__surge_scratch, __surge_capacity] = __surge_grow(__surge_scratch, pos1, __surge_cursor);
 }
-const position2 = value.Position;
-buffer.writef32(__surge_scratch, pos1, position2.X);
-buffer.writef32(__surge_scratch, pos1 + 4, position2.Y);
-buffer.writef32(__surge_scratch, pos1 + 8, position2.Z);
-const [axis3, angle4] = value.ToAxisAngle();
-const rv5 = axis3.mul(angle4);
-buffer.writef32(__surge_scratch, pos1 + 12, rv5.X);
-buffer.writef32(__surge_scratch, pos1 + 16, rv5.Y);
-buffer.writef32(__surge_scratch, pos1 + 20, rv5.Z);
+const [x2, y3, z4, r005, r016, r027, r108, r119, r1210, r2011, r2112, r2213] = value.GetComponents();
+buffer.writef32(__surge_scratch, pos1, x2);
+buffer.writef32(__surge_scratch, pos1 + 4, y3);
+buffer.writef32(__surge_scratch, pos1 + 8, z4);
+buffer.writef32(__surge_scratch, pos1 + 12, r005);
+buffer.writef32(__surge_scratch, pos1 + 16, r016);
+buffer.writef32(__surge_scratch, pos1 + 20, r027);
+buffer.writef32(__surge_scratch, pos1 + 24, r108);
+buffer.writef32(__surge_scratch, pos1 + 28, r119);
+buffer.writef32(__surge_scratch, pos1 + 32, r1210);
+buffer.writef32(__surge_scratch, pos1 + 36, r2011);
+buffer.writef32(__surge_scratch, pos1 + 40, r2112);
+buffer.writef32(__surge_scratch, pos1 + 44, r2213);
 
 // read
-const pos6 = __surge_readCursor;
-__surge_readCursor = pos6 + 24;
-const rv7 = new Vector3(buffer.readf32(__surge_input, pos6 + 12), buffer.readf32(__surge_input, pos6 + 16), buffer.readf32(__surge_input, pos6 + 20));
-const angle8 = math.sqrt(rv7.X * rv7.X + rv7.Y * rv7.Y + rv7.Z * rv7.Z);
-const scale9 = angle8 > 1e-6 ? math.sin(angle8 * 0.5) / angle8 : 0.5;
-return new CFrame(buffer.readf32(__surge_input, pos6), buffer.readf32(__surge_input, pos6 + 4), buffer.readf32(__surge_input, pos6 + 8), rv7.X * scale9, rv7.Y * scale9, rv7.Z * scale9, math.cos(angle8 * 0.5));"
+const pos14 = __surge_readCursor;
+__surge_readCursor = pos14 + 48;
+return new CFrame(buffer.readf32(__surge_input, pos14), buffer.readf32(__surge_input, pos14 + 4), buffer.readf32(__surge_input, pos14 + 8), buffer.readf32(__surge_input, pos14 + 12), buffer.readf32(__surge_input, pos14 + 16), buffer.readf32(__surge_input, pos14 + 20), buffer.readf32(__surge_input, pos14 + 24), buffer.readf32(__surge_input, pos14 + 28), buffer.readf32(__surge_input, pos14 + 32), buffer.readf32(__surge_input, pos14 + 36), buffer.readf32(__surge_input, pos14 + 40), buffer.readf32(__surge_input, pos14 + 44));"
 `;
 
 exports[`Emitter per-kind write/read snapshots cframe inside Packed 1`] = `
 "// write
 const pos1 = __surge_cursor;
-__surge_cursor = pos1 + 25;
+__surge_cursor = pos1 + 49;
 if (__surge_cursor > __surge_capacity) {
     [__surge_scratch, __surge_capacity] = __surge_grow(__surge_scratch, pos1, __surge_cursor);
 }
-__surge_cursor = pos1 + __surge_writePackedCFrame(__surge_scratch, pos1, value);
+__surge_cursor = pos1 + __surge_writePackedMatrix(__surge_scratch, pos1, value);
 
 // read
-const [val2, size3] = __surge_readPackedCFrame(__surge_input, __surge_readCursor);
+const [val2, size3] = __surge_readPackedMatrix(__surge_input, __surge_readCursor);
 __surge_readCursor = __surge_readCursor + size3;
 return val2;"
 `;

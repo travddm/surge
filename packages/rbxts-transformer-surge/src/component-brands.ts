@@ -1,10 +1,10 @@
 import type ts from "typescript";
 
-import { NUM_BRAND_WIDTHS, getDataTypeBrand } from "./detect";
+import { NUM_BRAND_WIDTHS, getDataTypeBrand, getRotationForm, isRotationForm } from "./detect";
 import type { ComponentWidths, Field, NumWidth, Vector2Widths } from "./field";
-import { DEFAULT_COMPONENT_WIDTH } from "./field";
+import { DEFAULT_COMPONENT_WIDTH, ROTATION_FORMS } from "./field";
 
-// The brands that set the widths of a value's components: `Vector2D`,
+// The brands that set how a value's components are stored: `Vector2D`,
 // `Vector3D` and `Transform` (Wire format 7 in docs/specs/wire-format.md).
 
 /** Reports a diagnostic on the property whose type the walk is in. */
@@ -70,28 +70,66 @@ export function componentWidths(
 	return parsed.every((width) => width === DEFAULT_COMPONENT_WIDTH) ? undefined : parsed;
 }
 
+/** The forms of a rotation as a diagnostic lists them. */
+const FORM_NAMES = ROTATION_FORMS.map((form) => `"DataType.${form}"`).join(", ");
+
 /**
- * `DataType.Transform<X, Y, Z>` sets the widths of a `CFrame`'s position.
- * The rotation is not its business: it stays an f32 axis-angle triple, as
- * Wire format 7.1 in docs/specs/wire-format.md states.
+ * `DataType.Transform<X, Y, Z, R>` sets the widths of a `CFrame`'s position
+ * and the form of its rotation. The first argument that is a form ends the
+ * widths, so `Transform<i16, Quantized>` records `[i16, Quantized, never,
+ * never]`, and what follows the form is not read. The default form is
+ * recorded as no form, as the default widths are recorded as no widths.
  *
- * Inside `Packed<T>` there is nothing to set. That `CFrame` goes through
- * `writePackedCFrame`, whose header decides whether a position is written
- * at all and writes it at one layout when it is, so a width other than the
- * default is reported rather than silently dropped.
+ * Inside `Packed<T>` the form sets how a rotation that is not axis-aligned
+ * is written, and the widths have nothing to set: that `CFrame` goes through
+ * a runtime function, whose header decides whether a position is written at
+ * all and which writes it at one layout when it is. A width other than the
+ * default is reported there rather than silently dropped.
  */
-export function transformField(args: readonly ts.Type[], packed: boolean, report: Report): Field {
-	const position = componentWidths("Transform", 3, args, report);
-	if (position === undefined) {
-		return packed ? { kind: "cframe", packed: true } : { kind: "cframe" };
-	}
-	if (packed) {
+export function transformField(
+	checker: ts.TypeChecker,
+	args: readonly ts.Type[],
+	packed: boolean,
+	report: Report,
+): Field {
+	const formIndex = args.findIndex((argument) => isRotationForm(checker, argument));
+	const form = formIndex === -1 ? undefined : getRotationForm(checker, args[formIndex]);
+	const rotation = form === undefined || form === "Matrix" ? {} : { rotation: form };
+	if (form === undefined) {
 		report(
-			`"DataType.Transform" has nothing to set on a CFrame inside "DataType.Packed" -- the packed ` +
-				`form writes the position through a runtime function, at a layout of its own, and only when ` +
-				`its header does not already give it.`,
+			`"DataType.Transform"'s last argument must be one form of the rotation -- ${FORM_NAMES} -- or be ` +
+				`left off for "DataType.Matrix".`,
 		);
-		return { kind: "cframe", packed: true };
 	}
-	return { kind: "cframe", position };
+	const position = componentWidths(
+		"Transform",
+		3,
+		formIndex === -1 ? args.slice(0, 3) : args.slice(0, formIndex),
+		report,
+	);
+	if (packed) {
+		if (position !== undefined) {
+			report(
+				`"DataType.Transform"'s widths have nothing to set on a CFrame inside "DataType.Packed" -- the ` +
+					`packed form writes the position through a runtime function, at a layout of its own, and only ` +
+					`when its header does not already give it. Leave the widths off; the rotation's form applies there.`,
+			);
+		}
+		return { kind: "cframe", packed: true, ...rotation };
+	}
+	return { kind: "cframe", ...(position === undefined ? {} : { position }), ...rotation };
+}
+
+/**
+ * Reports a type that is a form of `Transform`'s rotation, or carries one, as
+ * a value's type. Walked as the object it is, it would write the value as no
+ * bytes at all.
+ */
+export function reportRotationForm(checker: ts.TypeChecker, type: ts.Type, report: Report): void {
+	const form = getRotationForm(checker, type);
+	report(
+		`${form === undefined ? `"${checker.typeToString(type)}"` : `"DataType.${form}"`} is a form of a CFrame's ` +
+			`rotation, not the type of a value -- give it to "DataType.Transform" as its last argument, as in ` +
+			`"DataType.Transform<DataType.${form ?? "AxisAngle"}>".`,
+	);
 }

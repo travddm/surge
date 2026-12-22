@@ -129,7 +129,7 @@ local function readNestedObject(buf)
 	}
 end
 
-local CFRAME_BYTES = 24
+local CFRAME_BYTES = 48
 
 local function writeTransforms(value)
 	local list = value.list
@@ -145,17 +145,19 @@ local function writeTransforms(value)
 	local offset = head
 	for index = 1, count do
 		local cframe = list[index]
-		local position = cframe.Position
-		buffer.writef32(buf, offset, position.X)
-		buffer.writef32(buf, offset + 4, position.Y)
-		buffer.writef32(buf, offset + 8, position.Z)
-
-		-- The axis scaled by the angle, which is surge's rotation: one f32 triple, no header.
-		local axis, angle = cframe:ToAxisAngle()
-		local scaled = axis * angle
-		buffer.writef32(buf, offset + 12, scaled.X)
-		buffer.writef32(buf, offset + 16, scaled.Y)
-		buffer.writef32(buf, offset + 20, scaled.Z)
+		local x, y, z, r00, r01, r02, r10, r11, r12, r20, r21, r22 = cframe:GetComponents()
+		buffer.writef32(buf, offset, x)
+		buffer.writef32(buf, offset + 4, y)
+		buffer.writef32(buf, offset + 8, z)
+		buffer.writef32(buf, offset + 12, r00)
+		buffer.writef32(buf, offset + 16, r01)
+		buffer.writef32(buf, offset + 20, r02)
+		buffer.writef32(buf, offset + 24, r10)
+		buffer.writef32(buf, offset + 28, r11)
+		buffer.writef32(buf, offset + 32, r12)
+		buffer.writef32(buf, offset + 36, r20)
+		buffer.writef32(buf, offset + 40, r21)
+		buffer.writef32(buf, offset + 44, r22)
 		offset += CFRAME_BYTES
 	end
 	return buf
@@ -172,21 +174,19 @@ local function readTransforms(buf)
 	local list = table.create(count)
 
 	for index = 1, count do
-		local x = buffer.readf32(buf, offset + 12)
-		local y = buffer.readf32(buf, offset + 16)
-		local z = buffer.readf32(buf, offset + 20)
-		-- The axis scaled by the angle becomes a unit quaternion, so that one constructor builds the
-		-- CFrame. sin(angle / 2) / angle tends to 1/2 as the angle tends to 0.
-		local angle = math.sqrt(x * x + y * y + z * z)
-		local scale = if angle > 1e-6 then math.sin(angle * 0.5) / angle else 0.5
 		list[index] = CFrame.new(
 			buffer.readf32(buf, offset),
 			buffer.readf32(buf, offset + 4),
 			buffer.readf32(buf, offset + 8),
-			x * scale,
-			y * scale,
-			z * scale,
-			math.cos(angle * 0.5)
+			buffer.readf32(buf, offset + 12),
+			buffer.readf32(buf, offset + 16),
+			buffer.readf32(buf, offset + 20),
+			buffer.readf32(buf, offset + 24),
+			buffer.readf32(buf, offset + 28),
+			buffer.readf32(buf, offset + 32),
+			buffer.readf32(buf, offset + 36),
+			buffer.readf32(buf, offset + 40),
+			buffer.readf32(buf, offset + 44)
 		)
 		offset += CFRAME_BYTES
 	end

@@ -108,18 +108,19 @@ This document holds what is still open.
 
 ## What
 
-**The per-call gap to hand-written Luau.** On the flat struct, the nested
-object and the `CFrame` array, surge's encode and decode are within the band
-that two runs of unchanged code disagree by
-([size-and-read-locals.md](../research/size-and-read-locals.md)), except the
-`CFrame` array's decode, where the hand-written codec is ahead
+**The per-call gap to hand-written Luau.** On the flat struct and the nested
+object, surge's encode and decode are within the band that two runs of
+unchanged code disagree by
+([size-and-read-locals.md](../research/size-and-read-locals.md)). On the
+`CFrame` array it is to be measured again: the runs cited here timed it in
+the `AxisAngle` form, and it writes `Matrix`. In the `AxisAngle` form its
+encode was within that band, and the hand-written codec was ahead on its
+decode
 ([baseline-cframe-read.md](../research/baseline-cframe-read.md)). The one
-difference left in that read is the `Vector3` surge reads the rotation
-into, where the hand-written codec holds three numbers; three numbers
-would take two more locals than 5.5 counts for a `cframe`. That read is
-today's axis-angle form, which [transform-rotation.md](transform-rotation.md)
-keeps as `AxisAngle`; its `Matrix` default reads no `Vector3`, so the
-row is measured again in that form. The gap had
+difference in that read is the `Vector3` surge reads the rotation into, where
+the hand-written codec held three numbers; three numbers would take two more
+locals than 5.5 counts for a `cframe` of that form. The `Matrix` form reads
+no `Vector3`. The gap had
 a part paid once per call and a part paid per element
 ([generated-code-against-hand-written.md](../research/generated-code-against-hand-written.md)
 and its correction), and the papers listed above measured each change that
@@ -284,14 +285,14 @@ its own run against a reference taken in the same session, scoped as
 [testing.md](../testing.md#benchmarks) requires, and read against the
 untouched libraries in the same runs as controls. The
 per-call gap is closed on the flat struct, the nested object, the `CFrame`
-array's encode, the packed toggles, the leaderboard, the tree, the instance
+array's encode in the `AxisAngle` form, the packed toggles, the leaderboard, the tree, the instance
 references, the tagged union, the tuples and the nested arrays.
 Everything else is small, or has had a row to be measured on only since the
 catalog gained the tuples with a rest and the sequences (Benchmark harness
 3.1 in [specs/benchmark-harness.md](../specs/benchmark-harness.md)).
 
 The items with a row come after the planned changes to the bytes, which
-change the `CFrame` read and the paths a packed object takes, and before the
+change the paths a packed object takes, and before the
 first release, which records the speed tier on its code
 ([README.md](README.md)). No item changes a byte, so an item the release
 does not take stays open here for a later release.

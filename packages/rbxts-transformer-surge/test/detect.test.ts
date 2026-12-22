@@ -336,9 +336,9 @@ describe("getDataTypeBrand / getSurgeBrand", () => {
 		).toMatchObject({ name: "Exact", args: [expect.anything(), "4"] });
 		expect(
 			brandOfP(
-				`import { DataType } from "@rbxts/surge"; type Q = DataType.Quantized<DataType.Quantized<CFrame>>; interface T { p: Q; }`,
+				`import { DataType } from "@rbxts/surge"; type Q = DataType.Packed<DataType.Packed<{ b: boolean }>>; interface T { p: Q; }`,
 			),
-		).toMatchObject({ name: "Quantized" });
+		).toMatchObject({ name: "Packed" });
 	});
 
 	// A test for the inner brand's property alone would pass the inner
@@ -383,11 +383,11 @@ describe("getDataTypeBrand / getSurgeBrand", () => {
 		}
 	});
 
-	test("a re-aliased Quantized<Transform<X>> resolves to Quantized", () => {
+	test("a re-aliased Packed<Transform<R>> resolves to Packed", () => {
 		expect(
 			brandOfP(
-				`import { DataType } from "@rbxts/surge"; type Placement = DataType.Quantized<DataType.Transform<DataType.i16>>; interface T { p: Placement; }`,
+				`import { DataType } from "@rbxts/surge"; type Placement = DataType.Packed<DataType.Transform<DataType.Quantized>>; interface T { p: Placement; }`,
 			).name,
-		).toBe("Quantized");
+		).toBe("Packed");
 	});
 });

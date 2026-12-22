@@ -70,6 +70,16 @@ const LETTERS: ReadonlyArray<Letter> = ["a", "b", "c", "d", "e", "f", "g", "h", 
 
 const packedCFrameSerializer = createCodec<DataType.Packed<CFrame>>();
 const packedCFramesSerializer = createCodec<DataType.Packed<{ list: CFrame[]; maybe?: CFrame }>>();
+const packedAxisAngleSerializer = createCodec<DataType.Packed<DataType.Transform<DataType.AxisAngle>>>();
+const packedQuantizedSerializer = createCodec<DataType.Packed<DataType.Transform<DataType.Quantized>>>();
+
+// Each form of a rotation inside `Packed<T>`, with the bytes it takes and how
+// far a component may move. The `Matrix` form is exact.
+const PACKED_FORMS = [
+	{ codec: packedCFrameSerializer, rotationBytes: 36, epsilon: 0 },
+	{ codec: packedAxisAngleSerializer, rotationBytes: 12, epsilon: 1e-4 },
+	{ codec: packedQuantizedSerializer, rotationBytes: 6, epsilon: 1e-4 },
+];
 
 // Every product of quarter turns about X, Y, and Z: 64 products, which are the
 // 24 axis-aligned rotations. `CFrame.Angles` leaves components of about 4e-8
@@ -194,27 +204,55 @@ class PackedTest {
 	public writesOnlyThePartsOfACFrameThatTheHeaderDoesNotGive(): void {
 		const aligned = CFrame.Angles(0, math.rad(90), 0);
 		const tilted = CFrame.Angles(0.3, -1.1, 2);
-		const cases: Array<[CFrame, number]> = [
-			[aligned, 1],
-			[aligned.add(Vector3.one), 1],
-			[aligned.add(new Vector3(1, 2, 3)), 1 + 12],
-			[tilted, 1 + 12],
-			[tilted.add(new Vector3(1, 2, 3)), 1 + 12 + 12],
-		];
-		for (const [value, size] of cases) {
-			const buf = packedCFrameSerializer.serialize(value);
-			Assert.equal(size, buffer.len(buf));
-			assertCFramesMatch(value, packedCFrameSerializer.deserialize(buf), 1e-4);
+		for (const { codec, rotationBytes, epsilon } of PACKED_FORMS) {
+			const cases: Array<[CFrame, number]> = [
+				[aligned, 1],
+				[aligned.add(Vector3.one), 1],
+				[aligned.add(new Vector3(1, 2, 3)), 1 + 12],
+				[tilted, 1 + rotationBytes],
+				[tilted.add(Vector3.one), 1 + rotationBytes],
+				[tilted.add(new Vector3(1, 2, 3)), 1 + 12 + rotationBytes],
+			];
+			for (const [value, size] of cases) {
+				const buf = codec.serialize(value);
+				Assert.equal(size, buffer.len(buf));
+				// An axis-aligned rotation is read from the header, whatever the form.
+				assertCFramesMatch(
+					value,
+					codec.deserialize(buf),
+					size > 13 || size === 1 + rotationBytes ? epsilon : 1e-6,
+				);
+			}
+		}
+	}
+
+	// Within 1e-6 of an axis-aligned rotation, the header gives that rotation,
+	// so even the `Matrix` form does not keep the difference (Wire format 8.7
+	// in docs/specs/wire-format.md).
+	@Fact
+	public snapsARotationWithinTheToleranceInEveryForm(): void {
+		const nearly = CFrame.Angles(0, math.rad(90) + 5e-7, 0);
+		for (const { codec } of PACKED_FORMS) {
+			const buf = codec.serialize(nearly);
+			Assert.equal(1, buffer.len(buf));
+			Assert.true(
+				codec.deserialize(buf) === codec.deserialize(codec.serialize(CFrame.Angles(0, math.rad(90), 0))),
+			);
 		}
 	}
 
 	@Fact
 	public doesNotSnapARotationThatIsOnlyNearlyAxisAligned(): void {
 		const value = CFrame.Angles(0, math.rad(90) + 1e-4, 0);
-		const buf = packedCFrameSerializer.serialize(value);
-		Assert.equal(1 + 12, buffer.len(buf));
-		// Snapping would move a component by 1e-4.
-		assertCFramesMatch(value, packedCFrameSerializer.deserialize(buf), 1e-5);
+		for (const [codec, size, epsilon] of [
+			[packedCFrameSerializer, 1 + 36, 0],
+			[packedAxisAngleSerializer, 1 + 12, 1e-5],
+		] as const) {
+			const buf = codec.serialize(value);
+			Assert.equal(size, buffer.len(buf));
+			// Snapping would move a component by 1e-4.
+			assertCFramesMatch(value, codec.deserialize(buf), epsilon);
+		}
 	}
 
 	@Fact

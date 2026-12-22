@@ -6,7 +6,14 @@
 // No //!optimize 2 here, for the reason index.ts gives: this module only
 // re-exports.
 export { finishWrite, grow } from "./alloc";
-export { readPackedCFrame, writePackedCFrame } from "./cframe";
+export {
+	readPackedAxisAngle,
+	readPackedMatrix,
+	readPackedQuantized,
+	writePackedAxisAngle,
+	writePackedMatrix,
+	writePackedQuantized,
+} from "./cframe";
 export {
 	growLongBuffer,
 	growLongCount,

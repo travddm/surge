@@ -74,8 +74,8 @@ file the new version would reorder.
 - Random cases loop over values from the seeded `Rng` in
   `tests/src/support.ts`, never `math.random`, so a failure reproduces. Draw
   values that survive their encoding exactly, such as `Rng.f32` for an `f32`
-  and `Color3.fromRGB` for a `Color3`; a `CFrame` with a rotation is compared
-  per component within `0.0001`.
+  and `Color3.fromRGB` for a `Color3`. A `CFrame` in the `AxisAngle` or
+  `Quantized` form is compared per component within `0.0001`.
 - Reset shared state at the start of every fact, tear down what a suite
   changes, and never assert on a value that depends on the machine or the
   clock.

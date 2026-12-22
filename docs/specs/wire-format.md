@@ -1,7 +1,7 @@
 # Wire format specification
 
 Status: current
-Applies to: commit `9a846f8` (no tagged release yet)
+Applies to: commit `d1572b5` (no tagged release yet)
 
 ## 1. Scope
 
@@ -83,10 +83,11 @@ widths (section 7).
 their widths (section 7).
 
 **4.8** `cframe` outside a packed subtree is the position, then the rotation.
-The position is 3×`f32`: `X`, `Y`, `Z`, unless `Transform<X, Y, Z>` sets their
-widths (section 7). The rotation is an axis-angle, the unit axis scaled by the
-angle, as 3×`f32`, unless `Quantized<T>` sets it (7.4). Without either brand,
-a `cframe` is 24 bytes.
+The position is 3×`f32`: `X`, `Y`, `Z`, unless `Transform<X, Y, Z, R>` sets
+their widths (section 7). The rotation is its matrix as 9×`f32`, the last nine
+numbers `GetComponents` returns, in its order: `R00`, `R01`, `R02`, `R10`,
+`R11`, `R12`, `R20`, `R21`, `R22`. The brand's last argument can give it
+another form (7.4). Without the brand, a `cframe` is 48 bytes.
 
 **4.9** `color3` is 3×`u8`: `R`, `G`, `B`, each written as
 `math.floor(channel × 255)`. Nothing clamps a channel, so a channel outside
@@ -241,11 +242,15 @@ a `u16` below 254 reads as that count.
 
 **7.1** `DataType.Vector2D<X, Y>` writes a `Vector2`'s components at the
 given widths, in `X`, `Y` order, and `DataType.Vector3D<X, Y, Z>` a
-`Vector3`'s, in `X`, `Y`, `Z` order. `DataType.Transform<X, Y, Z>` does the
-same for a `CFrame`'s position, and leaves the rotation as in 4.8.
+`Vector3`'s, in `X`, `Y`, `Z` order. `DataType.Transform<X, Y, Z, R>` does the
+same for a `CFrame`'s position, and writes its rotation in the form `R` (7.4).
+A form may be given in place of any of its arguments, and is the last one: in
+`Transform<R>` and `Transform<X, R>`, the widths left out are the defaults of
+7.2.
 
-**7.2** `Y` and `Z` default to `X`, and `X` to `f32`, so an all-default brand
-produces the same bytes as the unbranded type. A component width is never
+**7.2** `Y` and `Z` default to `X`, `X` to `f32`, and `R` to
+`DataType.Matrix`, so an all-default brand produces the same bytes as the
+unbranded type. A component width is never
 `f64`: the transformer reports it ([transformer.md](transformer.md) 7.2).
 
 **7.3** An integer width truncates a component toward zero and wraps it
@@ -253,13 +258,16 @@ modulo its range. Nothing raises without `writeChecks`; with it, a component
 the width cannot hold, or a fraction, raises before it is written, as 4.15
 states for a number ([runtime-api.md](runtime-api.md) 3.10).
 
-**7.4** `DataType.Quantized<T>` writes a `cframe`'s rotation as 3×`i16` in
-place of the 3×`f32` of 4.8. Each is a component of the axis-angle vector,
-with an angle above π replaced by the angle minus 2π, multiplied by 32767/π
-and rounded to the nearest integer, a half away from zero. The read side
-multiplies each by π/32767 and rebuilds the rotation from that vector as 4.8
-does. The position is as 4.8 and 7.1 state, so `Quantized<CFrame>` is 18
-bytes.
+**7.4** The form of a `cframe`'s rotation is one of three:
+
+- `DataType.Matrix`, 36 bytes: 9×`f32`, as 4.8 states.
+- `DataType.AxisAngle`, 12 bytes: the axis-angle vector, which is the unit
+  axis scaled by the angle, both as `ToAxisAngle` returns them, as 3×`f32`.
+- `DataType.Quantized`, 6 bytes: 3×`i16`. Each is a component of the
+  axis-angle vector, with an angle above π replaced by the angle minus 2π,
+  multiplied by 32767/π and rounded to the nearest integer, a half away from
+  zero. The read side multiplies each by π/32767, and rebuilds the rotation
+  from that vector as it does for `AxisAngle`.
 
 ## 8. `Packed<T>`
 
@@ -296,10 +304,13 @@ or not it is a direct property:
   rotation and `31` for any other; bits 5–6 the position, `1` for
   `Vector3.zero`, `3` for `Vector3.one`, `0` for any other;
 - then the position as 3×`f32`, unless the header gives it;
-- then the rotation as in 4.8, unless the header gives it.
+- then the rotation in the form `Transform<X, Y, Z, R>` gives it (7.4),
+  `Matrix` without the brand, unless the header gives it.
 
-So a packed `cframe` is 1, 13 or 25 bytes. Neither `Transform<X, Y, Z>` nor
-`Quantized<T>` applies inside a packed subtree.
+So a packed `cframe` is 1, 13, 37 or 49 bytes in the `Matrix` form, 1, 13 or
+25 in the `AxisAngle` form, and 1, 7, 13 or 19 in the `Quantized` form. The
+header holds no form, since the type gives it. The widths of
+`Transform<X, Y, Z, R>` do not apply inside a packed subtree.
 
 **8.7** The rotation index is `xCode × 4 + rank`. The code of an axis-aligned
 unit vector is `axis × 2 + negative`, where `axis` is `0` for X, `1` for Y and
@@ -309,7 +320,7 @@ from `0`, of the Y vector's code among the four codes not on the X vector's
 axis, in ascending order. A vector is axis-aligned when both of its other
 components are within `1e-6` of zero. A rotation is axis-aligned when its X
 and Y vectors both are, and it is written as the exact rotation its index
-names.
+names, whatever its form.
 
 **8.8** A `Set` anywhere in a packed subtree whose key is a `literal` without
 `undefined`, or a `literalConst` other than `undefined` or an enum item, is a
@@ -366,7 +377,7 @@ in `@rbxts/surge`.
 | 4.4, 5.2, 5.3, 6.1 | `bytes.spec.ts`: `pinsContainers`, `pinsABuffer`                                                                                                                                                                                                                                                                                                                                                                    |
 | 4.5                | `bytes.spec.ts`: `pinsABuffer`; the new buffer: `strings.spec.ts`: `roundTripsBuffers`                                                                                                                                                                                                                                                                                                                              |
 | 4.6, 4.7           | `bytes.spec.ts`: `pinsFixedSizeDatatypes`                                                                                                                                                                                                                                                                                                                                                                           |
-| 4.8                | The position: `bytes.spec.ts`: `pinsACFrameWithNoRotation`. The rotation: source only, `writeCFrame` in `emit/write.ts`; `roblox.spec.ts`: `roundTripsACFrameRotationWithinF32Precision` round-trips it                                                                                                                                                                                                             |
+| 4.8                | `bytes.spec.ts`: `pinsACFrame`; `roblox.spec.ts`: `roundTripsACFrameExactly`                                                                                                                                                                                                                                                                                                                                        |
 | 4.9                | The layout: `bytes.spec.ts`: `pinsFixedSizeDatatypes`. The `math.floor`: source only, `writeColor3` in `emit/write.ts`                                                                                                                                                                                                                                                                                              |
 | 4.10               | `bytes.spec.ts`: `pinsVector3int16`, `pinsUDim`, `pinsUDim2`, `pinsBrickColor`, `pinsNumberRange`, `pinsRect`, `pinsDateTime`                                                                                                                                                                                                                                                                                       |
 | 4.11               | `bytes.spec.ts`: `pinsSequences`                                                                                                                                                                                                                                                                                                                                                                                    |
@@ -388,12 +399,12 @@ in `@rbxts/surge`.
 | 6.7                | Source only: `writeBool`, `literalIndexExpr` and `writeVariants` in `emit/write.ts`; `pushBlob` in `emit/context.ts` stores a blob only when it is not `nil`. With `writeChecks`: `checks.spec.ts`: `rejectsAnExactLengthValueOfAnyOtherLength`                                                                                                                                                                     |
 | 6.8                | `checks.spec.ts`: `wrapsACountPastItsWidthWithoutWriteChecks`, `rejectsACountPastItsWidth`                                                                                                                                                                                                                                                                                                                          |
 | 6.9                | `bytes.spec.ts`: `pinsTheLongFormsOfACount`, and the one-byte form in every pin of a count; `counts.spec.ts`: `roundTripsEachKindAtTheEdgesOfTheLongForms`; the read of a long form of a short count: `checks.spec.ts`: `rejectsAStringCutInItsCountOrItsBytes`                                                                                                                                                     |
-| 7.1, 7.2           | `bytes.spec.ts`: `pinsPerComponentWidths`, `pinsThatDefaultedComponentWidthsMoveNoBytes`; no `f64`: `walk.test.ts`, `TypeWalker Vector2D<X, Y>, Vector3D<X, Y, Z> and Transform<X, Y, Z>`                                                                                                                                                                                                                           |
+| 7.1, 7.2           | `bytes.spec.ts`: `pinsPerComponentWidths`, `pinsThatDefaultedComponentWidthsMoveNoBytes`; no `f64`: `walk.test.ts`, `TypeWalker Vector2D<X, Y>, Vector3D<X, Y, Z> and Transform<X, Y, Z, R>`; the position of a form in the arguments: `walk.test.ts`, `TypeWalker Transform's rotation`                                                                                                                            |
 | 7.3                | Source only: `writeNumberAt` in `emit/context.ts` passes the component unconverted to Luau's `buffer` writes and `bit32`; with `writeChecks`: `checks.spec.ts`: `rejectsANumberItsWidthCannotHold`, `wrapsANumberOutsideItsWidthWithoutWriteChecks`                                                                                                                                                                 |
-| 7.4                | `bytes.spec.ts`: `pinsAQuantizedRotation`; `roblox.spec.ts`: `roundTripsAQuantizedRotationWithinItsStep`                                                                                                                                                                                                                                                                                                            |
+| 7.4                | `bytes.spec.ts`: `pinsACFrame`, `pinsAQuantizedRotation`; `roblox.spec.ts`: `roundTripsACFrameExactly`, `roundTripsAnAxisAngleRotationWithinF32Precision`, `roundTripsAQuantizedRotationWithinItsStep`. The axis-angle vector of a rotation: source only, `writeCFrame` in `emit/write.ts`                                                                                                                          |
 | 8.1–8.4            | `bytes.spec.ts`: `pinsPackedBooleans`, `pinsPackedOptionals`, `pinsAPackedTagBit`, `pinsAnOptionalRecursiveObjectsPresenceAsABit`; a recursive union's index: source only, `packedBits` in `emit/layout.ts`                                                                                                                                                                                                         |
 | 8.5                | `bytes.spec.ts`: `pinsAPackedTagBit`                                                                                                                                                                                                                                                                                                                                                                                |
-| 8.6, 8.7           | `bytes.spec.ts`: `pinsAPackedCFrame`; `packed.spec.ts`: `packsEachAxisAlignedRotationIntoItsOwnHeaderByte`, `writesOnlyThePartsOfACFrameThatTheHeaderDoesNotGive`, `doesNotSnapARotationThatIsOnlyNearlyAxisAligned`. The rest of the rotation index: source only, `rotationIndex` in `src/cframe.ts`                                                                                                               |
+| 8.6, 8.7           | `bytes.spec.ts`: `pinsAPackedCFrame`, `pinsAPackedRotationInEachForm`; `packed.spec.ts`: `snapsARotationWithinTheToleranceInEveryForm`, `packsEachAxisAlignedRotationIntoItsOwnHeaderByte`, `writesOnlyThePartsOfACFrameThatTheHeaderDoesNotGive`, `doesNotSnapARotationThatIsOnlyNearlyAxisAligned`. The rest of the rotation index: source only, `rotationIndex` in `src/cframe.ts`                               |
 | 8.8                | `bytes.spec.ts`: `pinsABitSet`; `packed.spec.ts`: `roundTripsRandomBitSets`; which sets: `walk.test.ts`, `TypeWalker bit sets inside Packed<T>`                                                                                                                                                                                                                                                                     |
 | 9.1                | `roblox.spec.ts`: `passesUnknownAndInstanceValuesThroughTheBlobChannel`, `keepsLaterBlobsInPlaceWhenAnUnknownIsUndefined`, `writesNoBlobForAnAbsentOptionalBlob`                                                                                                                                                                                                                                                    |
 | 9.2                | The `optional` branch: `roblox.spec.ts`: `writesNoBlobForAnAbsentOptionalBlob`. The union branches: source only, `writeTaggedUnion` and `writeGuardedUnion` in `emit/write.ts` write each variant inside its branch                                                                                                                                                                                                 |
@@ -404,6 +415,13 @@ in `@rbxts/surge`.
 
 ## Changes
 
+- `d1572b5`: 4.8 writes a `cframe`'s rotation as its matrix, 9×`f32`, where it
+  wrote an axis-angle, so a `cframe` outside a packed subtree is 48 bytes, and
+  8.6 a packed one whose rotation the header does not give 37 or 49. 7.1, 7.2
+  and 7.4 give `DataType.Transform<X, Y, Z, R>` the form of the rotation as its
+  last argument, in place of `DataType.Quantized<T>`, and 8.6 applies it in a
+  packed subtree. The `AxisAngle` and `Quantized` forms write the bytes 4.8 and
+  7.4 stated before.
 - `9a846f8`: adds 3.4 (`DataType.Guarded<T, K>` writes what `T` writes). No
   byte changes.
 - `a5d8094`: 4.6, 4.7 and 7.1 spell `DataType.Vector3D<X, Y, Z>`, where they

@@ -39,7 +39,7 @@ export type CountSpec = LengthWidth | number;
 /**
  * The widths a `Vector3`'s three components, or a `CFrame`'s position, are
  * stored at, set by `DataType.Vector3D<X, Y, Z>` and `DataType.Transform<X, Y,
- * Z>` (Wire format 7 in docs/specs/wire-format.md).
+ * Z, R>` (Wire format 7 in docs/specs/wire-format.md).
  *
  * Absent on a field means three `f32`s, which is what both wrote before the
  * brands existed, so an unbranded shape's bytes do not move.
@@ -53,6 +53,14 @@ export type ComponentWidths = readonly [NumWidth, NumWidth, NumWidth];
  */
 export type Vector2Widths = readonly [NumWidth, NumWidth];
 export const DEFAULT_COMPONENT_WIDTH: NumWidth = "f32";
+
+/**
+ * The forms a `CFrame`'s rotation is written in, set by the last argument of
+ * `DataType.Transform<X, Y, Z, R>` (Wire format 7.4 in
+ * docs/specs/wire-format.md). `Matrix` is the default.
+ */
+export const ROTATION_FORMS = ["Matrix", "AxisAngle", "Quantized"] as const;
+export type RotationForm = (typeof ROTATION_FORMS)[number];
 
 /**
  * The values a `num` admits, set by `DataType.Range<Min, Max, W>` (Wire
@@ -149,13 +157,14 @@ type FieldKind =
 	// `packed`: inside `Packed<T>`, where a header byte replaces an axis-aligned
 	// rotation and a zero or one position. Absent, not `false`, outside it.
 	// `position` is the position's component widths, and the packed form takes
-	// none. `quantized`, set by `DataType.Quantized<T>` and never with `packed`,
-	// writes the rotation as three i16s instead of an f32 axis-angle triple.
+	// none. `rotation` is the form of the rotation, inside `Packed<T>` as well.
+	// Absent, it is `Matrix`, the default, so an all-default `Transform` and a
+	// `CFrame` are one field.
 	| {
 			readonly kind: "cframe";
 			readonly packed?: true;
 			readonly position?: ComponentWidths;
-			readonly quantized?: true;
+			readonly rotation?: Exclude<RotationForm, "Matrix">;
 	  }
 	| { readonly kind: "color3" }
 	| { readonly kind: "colorSequence" }
