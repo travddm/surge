@@ -1,0 +1,329 @@
+PROBE error pi, 0 to 1e-06         AxisAngle A        component max=0.73 mean=0.036 | degrees max=52 mean=2.5 | over 0.01 degrees 2054 of 5000
+PROBE error pi, 0 to 1e-06         AxisAngle B        component max=7.2e-07 mean=1.8e-07 | degrees max=2.1e-05 mean=4.9e-06 | over 0.01 degrees 0 of 5000
+PROBE error pi, 0 to 1e-06         AxisAngle D 0.01   component max=7.2e-07 mean=1.8e-07 | degrees max=2.1e-05 mean=4.9e-06 | over 0.01 degrees 0 of 5000
+PROBE error pi, 0 to 1e-06         AxisAngle D 0.03   component max=7.2e-07 mean=1.8e-07 | degrees max=2.1e-05 mean=4.9e-06 | over 0.01 degrees 0 of 5000
+PROBE error pi, 0 to 1e-06         AxisAngle D 0.1    component max=7.2e-07 mean=1.8e-07 | degrees max=2.1e-05 mean=4.9e-06 | over 0.01 degrees 0 of 5000
+PROBE error pi, 0 to 1e-06         AxisAngle D 0.3    component max=7.2e-07 mean=1.8e-07 | degrees max=2.1e-05 mean=4.9e-06 | over 0.01 degrees 0 of 5000
+PROBE error pi, 0 to 1e-06         AxisAngle D 1      component max=7.2e-07 mean=1.8e-07 | degrees max=2.1e-05 mean=4.9e-06 | over 0.01 degrees 0 of 5000
+PROBE error pi, 0 to 1e-06         Quantized A        component max=0.73 mean=0.036 | degrees max=52 mean=2.5 | over 0.01 degrees 2054 of 5000
+PROBE error pi, 0 to 1e-06         Quantized B        component max=6.9e-05 mean=3e-05 | degrees max=0.0044 mean=0.002 | over 0.01 degrees 0 of 5000
+PROBE error pi, 0 to 1e-06         Quantized D 0.01   component max=6.9e-05 mean=3e-05 | degrees max=0.0044 mean=0.002 | over 0.01 degrees 0 of 5000
+PROBE error pi, 0 to 1e-06         Quantized D 0.03   component max=6.9e-05 mean=3e-05 | degrees max=0.0044 mean=0.002 | over 0.01 degrees 0 of 5000
+PROBE error pi, 0 to 1e-06         Quantized D 0.1    component max=6.9e-05 mean=3e-05 | degrees max=0.0044 mean=0.002 | over 0.01 degrees 0 of 5000
+PROBE error pi, 0 to 1e-06         Quantized D 0.3    component max=6.9e-05 mean=3e-05 | degrees max=0.0044 mean=0.002 | over 0.01 degrees 0 of 5000
+PROBE error pi, 0 to 1e-06         Quantized D 1      component max=6.9e-05 mean=3e-05 | degrees max=0.0044 mean=0.002 | over 0.01 degrees 0 of 5000
+PROBE error pi, 0 to 1e-06         AxisAngle packed   component max=0.73 mean=0.036 | degrees max=52 mean=2.5 | over 0.01 degrees 2054 of 5000
+PROBE error pi, 0 to 1e-06         Quantized packed   component max=0.73 mean=0.036 | degrees max=52 mean=2.5 | over 0.01 degrees 2054 of 5000
+PROBE error pi, 0 to 1e-06         master packed      component max=0.73 mean=0.036 | degrees max=52 mean=2.5 | over 0.01 degrees 2054 of 5000
+PROBE error pi, 0 to 1e-06         engine alone       component max=0.73 mean=0.036 | degrees max=52 mean=2.5 | over 0.01 degrees 2054 of 5000
+PROBE error pi, 1e-06 to 1e-05     AxisAngle A        component max=0.049 mean=0.0029 | degrees max=3.9 mean=0.2 | over 0.01 degrees 2027 of 5000
+PROBE error pi, 1e-06 to 1e-05     AxisAngle B        component max=7.7e-07 mean=1.8e-07 | degrees max=2.1e-05 mean=4.9e-06 | over 0.01 degrees 0 of 5000
+PROBE error pi, 1e-06 to 1e-05     AxisAngle D 0.01   component max=7.7e-07 mean=1.8e-07 | degrees max=2.1e-05 mean=4.9e-06 | over 0.01 degrees 0 of 5000
+PROBE error pi, 1e-06 to 1e-05     AxisAngle D 0.03   component max=7.7e-07 mean=1.8e-07 | degrees max=2.1e-05 mean=4.9e-06 | over 0.01 degrees 0 of 5000
+PROBE error pi, 1e-06 to 1e-05     AxisAngle D 0.1    component max=7.7e-07 mean=1.8e-07 | degrees max=2.1e-05 mean=4.9e-06 | over 0.01 degrees 0 of 5000
+PROBE error pi, 1e-06 to 1e-05     AxisAngle D 0.3    component max=7.7e-07 mean=1.8e-07 | degrees max=2.1e-05 mean=4.9e-06 | over 0.01 degrees 0 of 5000
+PROBE error pi, 1e-06 to 1e-05     AxisAngle D 1      component max=7.7e-07 mean=1.8e-07 | degrees max=2.1e-05 mean=4.9e-06 | over 0.01 degrees 0 of 5000
+PROBE error pi, 1e-06 to 1e-05     Quantized A        component max=0.049 mean=0.0029 | degrees max=3.9 mean=0.2 | over 0.01 degrees 2027 of 5000
+PROBE error pi, 1e-06 to 1e-05     Quantized B        component max=6.9e-05 mean=3e-05 | degrees max=0.0044 mean=0.002 | over 0.01 degrees 0 of 5000
+PROBE error pi, 1e-06 to 1e-05     Quantized D 0.01   component max=6.9e-05 mean=3e-05 | degrees max=0.0044 mean=0.002 | over 0.01 degrees 0 of 5000
+PROBE error pi, 1e-06 to 1e-05     Quantized D 0.03   component max=6.9e-05 mean=3e-05 | degrees max=0.0044 mean=0.002 | over 0.01 degrees 0 of 5000
+PROBE error pi, 1e-06 to 1e-05     Quantized D 0.1    component max=6.9e-05 mean=3e-05 | degrees max=0.0044 mean=0.002 | over 0.01 degrees 0 of 5000
+PROBE error pi, 1e-06 to 1e-05     Quantized D 0.3    component max=6.9e-05 mean=3e-05 | degrees max=0.0044 mean=0.002 | over 0.01 degrees 0 of 5000
+PROBE error pi, 1e-06 to 1e-05     Quantized D 1      component max=6.9e-05 mean=3e-05 | degrees max=0.0044 mean=0.002 | over 0.01 degrees 0 of 5000
+PROBE error pi, 1e-06 to 1e-05     AxisAngle packed   component max=0.049 mean=0.0029 | degrees max=3.9 mean=0.2 | over 0.01 degrees 2027 of 5000
+PROBE error pi, 1e-06 to 1e-05     Quantized packed   component max=0.049 mean=0.0029 | degrees max=3.9 mean=0.2 | over 0.01 degrees 2027 of 5000
+PROBE error pi, 1e-06 to 1e-05     master packed      component max=0.049 mean=0.0029 | degrees max=3.9 mean=0.2 | over 0.01 degrees 2027 of 5000
+PROBE error pi, 1e-06 to 1e-05     engine alone       component max=0.049 mean=0.0029 | degrees max=3.9 mean=0.2 | over 0.01 degrees 2027 of 5000
+PROBE error pi, 1e-05 to 0.0001    AxisAngle A        component max=0.0081 mean=0.00039 | degrees max=0.47 mean=0.026 | over 0.01 degrees 2060 of 5000
+PROBE error pi, 1e-05 to 0.0001    AxisAngle B        component max=7.2e-07 mean=1.8e-07 | degrees max=2e-05 mean=4.9e-06 | over 0.01 degrees 0 of 5000
+PROBE error pi, 1e-05 to 0.0001    AxisAngle D 0.01   component max=7.2e-07 mean=1.8e-07 | degrees max=2e-05 mean=4.9e-06 | over 0.01 degrees 0 of 5000
+PROBE error pi, 1e-05 to 0.0001    AxisAngle D 0.03   component max=7.2e-07 mean=1.8e-07 | degrees max=2e-05 mean=4.9e-06 | over 0.01 degrees 0 of 5000
+PROBE error pi, 1e-05 to 0.0001    AxisAngle D 0.1    component max=7.2e-07 mean=1.8e-07 | degrees max=2e-05 mean=4.9e-06 | over 0.01 degrees 0 of 5000
+PROBE error pi, 1e-05 to 0.0001    AxisAngle D 0.3    component max=7.2e-07 mean=1.8e-07 | degrees max=2e-05 mean=4.9e-06 | over 0.01 degrees 0 of 5000
+PROBE error pi, 1e-05 to 0.0001    AxisAngle D 1      component max=7.2e-07 mean=1.8e-07 | degrees max=2e-05 mean=4.9e-06 | over 0.01 degrees 0 of 5000
+PROBE error pi, 1e-05 to 0.0001    Quantized A        component max=0.0081 mean=0.00039 | degrees max=0.47 mean=0.026 | over 0.01 degrees 2074 of 5000
+PROBE error pi, 1e-05 to 0.0001    Quantized B        component max=6.7e-05 mean=3e-05 | degrees max=0.0042 mean=0.002 | over 0.01 degrees 0 of 5000
+PROBE error pi, 1e-05 to 0.0001    Quantized D 0.01   component max=6.7e-05 mean=3e-05 | degrees max=0.0042 mean=0.002 | over 0.01 degrees 0 of 5000
+PROBE error pi, 1e-05 to 0.0001    Quantized D 0.03   component max=6.7e-05 mean=3e-05 | degrees max=0.0042 mean=0.002 | over 0.01 degrees 0 of 5000
+PROBE error pi, 1e-05 to 0.0001    Quantized D 0.1    component max=6.7e-05 mean=3e-05 | degrees max=0.0042 mean=0.002 | over 0.01 degrees 0 of 5000
+PROBE error pi, 1e-05 to 0.0001    Quantized D 0.3    component max=6.7e-05 mean=3e-05 | degrees max=0.0042 mean=0.002 | over 0.01 degrees 0 of 5000
+PROBE error pi, 1e-05 to 0.0001    Quantized D 1      component max=6.7e-05 mean=3e-05 | degrees max=0.0042 mean=0.002 | over 0.01 degrees 0 of 5000
+PROBE error pi, 1e-05 to 0.0001    AxisAngle packed   component max=0.0081 mean=0.00039 | degrees max=0.47 mean=0.026 | over 0.01 degrees 2060 of 5000
+PROBE error pi, 1e-05 to 0.0001    Quantized packed   component max=0.0081 mean=0.00039 | degrees max=0.47 mean=0.026 | over 0.01 degrees 2070 of 5000
+PROBE error pi, 1e-05 to 0.0001    master packed      component max=0.0081 mean=0.00039 | degrees max=0.47 mean=0.026 | over 0.01 degrees 2060 of 5000
+PROBE error pi, 1e-05 to 0.0001    engine alone       component max=0.0081 mean=0.00039 | degrees max=0.47 mean=0.026 | over 0.01 degrees 2037 of 5000
+PROBE error pi, 0.0001 to 0.001    AxisAngle A        component max=0.00074 mean=0.00015 | degrees max=0.049 mean=0.0099 | over 0.01 degrees 1869 of 5000
+PROBE error pi, 0.0001 to 0.001    AxisAngle B        component max=7.7e-07 mean=2.1e-07 | degrees max=2.2e-05 mean=5.2e-06 | over 0.01 degrees 0 of 5000
+PROBE error pi, 0.0001 to 0.001    AxisAngle D 0.01   component max=7.7e-07 mean=2.1e-07 | degrees max=2.2e-05 mean=5.2e-06 | over 0.01 degrees 0 of 5000
+PROBE error pi, 0.0001 to 0.001    AxisAngle D 0.03   component max=7.7e-07 mean=2.1e-07 | degrees max=2.2e-05 mean=5.2e-06 | over 0.01 degrees 0 of 5000
+PROBE error pi, 0.0001 to 0.001    AxisAngle D 0.1    component max=7.7e-07 mean=2.1e-07 | degrees max=2.2e-05 mean=5.2e-06 | over 0.01 degrees 0 of 5000
+PROBE error pi, 0.0001 to 0.001    AxisAngle D 0.3    component max=7.7e-07 mean=2.1e-07 | degrees max=2.2e-05 mean=5.2e-06 | over 0.01 degrees 0 of 5000
+PROBE error pi, 0.0001 to 0.001    AxisAngle D 1      component max=7.7e-07 mean=2.1e-07 | degrees max=2.2e-05 mean=5.2e-06 | over 0.01 degrees 0 of 5000
+PROBE error pi, 0.0001 to 0.001    Quantized A        component max=0.00073 mean=0.00016 | degrees max=0.05 mean=0.01 | over 0.01 degrees 1916 of 5000
+PROBE error pi, 0.0001 to 0.001    Quantized B        component max=6.9e-05 mean=3e-05 | degrees max=0.0043 mean=0.002 | over 0.01 degrees 0 of 5000
+PROBE error pi, 0.0001 to 0.001    Quantized D 0.01   component max=6.9e-05 mean=3e-05 | degrees max=0.0043 mean=0.002 | over 0.01 degrees 0 of 5000
+PROBE error pi, 0.0001 to 0.001    Quantized D 0.03   component max=6.9e-05 mean=3e-05 | degrees max=0.0043 mean=0.002 | over 0.01 degrees 0 of 5000
+PROBE error pi, 0.0001 to 0.001    Quantized D 0.1    component max=6.9e-05 mean=3e-05 | degrees max=0.0043 mean=0.002 | over 0.01 degrees 0 of 5000
+PROBE error pi, 0.0001 to 0.001    Quantized D 0.3    component max=6.9e-05 mean=3e-05 | degrees max=0.0043 mean=0.002 | over 0.01 degrees 0 of 5000
+PROBE error pi, 0.0001 to 0.001    Quantized D 1      component max=6.9e-05 mean=3e-05 | degrees max=0.0043 mean=0.002 | over 0.01 degrees 0 of 5000
+PROBE error pi, 0.0001 to 0.001    AxisAngle packed   component max=0.00074 mean=0.00015 | degrees max=0.049 mean=0.0099 | over 0.01 degrees 1869 of 5000
+PROBE error pi, 0.0001 to 0.001    Quantized packed   component max=0.00091 mean=0.00016 | degrees max=0.066 mean=0.01 | over 0.01 degrees 1932 of 5000
+PROBE error pi, 0.0001 to 0.001    master packed      component max=0.00074 mean=0.00015 | degrees max=0.049 mean=0.0099 | over 0.01 degrees 1869 of 5000
+PROBE error pi, 0.0001 to 0.001    engine alone       component max=0.00074 mean=0.00015 | degrees max=0.049 mean=0.0099 | over 0.01 degrees 1890 of 5000
+PROBE error pi, 0.001 to 0.01      AxisAngle A        component max=0.00023 mean=2e-05 | degrees max=0.014 mean=0.0013 | over 0.01 degrees 15 of 5000
+PROBE error pi, 0.001 to 0.01      AxisAngle B        component max=7.7e-07 mean=2.3e-07 | degrees max=1.9e-05 mean=5.4e-06 | over 0.01 degrees 0 of 5000
+PROBE error pi, 0.001 to 0.01      AxisAngle D 0.01   component max=2.4e-05 mean=2.5e-07 | degrees max=0.0014 mean=6.3e-06 | over 0.01 degrees 0 of 5000
+PROBE error pi, 0.001 to 0.01      AxisAngle D 0.03   component max=7.7e-07 mean=2.3e-07 | degrees max=1.9e-05 mean=5.4e-06 | over 0.01 degrees 0 of 5000
+PROBE error pi, 0.001 to 0.01      AxisAngle D 0.1    component max=7.7e-07 mean=2.3e-07 | degrees max=1.9e-05 mean=5.4e-06 | over 0.01 degrees 0 of 5000
+PROBE error pi, 0.001 to 0.01      AxisAngle D 0.3    component max=7.7e-07 mean=2.3e-07 | degrees max=1.9e-05 mean=5.4e-06 | over 0.01 degrees 0 of 5000
+PROBE error pi, 0.001 to 0.01      AxisAngle D 1      component max=7.7e-07 mean=2.3e-07 | degrees max=1.9e-05 mean=5.4e-06 | over 0.01 degrees 0 of 5000
+PROBE error pi, 0.001 to 0.01      Quantized A        component max=0.00025 mean=3.8e-05 | degrees max=0.017 mean=0.0025 | over 0.01 degrees 21 of 5000
+PROBE error pi, 0.001 to 0.01      Quantized B        component max=6.9e-05 mean=3e-05 | degrees max=0.0041 mean=0.002 | over 0.01 degrees 0 of 5000
+PROBE error pi, 0.001 to 0.01      Quantized D 0.01   component max=6.9e-05 mean=3e-05 | degrees max=0.0041 mean=0.002 | over 0.01 degrees 0 of 5000
+PROBE error pi, 0.001 to 0.01      Quantized D 0.03   component max=6.9e-05 mean=3e-05 | degrees max=0.0041 mean=0.002 | over 0.01 degrees 0 of 5000
+PROBE error pi, 0.001 to 0.01      Quantized D 0.1    component max=6.9e-05 mean=3e-05 | degrees max=0.0041 mean=0.002 | over 0.01 degrees 0 of 5000
+PROBE error pi, 0.001 to 0.01      Quantized D 0.3    component max=6.9e-05 mean=3e-05 | degrees max=0.0041 mean=0.002 | over 0.01 degrees 0 of 5000
+PROBE error pi, 0.001 to 0.01      Quantized D 1      component max=6.9e-05 mean=3e-05 | degrees max=0.0041 mean=0.002 | over 0.01 degrees 0 of 5000
+PROBE error pi, 0.001 to 0.01      AxisAngle packed   component max=0.00023 mean=2e-05 | degrees max=0.014 mean=0.0013 | over 0.01 degrees 15 of 5000
+PROBE error pi, 0.001 to 0.01      Quantized packed   component max=0.00025 mean=3.8e-05 | degrees max=0.017 mean=0.0025 | over 0.01 degrees 21 of 5000
+PROBE error pi, 0.001 to 0.01      master packed      component max=0.00023 mean=2e-05 | degrees max=0.014 mean=0.0013 | over 0.01 degrees 15 of 5000
+PROBE error pi, 0.001 to 0.01      engine alone       component max=0.00023 mean=2e-05 | degrees max=0.014 mean=0.0013 | over 0.01 degrees 15 of 5000
+PROBE error pi, 0.01 to 0.1        AxisAngle A        component max=2.4e-05 mean=2e-06 | degrees max=0.0016 mean=0.00013 | over 0.01 degrees 0 of 5000
+PROBE error pi, 0.01 to 0.1        AxisAngle B        component max=7.7e-07 mean=2.3e-07 | degrees max=1.9e-05 mean=5.4e-06 | over 0.01 degrees 0 of 5000
+PROBE error pi, 0.01 to 0.1        AxisAngle D 0.01   component max=2.4e-05 mean=2e-06 | degrees max=0.0016 mean=0.00013 | over 0.01 degrees 0 of 5000
+PROBE error pi, 0.01 to 0.1        AxisAngle D 0.03   component max=8.6e-06 mean=1.1e-06 | degrees max=0.00052 mean=6.9e-05 | over 0.01 degrees 0 of 5000
+PROBE error pi, 0.01 to 0.1        AxisAngle D 0.1    component max=7.7e-07 mean=2.3e-07 | degrees max=1.9e-05 mean=5.4e-06 | over 0.01 degrees 0 of 5000
+PROBE error pi, 0.01 to 0.1        AxisAngle D 0.3    component max=7.7e-07 mean=2.3e-07 | degrees max=1.9e-05 mean=5.4e-06 | over 0.01 degrees 0 of 5000
+PROBE error pi, 0.01 to 0.1        AxisAngle D 1      component max=7.7e-07 mean=2.3e-07 | degrees max=1.9e-05 mean=5.4e-06 | over 0.01 degrees 0 of 5000
+PROBE error pi, 0.01 to 0.1        Quantized A        component max=7.5e-05 mean=3e-05 | degrees max=0.0048 mean=0.002 | over 0.01 degrees 0 of 5000
+PROBE error pi, 0.01 to 0.1        Quantized B        component max=7.2e-05 mean=3e-05 | degrees max=0.0043 mean=0.002 | over 0.01 degrees 0 of 5000
+PROBE error pi, 0.01 to 0.1        Quantized D 0.01   component max=7.5e-05 mean=3e-05 | degrees max=0.0048 mean=0.002 | over 0.01 degrees 0 of 5000
+PROBE error pi, 0.01 to 0.1        Quantized D 0.03   component max=7.2e-05 mean=3e-05 | degrees max=0.0044 mean=0.002 | over 0.01 degrees 0 of 5000
+PROBE error pi, 0.01 to 0.1        Quantized D 0.1    component max=7.2e-05 mean=3e-05 | degrees max=0.0043 mean=0.002 | over 0.01 degrees 0 of 5000
+PROBE error pi, 0.01 to 0.1        Quantized D 0.3    component max=7.2e-05 mean=3e-05 | degrees max=0.0043 mean=0.002 | over 0.01 degrees 0 of 5000
+PROBE error pi, 0.01 to 0.1        Quantized D 1      component max=7.2e-05 mean=3e-05 | degrees max=0.0043 mean=0.002 | over 0.01 degrees 0 of 5000
+PROBE error pi, 0.01 to 0.1        AxisAngle packed   component max=2.4e-05 mean=2e-06 | degrees max=0.0016 mean=0.00013 | over 0.01 degrees 0 of 5000
+PROBE error pi, 0.01 to 0.1        Quantized packed   component max=7.2e-05 mean=3e-05 | degrees max=0.0046 mean=0.002 | over 0.01 degrees 0 of 5000
+PROBE error pi, 0.01 to 0.1        master packed      component max=2.4e-05 mean=2e-06 | degrees max=0.0016 mean=0.00013 | over 0.01 degrees 0 of 5000
+PROBE error pi, 0.01 to 0.1        engine alone       component max=2.4e-05 mean=2e-06 | degrees max=0.0016 mean=0.00013 | over 0.01 degrees 0 of 5000
+PROBE error pi, 0.1 to 1           AxisAngle A        component max=2.8e-06 mean=2.9e-07 | degrees max=0.00016 mean=1.5e-05 | over 0.01 degrees 0 of 5000
+PROBE error pi, 0.1 to 1           AxisAngle B        component max=7.7e-07 mean=2.1e-07 | degrees max=2.3e-05 mean=6e-06 | over 0.01 degrees 0 of 5000
+PROBE error pi, 0.1 to 1           AxisAngle D 0.01   component max=2.8e-06 mean=2.9e-07 | degrees max=0.00016 mean=1.5e-05 | over 0.01 degrees 0 of 5000
+PROBE error pi, 0.1 to 1           AxisAngle D 0.03   component max=2.8e-06 mean=2.9e-07 | degrees max=0.00016 mean=1.5e-05 | over 0.01 degrees 0 of 5000
+PROBE error pi, 0.1 to 1           AxisAngle D 0.1    component max=2.8e-06 mean=2.9e-07 | degrees max=0.00016 mean=1.5e-05 | over 0.01 degrees 0 of 5000
+PROBE error pi, 0.1 to 1           AxisAngle D 0.3    component max=9.8e-07 mean=2.3e-07 | degrees max=6e-05 mean=1e-05 | over 0.01 degrees 0 of 5000
+PROBE error pi, 0.1 to 1           AxisAngle D 1      component max=7.7e-07 mean=2.1e-07 | degrees max=2.3e-05 mean=6e-06 | over 0.01 degrees 0 of 5000
+PROBE error pi, 0.1 to 1           Quantized A        component max=6.8e-05 mean=3.2e-05 | degrees max=0.0045 mean=0.0022 | over 0.01 degrees 0 of 5000
+PROBE error pi, 0.1 to 1           Quantized B        component max=6.8e-05 mean=3.2e-05 | degrees max=0.0045 mean=0.0022 | over 0.01 degrees 0 of 5000
+PROBE error pi, 0.1 to 1           Quantized D 0.01   component max=6.8e-05 mean=3.2e-05 | degrees max=0.0045 mean=0.0022 | over 0.01 degrees 0 of 5000
+PROBE error pi, 0.1 to 1           Quantized D 0.03   component max=6.8e-05 mean=3.2e-05 | degrees max=0.0045 mean=0.0022 | over 0.01 degrees 0 of 5000
+PROBE error pi, 0.1 to 1           Quantized D 0.1    component max=6.8e-05 mean=3.2e-05 | degrees max=0.0045 mean=0.0022 | over 0.01 degrees 0 of 5000
+PROBE error pi, 0.1 to 1           Quantized D 0.3    component max=6.8e-05 mean=3.2e-05 | degrees max=0.0045 mean=0.0022 | over 0.01 degrees 0 of 5000
+PROBE error pi, 0.1 to 1           Quantized D 1      component max=6.8e-05 mean=3.2e-05 | degrees max=0.0045 mean=0.0022 | over 0.01 degrees 0 of 5000
+PROBE error pi, 0.1 to 1           AxisAngle packed   component max=2.8e-06 mean=2.9e-07 | degrees max=0.00016 mean=1.5e-05 | over 0.01 degrees 0 of 5000
+PROBE error pi, 0.1 to 1           Quantized packed   component max=6.8e-05 mean=3.2e-05 | degrees max=0.0045 mean=0.0022 | over 0.01 degrees 0 of 5000
+PROBE error pi, 0.1 to 1           master packed      component max=2.8e-06 mean=2.9e-07 | degrees max=0.00016 mean=1.5e-05 | over 0.01 degrees 0 of 5000
+PROBE error pi, 0.1 to 1           engine alone       component max=2.8e-06 mean=2.4e-07 | degrees max=0.00016 mean=1.3e-05 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0 to 1e-06          AxisAngle A        component max=9.9e-07 mean=4.2e-07 | degrees max=5.7e-05 mean=2.9e-05 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0 to 1e-06          AxisAngle B        component max=2.5e-13 mean=6.2e-14 | degrees max=9.7e-18 mean=1.7e-18 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0 to 1e-06          AxisAngle D 0.01   component max=2.5e-13 mean=6.2e-14 | degrees max=9.7e-18 mean=1.7e-18 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0 to 1e-06          AxisAngle D 0.03   component max=2.5e-13 mean=6.2e-14 | degrees max=9.7e-18 mean=1.7e-18 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0 to 1e-06          AxisAngle D 0.1    component max=2.5e-13 mean=6.2e-14 | degrees max=9.7e-18 mean=1.7e-18 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0 to 1e-06          AxisAngle D 0.3    component max=2.5e-13 mean=6.2e-14 | degrees max=9.7e-18 mean=1.7e-18 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0 to 1e-06          AxisAngle D 1      component max=2.5e-13 mean=6.2e-14 | degrees max=9.7e-18 mean=1.7e-18 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0 to 1e-06          Quantized A        component max=9.9e-07 mean=4.2e-07 | degrees max=5.7e-05 mean=2.9e-05 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0 to 1e-06          Quantized B        component max=9.9e-07 mean=4.2e-07 | degrees max=5.7e-05 mean=2.9e-05 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0 to 1e-06          Quantized D 0.01   component max=9.9e-07 mean=4.2e-07 | degrees max=5.7e-05 mean=2.9e-05 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0 to 1e-06          Quantized D 0.03   component max=9.9e-07 mean=4.2e-07 | degrees max=5.7e-05 mean=2.9e-05 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0 to 1e-06          Quantized D 0.1    component max=9.9e-07 mean=4.2e-07 | degrees max=5.7e-05 mean=2.9e-05 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0 to 1e-06          Quantized D 0.3    component max=9.9e-07 mean=4.2e-07 | degrees max=5.7e-05 mean=2.9e-05 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0 to 1e-06          Quantized D 1      component max=9.9e-07 mean=4.2e-07 | degrees max=5.7e-05 mean=2.9e-05 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0 to 1e-06          AxisAngle packed   component max=9.9e-07 mean=4.2e-07 | degrees max=5.7e-05 mean=2.9e-05 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0 to 1e-06          Quantized packed   component max=9.9e-07 mean=4.2e-07 | degrees max=5.7e-05 mean=2.9e-05 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0 to 1e-06          master packed      component max=9.9e-07 mean=4.2e-07 | degrees max=5.7e-05 mean=2.9e-05 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0 to 1e-06          engine alone       component max=9.9e-07 mean=4.2e-07 | degrees max=5.7e-05 mean=2.9e-05 | over 0.01 degrees 0 of 5000
+PROBE error 0, 1e-06 to 1e-05      AxisAngle A        component max=9.9e-06 mean=4.6e-06 | degrees max=0.00057 mean=0.00031 | over 0.01 degrees 0 of 5000
+PROBE error 0, 1e-06 to 1e-05      AxisAngle B        component max=2.5e-11 mean=6.8e-12 | degrees max=9.4e-15 mean=1.8e-15 | over 0.01 degrees 0 of 5000
+PROBE error 0, 1e-06 to 1e-05      AxisAngle D 0.01   component max=2.5e-11 mean=6.8e-12 | degrees max=9.4e-15 mean=1.8e-15 | over 0.01 degrees 0 of 5000
+PROBE error 0, 1e-06 to 1e-05      AxisAngle D 0.03   component max=2.5e-11 mean=6.8e-12 | degrees max=9.4e-15 mean=1.8e-15 | over 0.01 degrees 0 of 5000
+PROBE error 0, 1e-06 to 1e-05      AxisAngle D 0.1    component max=2.5e-11 mean=6.8e-12 | degrees max=9.4e-15 mean=1.8e-15 | over 0.01 degrees 0 of 5000
+PROBE error 0, 1e-06 to 1e-05      AxisAngle D 0.3    component max=2.5e-11 mean=6.8e-12 | degrees max=9.4e-15 mean=1.8e-15 | over 0.01 degrees 0 of 5000
+PROBE error 0, 1e-06 to 1e-05      AxisAngle D 1      component max=2.5e-11 mean=6.8e-12 | degrees max=9.4e-15 mean=1.8e-15 | over 0.01 degrees 0 of 5000
+PROBE error 0, 1e-06 to 1e-05      Quantized A        component max=9.9e-06 mean=4.6e-06 | degrees max=0.00057 mean=0.00031 | over 0.01 degrees 0 of 5000
+PROBE error 0, 1e-06 to 1e-05      Quantized B        component max=9.9e-06 mean=4.6e-06 | degrees max=0.00057 mean=0.00031 | over 0.01 degrees 0 of 5000
+PROBE error 0, 1e-06 to 1e-05      Quantized D 0.01   component max=9.9e-06 mean=4.6e-06 | degrees max=0.00057 mean=0.00031 | over 0.01 degrees 0 of 5000
+PROBE error 0, 1e-06 to 1e-05      Quantized D 0.03   component max=9.9e-06 mean=4.6e-06 | degrees max=0.00057 mean=0.00031 | over 0.01 degrees 0 of 5000
+PROBE error 0, 1e-06 to 1e-05      Quantized D 0.1    component max=9.9e-06 mean=4.6e-06 | degrees max=0.00057 mean=0.00031 | over 0.01 degrees 0 of 5000
+PROBE error 0, 1e-06 to 1e-05      Quantized D 0.3    component max=9.9e-06 mean=4.6e-06 | degrees max=0.00057 mean=0.00031 | over 0.01 degrees 0 of 5000
+PROBE error 0, 1e-06 to 1e-05      Quantized D 1      component max=9.9e-06 mean=4.6e-06 | degrees max=0.00057 mean=0.00031 | over 0.01 degrees 0 of 5000
+PROBE error 0, 1e-06 to 1e-05      AxisAngle packed   component max=9.9e-06 mean=4.6e-06 | degrees max=0.00057 mean=0.00031 | over 0.01 degrees 0 of 5000
+PROBE error 0, 1e-06 to 1e-05      Quantized packed   component max=9.9e-06 mean=4.6e-06 | degrees max=0.00057 mean=0.00031 | over 0.01 degrees 0 of 5000
+PROBE error 0, 1e-06 to 1e-05      master packed      component max=9.9e-06 mean=4.6e-06 | degrees max=0.00057 mean=0.00031 | over 0.01 degrees 0 of 5000
+PROBE error 0, 1e-06 to 1e-05      engine alone       component max=9.9e-06 mean=4.6e-06 | degrees max=0.00057 mean=0.00031 | over 0.01 degrees 0 of 5000
+PROBE error 0, 1e-05 to 0.0001     AxisAngle A        component max=0.0001 mean=4.6e-05 | degrees max=0.0057 mean=0.0031 | over 0.01 degrees 0 of 5000
+PROBE error 0, 1e-05 to 0.0001     AxisAngle B        component max=2.5e-09 mean=6.8e-10 | degrees max=2.7e-11 mean=1.8e-12 | over 0.01 degrees 0 of 5000
+PROBE error 0, 1e-05 to 0.0001     AxisAngle D 0.01   component max=2.5e-09 mean=6.8e-10 | degrees max=2.7e-11 mean=1.8e-12 | over 0.01 degrees 0 of 5000
+PROBE error 0, 1e-05 to 0.0001     AxisAngle D 0.03   component max=2.5e-09 mean=6.8e-10 | degrees max=2.7e-11 mean=1.8e-12 | over 0.01 degrees 0 of 5000
+PROBE error 0, 1e-05 to 0.0001     AxisAngle D 0.1    component max=2.5e-09 mean=6.8e-10 | degrees max=2.7e-11 mean=1.8e-12 | over 0.01 degrees 0 of 5000
+PROBE error 0, 1e-05 to 0.0001     AxisAngle D 0.3    component max=2.5e-09 mean=6.8e-10 | degrees max=2.7e-11 mean=1.8e-12 | over 0.01 degrees 0 of 5000
+PROBE error 0, 1e-05 to 0.0001     AxisAngle D 1      component max=2.5e-09 mean=6.8e-10 | degrees max=2.7e-11 mean=1.8e-12 | over 0.01 degrees 0 of 5000
+PROBE error 0, 1e-05 to 0.0001     Quantized A        component max=0.0001 mean=4.6e-05 | degrees max=0.0057 mean=0.0031 | over 0.01 degrees 0 of 5000
+PROBE error 0, 1e-05 to 0.0001     Quantized B        component max=4.8e-05 mean=3.2e-05 | degrees max=0.0046 mean=0.0024 | over 0.01 degrees 0 of 5000
+PROBE error 0, 1e-05 to 0.0001     Quantized D 0.01   component max=4.8e-05 mean=3.2e-05 | degrees max=0.0046 mean=0.0024 | over 0.01 degrees 0 of 5000
+PROBE error 0, 1e-05 to 0.0001     Quantized D 0.03   component max=4.8e-05 mean=3.2e-05 | degrees max=0.0046 mean=0.0024 | over 0.01 degrees 0 of 5000
+PROBE error 0, 1e-05 to 0.0001     Quantized D 0.1    component max=4.8e-05 mean=3.2e-05 | degrees max=0.0046 mean=0.0024 | over 0.01 degrees 0 of 5000
+PROBE error 0, 1e-05 to 0.0001     Quantized D 0.3    component max=4.8e-05 mean=3.2e-05 | degrees max=0.0046 mean=0.0024 | over 0.01 degrees 0 of 5000
+PROBE error 0, 1e-05 to 0.0001     Quantized D 1      component max=4.8e-05 mean=3.2e-05 | degrees max=0.0046 mean=0.0024 | over 0.01 degrees 0 of 5000
+PROBE error 0, 1e-05 to 0.0001     AxisAngle packed   component max=0.0001 mean=4.6e-05 | degrees max=0.0057 mean=0.0031 | over 0.01 degrees 0 of 5000
+PROBE error 0, 1e-05 to 0.0001     Quantized packed   component max=0.0001 mean=4.6e-05 | degrees max=0.0057 mean=0.0031 | over 0.01 degrees 0 of 5000
+PROBE error 0, 1e-05 to 0.0001     master packed      component max=0.0001 mean=4.6e-05 | degrees max=0.0057 mean=0.0031 | over 0.01 degrees 0 of 5000
+PROBE error 0, 1e-05 to 0.0001     engine alone       component max=0.0001 mean=4.6e-05 | degrees max=0.0057 mean=0.0031 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0.0001 to 0.001     AxisAngle A        component max=0.00041 mean=0.0001 | degrees max=0.024 mean=0.007 | over 0.01 degrees 1334 of 5000
+PROBE error 0, 0.0001 to 0.001     AxisAngle B        component max=6e-08 mean=2.1e-08 | degrees max=1.8e-08 mean=2.4e-09 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0.0001 to 0.001     AxisAngle D 0.01   component max=6e-08 mean=2.1e-08 | degrees max=1.8e-08 mean=2.4e-09 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0.0001 to 0.001     AxisAngle D 0.03   component max=6e-08 mean=2.1e-08 | degrees max=1.8e-08 mean=2.4e-09 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0.0001 to 0.001     AxisAngle D 0.1    component max=6e-08 mean=2.1e-08 | degrees max=1.8e-08 mean=2.4e-09 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0.0001 to 0.001     AxisAngle D 0.3    component max=6e-08 mean=2.1e-08 | degrees max=1.8e-08 mean=2.4e-09 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0.0001 to 0.001     AxisAngle D 1      component max=6e-08 mean=2.1e-08 | degrees max=1.8e-08 mean=2.4e-09 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0.0001 to 0.001     Quantized A        component max=0.00041 mean=0.00011 | degrees max=0.024 mean=0.0078 | over 0.01 degrees 1370 of 5000
+PROBE error 0, 0.0001 to 0.001     Quantized B        component max=4.8e-05 mean=3.6e-05 | degrees max=0.0046 mean=0.0027 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0.0001 to 0.001     Quantized D 0.01   component max=4.8e-05 mean=3.6e-05 | degrees max=0.0046 mean=0.0027 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0.0001 to 0.001     Quantized D 0.03   component max=4.8e-05 mean=3.6e-05 | degrees max=0.0046 mean=0.0027 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0.0001 to 0.001     Quantized D 0.1    component max=4.8e-05 mean=3.6e-05 | degrees max=0.0046 mean=0.0027 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0.0001 to 0.001     Quantized D 0.3    component max=4.8e-05 mean=3.6e-05 | degrees max=0.0046 mean=0.0027 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0.0001 to 0.001     Quantized D 1      component max=4.8e-05 mean=3.6e-05 | degrees max=0.0046 mean=0.0027 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0.0001 to 0.001     AxisAngle packed   component max=0.00041 mean=0.0001 | degrees max=0.024 mean=0.007 | over 0.01 degrees 1334 of 5000
+PROBE error 0, 0.0001 to 0.001     Quantized packed   component max=0.00041 mean=0.00011 | degrees max=0.024 mean=0.0078 | over 0.01 degrees 1370 of 5000
+PROBE error 0, 0.0001 to 0.001     master packed      component max=0.00041 mean=0.0001 | degrees max=0.024 mean=0.007 | over 0.01 degrees 1334 of 5000
+PROBE error 0, 0.0001 to 0.001     engine alone       component max=0.00041 mean=0.0001 | degrees max=0.024 mean=0.007 | over 0.01 degrees 1334 of 5000
+PROBE error 0, 0.001 to 0.01       AxisAngle A        component max=0.00012 mean=8.5e-06 | degrees max=0.0071 mean=0.00058 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0.001 to 0.01       AxisAngle B        component max=6e-08 mean=2.7e-08 | degrees max=1.9e-07 mean=2.7e-08 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0.001 to 0.01       AxisAngle D 0.01   component max=9.4e-06 mean=3e-08 | degrees max=0.00054 mean=2.3e-07 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0.001 to 0.01       AxisAngle D 0.03   component max=6e-08 mean=2.7e-08 | degrees max=1.9e-07 mean=2.7e-08 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0.001 to 0.01       AxisAngle D 0.1    component max=6e-08 mean=2.7e-08 | degrees max=1.9e-07 mean=2.7e-08 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0.001 to 0.01       AxisAngle D 0.3    component max=6e-08 mean=2.7e-08 | degrees max=1.9e-07 mean=2.7e-08 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0.001 to 0.01       AxisAngle D 1      component max=6e-08 mean=2.7e-08 | degrees max=1.9e-07 mean=2.7e-08 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0.001 to 0.01       Quantized A        component max=0.00011 mean=3.8e-05 | degrees max=0.0085 mean=0.0027 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0.001 to 0.01       Quantized B        component max=4.8e-05 mean=3.6e-05 | degrees max=0.0046 mean=0.0026 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0.001 to 0.01       Quantized D 0.01   component max=4.8e-05 mean=3.6e-05 | degrees max=0.0046 mean=0.0026 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0.001 to 0.01       Quantized D 0.03   component max=4.8e-05 mean=3.6e-05 | degrees max=0.0046 mean=0.0026 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0.001 to 0.01       Quantized D 0.1    component max=4.8e-05 mean=3.6e-05 | degrees max=0.0046 mean=0.0026 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0.001 to 0.01       Quantized D 0.3    component max=4.8e-05 mean=3.6e-05 | degrees max=0.0046 mean=0.0026 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0.001 to 0.01       Quantized D 1      component max=4.8e-05 mean=3.6e-05 | degrees max=0.0046 mean=0.0026 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0.001 to 0.01       AxisAngle packed   component max=0.00012 mean=8.5e-06 | degrees max=0.0071 mean=0.00058 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0.001 to 0.01       Quantized packed   component max=0.00011 mean=3.8e-05 | degrees max=0.0085 mean=0.0027 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0.001 to 0.01       master packed      component max=0.00012 mean=8.5e-06 | degrees max=0.0071 mean=0.00058 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0.001 to 0.01       engine alone       component max=0.00012 mean=8.5e-06 | degrees max=0.0071 mean=0.00058 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0.01 to 0.1         AxisAngle A        component max=9.4e-06 mean=8.4e-07 | degrees max=0.00061 mean=5.8e-05 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0.01 to 0.1         AxisAngle B        component max=6e-08 mean=2.9e-08 | degrees max=1.9e-06 mean=2.7e-07 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0.01 to 0.1         AxisAngle D 0.01   component max=9.4e-06 mean=8.4e-07 | degrees max=0.00061 mean=5.8e-05 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0.01 to 0.1         AxisAngle D 0.03   component max=3.2e-06 mean=4.5e-07 | degrees max=0.00025 mean=3e-05 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0.01 to 0.1         AxisAngle D 0.1    component max=6e-08 mean=2.9e-08 | degrees max=1.9e-06 mean=2.7e-07 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0.01 to 0.1         AxisAngle D 0.3    component max=6e-08 mean=2.9e-08 | degrees max=1.9e-06 mean=2.7e-07 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0.01 to 0.1         AxisAngle D 1      component max=6e-08 mean=2.9e-08 | degrees max=1.9e-06 mean=2.7e-07 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0.01 to 0.1         Quantized A        component max=5.2e-05 mean=3.6e-05 | degrees max=0.0046 mean=0.0026 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0.01 to 0.1         Quantized B        component max=5e-05 mean=3.6e-05 | degrees max=0.0046 mean=0.0026 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0.01 to 0.1         Quantized D 0.01   component max=5.2e-05 mean=3.6e-05 | degrees max=0.0046 mean=0.0026 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0.01 to 0.1         Quantized D 0.03   component max=5e-05 mean=3.6e-05 | degrees max=0.0046 mean=0.0026 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0.01 to 0.1         Quantized D 0.1    component max=5e-05 mean=3.6e-05 | degrees max=0.0046 mean=0.0026 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0.01 to 0.1         Quantized D 0.3    component max=5e-05 mean=3.6e-05 | degrees max=0.0046 mean=0.0026 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0.01 to 0.1         Quantized D 1      component max=5e-05 mean=3.6e-05 | degrees max=0.0046 mean=0.0026 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0.01 to 0.1         AxisAngle packed   component max=9.4e-06 mean=8.4e-07 | degrees max=0.00061 mean=5.8e-05 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0.01 to 0.1         Quantized packed   component max=5.2e-05 mean=3.6e-05 | degrees max=0.0046 mean=0.0026 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0.01 to 0.1         master packed      component max=9.4e-06 mean=8.4e-07 | degrees max=0.00061 mean=5.8e-05 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0.01 to 0.1         engine alone       component max=9.4e-06 mean=8.4e-07 | degrees max=0.00061 mean=5.8e-05 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0.1 to 1            AxisAngle A        component max=9.2e-07 mean=1.1e-07 | degrees max=5.4e-05 mean=7.1e-06 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0.1 to 1            AxisAngle B        component max=2.4e-07 mean=5.6e-08 | degrees max=1.7e-05 mean=2.4e-06 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0.1 to 1            AxisAngle D 0.01   component max=9.2e-07 mean=1.1e-07 | degrees max=5.4e-05 mean=7.1e-06 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0.1 to 1            AxisAngle D 0.03   component max=9.2e-07 mean=1.1e-07 | degrees max=5.4e-05 mean=7.1e-06 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0.1 to 1            AxisAngle D 0.1    component max=9.2e-07 mean=1.1e-07 | degrees max=5.4e-05 mean=7.1e-06 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0.1 to 1            AxisAngle D 0.3    component max=4.2e-07 mean=8e-08 | degrees max=2.7e-05 mean=4.7e-06 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0.1 to 1            AxisAngle D 1      component max=2.4e-07 mean=5.6e-08 | degrees max=1.7e-05 mean=2.4e-06 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0.1 to 1            Quantized A        component max=6.3e-05 mean=3.7e-05 | degrees max=0.0047 mean=0.0026 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0.1 to 1            Quantized B        component max=6.3e-05 mean=3.7e-05 | degrees max=0.0047 mean=0.0026 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0.1 to 1            Quantized D 0.01   component max=6.3e-05 mean=3.7e-05 | degrees max=0.0047 mean=0.0026 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0.1 to 1            Quantized D 0.03   component max=6.3e-05 mean=3.7e-05 | degrees max=0.0047 mean=0.0026 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0.1 to 1            Quantized D 0.1    component max=6.3e-05 mean=3.7e-05 | degrees max=0.0047 mean=0.0026 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0.1 to 1            Quantized D 0.3    component max=6.3e-05 mean=3.7e-05 | degrees max=0.0047 mean=0.0026 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0.1 to 1            Quantized D 1      component max=6.3e-05 mean=3.7e-05 | degrees max=0.0047 mean=0.0026 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0.1 to 1            AxisAngle packed   component max=9.2e-07 mean=1.1e-07 | degrees max=5.4e-05 mean=7.1e-06 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0.1 to 1            Quantized packed   component max=6.3e-05 mean=3.7e-05 | degrees max=0.0047 mean=0.0026 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0.1 to 1            master packed      component max=9.2e-07 mean=1.1e-07 | degrees max=5.4e-05 mean=7.1e-06 | over 0.01 degrees 0 of 5000
+PROBE error 0, 0.1 to 1            engine alone       component max=9.1e-07 mean=9.5e-08 | degrees max=5.4e-05 mean=6.1e-06 | over 0.01 degrees 0 of 5000
+PROBE error between                AxisAngle A        component max=6e-07 mean=1.4e-07 | degrees max=2.9e-05 mean=6.7e-06 | over 0.01 degrees 0 of 5000
+PROBE error between                AxisAngle B        component max=5.7e-07 mean=1.2e-07 | degrees max=2.4e-05 mean=5.1e-06 | over 0.01 degrees 0 of 5000
+PROBE error between                AxisAngle D 0.01   component max=6e-07 mean=1.4e-07 | degrees max=2.9e-05 mean=6.7e-06 | over 0.01 degrees 0 of 5000
+PROBE error between                AxisAngle D 0.03   component max=6e-07 mean=1.4e-07 | degrees max=2.9e-05 mean=6.7e-06 | over 0.01 degrees 0 of 5000
+PROBE error between                AxisAngle D 0.1    component max=6e-07 mean=1.4e-07 | degrees max=2.9e-05 mean=6.7e-06 | over 0.01 degrees 0 of 5000
+PROBE error between                AxisAngle D 0.3    component max=6e-07 mean=1.4e-07 | degrees max=2.9e-05 mean=6.7e-06 | over 0.01 degrees 0 of 5000
+PROBE error between                AxisAngle D 1      component max=6e-07 mean=1.4e-07 | degrees max=2.9e-05 mean=6.7e-06 | over 0.01 degrees 0 of 5000
+PROBE error between                Quantized A        component max=7e-05 mean=3.6e-05 | degrees max=0.0044 mean=0.0025 | over 0.01 degrees 0 of 5000
+PROBE error between                Quantized B        component max=7e-05 mean=3.6e-05 | degrees max=0.0044 mean=0.0025 | over 0.01 degrees 0 of 5000
+PROBE error between                Quantized D 0.01   component max=7e-05 mean=3.6e-05 | degrees max=0.0044 mean=0.0025 | over 0.01 degrees 0 of 5000
+PROBE error between                Quantized D 0.03   component max=7e-05 mean=3.6e-05 | degrees max=0.0044 mean=0.0025 | over 0.01 degrees 0 of 5000
+PROBE error between                Quantized D 0.1    component max=7e-05 mean=3.6e-05 | degrees max=0.0044 mean=0.0025 | over 0.01 degrees 0 of 5000
+PROBE error between                Quantized D 0.3    component max=7e-05 mean=3.6e-05 | degrees max=0.0044 mean=0.0025 | over 0.01 degrees 0 of 5000
+PROBE error between                Quantized D 1      component max=7e-05 mean=3.6e-05 | degrees max=0.0044 mean=0.0025 | over 0.01 degrees 0 of 5000
+PROBE error between                AxisAngle packed   component max=6e-07 mean=1.4e-07 | degrees max=2.9e-05 mean=6.7e-06 | over 0.01 degrees 0 of 5000
+PROBE error between                Quantized packed   component max=7e-05 mean=3.6e-05 | degrees max=0.0044 mean=0.0025 | over 0.01 degrees 0 of 5000
+PROBE error between                master packed      component max=6e-07 mean=1.4e-07 | degrees max=2.9e-05 mean=6.7e-06 | over 0.01 degrees 0 of 5000
+PROBE error between                engine alone       component max=3.6e-07 mean=8.4e-08 | degrees max=1.7e-05 mean=3.3e-06 | over 0.01 degrees 0 of 5000
+PROBE error composed half turns    AxisAngle A        component max=1.1 mean=0.061 | degrees max=90 mean=4.5 | over 0.01 degrees 1018 of 5000
+PROBE error composed half turns    AxisAngle B        component max=9.7e-07 mean=2.2e-07 | degrees max=3.6e-05 mean=5.5e-06 | over 0.01 degrees 0 of 5000
+PROBE error composed half turns    AxisAngle D 0.01   component max=9.7e-07 mean=2.2e-07 | degrees max=3.6e-05 mean=5.5e-06 | over 0.01 degrees 0 of 5000
+PROBE error composed half turns    AxisAngle D 0.03   component max=9.7e-07 mean=2.2e-07 | degrees max=3.6e-05 mean=5.5e-06 | over 0.01 degrees 0 of 5000
+PROBE error composed half turns    AxisAngle D 0.1    component max=9.7e-07 mean=2.2e-07 | degrees max=3.6e-05 mean=5.5e-06 | over 0.01 degrees 0 of 5000
+PROBE error composed half turns    AxisAngle D 0.3    component max=9.7e-07 mean=2.2e-07 | degrees max=3.6e-05 mean=5.5e-06 | over 0.01 degrees 0 of 5000
+PROBE error composed half turns    AxisAngle D 1      component max=9.7e-07 mean=2.2e-07 | degrees max=3.6e-05 mean=5.5e-06 | over 0.01 degrees 0 of 5000
+PROBE error composed half turns    Quantized A        component max=1.1 mean=0.061 | degrees max=90 mean=4.5 | over 0.01 degrees 1018 of 5000
+PROBE error composed half turns    Quantized B        component max=7e-05 mean=3e-05 | degrees max=0.0042 mean=0.002 | over 0.01 degrees 0 of 5000
+PROBE error composed half turns    Quantized D 0.01   component max=7e-05 mean=3e-05 | degrees max=0.0042 mean=0.002 | over 0.01 degrees 0 of 5000
+PROBE error composed half turns    Quantized D 0.03   component max=7e-05 mean=3e-05 | degrees max=0.0042 mean=0.002 | over 0.01 degrees 0 of 5000
+PROBE error composed half turns    Quantized D 0.1    component max=7e-05 mean=3e-05 | degrees max=0.0042 mean=0.002 | over 0.01 degrees 0 of 5000
+PROBE error composed half turns    Quantized D 0.3    component max=7e-05 mean=3e-05 | degrees max=0.0042 mean=0.002 | over 0.01 degrees 0 of 5000
+PROBE error composed half turns    Quantized D 1      component max=7e-05 mean=3e-05 | degrees max=0.0042 mean=0.002 | over 0.01 degrees 0 of 5000
+PROBE error composed half turns    AxisAngle packed   component max=1.1 mean=0.061 | degrees max=90 mean=4.5 | over 0.01 degrees 1018 of 5000
+PROBE error composed half turns    Quantized packed   component max=1.1 mean=0.061 | degrees max=90 mean=4.5 | over 0.01 degrees 1018 of 5000
+PROBE error composed half turns    master packed      component max=1.1 mean=0.061 | degrees max=90 mean=4.5 | over 0.01 degrees 1018 of 5000
+PROBE error composed half turns    engine alone       component max=1.1 mean=0.061 | degrees max=90 mean=4.5 | over 0.01 degrees 1018 of 5000
+PROBE error tilted half turns      AxisAngle A        component max=5.7e-07 mean=2e-07 | degrees max=3.2e-05 mean=8.8e-06 | over 0.01 degrees 0 of 5000
+PROBE error tilted half turns      AxisAngle B        component max=5.4e-07 mean=1.4e-07 | degrees max=6.8e-06 mean=3.1e-06 | over 0.01 degrees 0 of 5000
+PROBE error tilted half turns      AxisAngle D 0.01   component max=5.4e-07 mean=1.4e-07 | degrees max=6.8e-06 mean=3.1e-06 | over 0.01 degrees 0 of 5000
+PROBE error tilted half turns      AxisAngle D 0.03   component max=5.4e-07 mean=1.4e-07 | degrees max=6.8e-06 mean=3.1e-06 | over 0.01 degrees 0 of 5000
+PROBE error tilted half turns      AxisAngle D 0.1    component max=5.4e-07 mean=1.4e-07 | degrees max=6.8e-06 mean=3.1e-06 | over 0.01 degrees 0 of 5000
+PROBE error tilted half turns      AxisAngle D 0.3    component max=5.4e-07 mean=1.4e-07 | degrees max=6.8e-06 mean=3.1e-06 | over 0.01 degrees 0 of 5000
+PROBE error tilted half turns      AxisAngle D 1      component max=5.4e-07 mean=1.4e-07 | degrees max=6.8e-06 mean=3.1e-06 | over 0.01 degrees 0 of 5000
+PROBE error tilted half turns      Quantized A        component max=3.1e-05 mean=2e-05 | degrees max=0.0024 mean=0.0013 | over 0.01 degrees 0 of 5000
+PROBE error tilted half turns      Quantized B        component max=3.1e-05 mean=2e-05 | degrees max=0.0024 mean=0.0013 | over 0.01 degrees 0 of 5000
+PROBE error tilted half turns      Quantized D 0.01   component max=3.1e-05 mean=2e-05 | degrees max=0.0024 mean=0.0013 | over 0.01 degrees 0 of 5000
+PROBE error tilted half turns      Quantized D 0.03   component max=3.1e-05 mean=2e-05 | degrees max=0.0024 mean=0.0013 | over 0.01 degrees 0 of 5000
+PROBE error tilted half turns      Quantized D 0.1    component max=3.1e-05 mean=2e-05 | degrees max=0.0024 mean=0.0013 | over 0.01 degrees 0 of 5000
+PROBE error tilted half turns      Quantized D 0.3    component max=3.1e-05 mean=2e-05 | degrees max=0.0024 mean=0.0013 | over 0.01 degrees 0 of 5000
+PROBE error tilted half turns      Quantized D 1      component max=3.1e-05 mean=2e-05 | degrees max=0.0024 mean=0.0013 | over 0.01 degrees 0 of 5000
+PROBE error tilted half turns      AxisAngle packed   component max=5.7e-07 mean=2e-07 | degrees max=3.2e-05 mean=8.8e-06 | over 0.01 degrees 0 of 5000
+PROBE error tilted half turns      Quantized packed   component max=3.1e-05 mean=2e-05 | degrees max=0.0024 mean=0.0013 | over 0.01 degrees 0 of 5000
+PROBE error tilted half turns      master packed      component max=5.7e-07 mean=2e-07 | degrees max=3.2e-05 mean=8.8e-06 | over 0.01 degrees 0 of 5000
+PROBE error tilted half turns      engine alone       component max=4.8e-07 mean=1.9e-07 | degrees max=2.8e-05 mean=7.1e-06 | over 0.01 degrees 0 of 5000
+PROBE error 200000 random          AxisAngle A        component max=0.037 mean=1.1e-06 | degrees max=2.3 mean=6.8e-05 | over 0.01 degrees 124 of 200000
+PROBE error 200000 random          AxisAngle B        component max=1.2e-06 mean=1.7e-07 | degrees max=5.5e-05 mean=5.7e-06 | over 0.01 degrees 0 of 200000
+PROBE error 200000 random          AxisAngle D 0.01   component max=4e-05 mean=4.8e-07 | degrees max=0.0024 mean=2.8e-05 | over 0.01 degrees 0 of 200000
+PROBE error 200000 random          AxisAngle D 0.03   component max=1.9e-05 mean=3.8e-07 | degrees max=0.0011 mean=2.2e-05 | over 0.01 degrees 0 of 200000
+PROBE error 200000 random          AxisAngle D 0.1    component max=4.8e-06 mean=2.9e-07 | degrees max=0.00034 mean=1.5e-05 | over 0.01 degrees 0 of 200000
+PROBE error 200000 random          AxisAngle D 0.3    component max=1.8e-06 mean=2.2e-07 | degrees max=0.00011 mean=9.7e-06 | over 0.01 degrees 0 of 200000
+PROBE error 200000 random          AxisAngle D 1      component max=1.2e-06 mean=1.7e-07 | degrees max=4.2e-05 mean=5.6e-06 | over 0.01 degrees 0 of 200000
+PROBE error 200000 random          Quantized A        component max=0.038 mean=3.4e-05 | degrees max=2.3 mean=0.0023 | over 0.01 degrees 127 of 200000
+PROBE error 200000 random          Quantized B        component max=7.2e-05 mean=3.3e-05 | degrees max=0.0046 mean=0.0023 | over 0.01 degrees 0 of 200000
+PROBE error 200000 random          Quantized D 0.01   component max=8e-05 mean=3.3e-05 | degrees max=0.0057 mean=0.0023 | over 0.01 degrees 0 of 200000
+PROBE error 200000 random          Quantized D 0.03   component max=7.3e-05 mean=3.3e-05 | degrees max=0.0046 mean=0.0023 | over 0.01 degrees 0 of 200000
+PROBE error 200000 random          Quantized D 0.1    component max=7.3e-05 mean=3.3e-05 | degrees max=0.0046 mean=0.0023 | over 0.01 degrees 0 of 200000
+PROBE error 200000 random          Quantized D 0.3    component max=7.3e-05 mean=3.3e-05 | degrees max=0.0046 mean=0.0023 | over 0.01 degrees 0 of 200000
+PROBE error 200000 random          Quantized D 1      component max=7.3e-05 mean=3.3e-05 | degrees max=0.0046 mean=0.0023 | over 0.01 degrees 0 of 200000
+PROBE error 200000 random          AxisAngle packed   component max=0.037 mean=1.1e-06 | degrees max=2.3 mean=6.8e-05 | over 0.01 degrees 124 of 200000
+PROBE error 200000 random          Quantized packed   component max=0.038 mean=3.4e-05 | degrees max=2.3 mean=0.0023 | over 0.01 degrees 127 of 200000
+PROBE error 200000 random          master packed      component max=0.037 mean=1.1e-06 | degrees max=2.3 mean=6.8e-05 | over 0.01 degrees 124 of 200000
+PROBE error 200000 random          engine alone       component max=0.037 mean=1.1e-06 | degrees max=2.3 mean=6.5e-05 | over 0.01 degrees 125 of 200000
+PROBE share threshold 0.01 slow 0.0062
+PROBE share threshold 0.03 slow 0.0192
+PROBE share threshold 0.1 slow 0.0636
+PROBE share threshold 0.3 slow 0.1915
+PROBE share threshold 1 slow 0.6374

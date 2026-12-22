@@ -94,10 +94,10 @@ measured in
   [data-types.md](data-types.md#packing-packedt): packed booleans and
   optionals decode faster than unpacked ones
   ([research/packed-bits-read-in-place.md](research/packed-bits-read-in-place.md))
-  and encode within the noise of them, and an arbitrary `CFrame` in the
-  `AxisAngle` form encodes slower packed
-  ([research/packed-against-unpacked.md](research/packed-against-unpacked.md)).
-  The `Matrix` and `Quantized` forms are not timed packed against unpacked.
+  and encode within the noise of them, and an arbitrary `CFrame` encodes
+  slower packed in every form
+  ([research/packed-against-unpacked.md](research/packed-against-unpacked.md),
+  [research/half-turn-rotations.md](research/half-turn-rotations.md)).
   Pack a `CFrame` when its size matters more than its encode time.
 
 Each benchmark result is one shape in a warm loop on one machine. Measure a
