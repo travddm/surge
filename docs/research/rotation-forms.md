@@ -15,7 +15,7 @@ to 0.73 within 1e-6 of it. The `Matrix` form costs 24 bytes more for each
 `CFrame` than the axis-angle. Inside `Packed<T>`, a write function per form
 and one that takes the form as an argument measured within 8 ns of each other
 for each `CFrame`, and the function per form was as fast as the write it
-replaces.
+replaces. Whether those times are of native code was not checked.
 
 ## Background
 
@@ -72,7 +72,9 @@ compared with the first's: equal in each. The `CFrame`s come from the seed
 20261224, fixed for every build. The job ran alone in the machine's queue of
 heavy jobs, and a build outside it ended as the timing began. The scripts ran
 from a Studio plugin, since `run-in-roblox` could not start Studio on this
-machine.
+machine. The modules carry `--!native`, and whether Studio ran them as native
+code was not checked in this run. Later the same evening it ran such modules
+interpreted ([half-turn-rotations.md](half-turn-rotations.md), Method).
 
 ## Results
 
@@ -179,6 +181,10 @@ From [packed-functions.log](data/rotation-forms/packed-functions.log).
 - Between a function per form and an argument, the write's differences are
   from 2 ns to 7 ns, and only the `Matrix` form's arbitrary row favors the
   argument. The read's quartiles overlap in every row.
+- The times are probably of interpreted code (Method). Native code can change
+  what a call and a branch cost, and with it the order of these builds, which
+  lie a few nanoseconds apart. The round trip and the accuracy do not depend
+  on it.
 
 ## Conclusion
 
@@ -186,7 +192,7 @@ The `Matrix` form gives back the `CFrame` that was written, for 24 bytes more
 than the axis-angle. The two axis-angle forms lose accuracy as the angle nears
 π, and the loss is in what `ToAxisAngle` returns. Inside `Packed<T>`, one
 function per form with the header written in it is as fast as the write it
-replaces, and is kept.
+replaces in the run measured, and is kept.
 
 ## Data
 

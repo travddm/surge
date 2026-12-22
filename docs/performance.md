@@ -95,7 +95,8 @@ measured in
   optionals decode faster than unpacked ones
   ([research/packed-bits-read-in-place.md](research/packed-bits-read-in-place.md))
   and encode within the noise of them, and an arbitrary `CFrame` encodes
-  slower packed in every form
+  slower packed in every form, the default and the quantized one timed as
+  interpreted code only
   ([research/packed-against-unpacked.md](research/packed-against-unpacked.md),
   [research/half-turn-rotations.md](research/half-turn-rotations.md)).
   Pack a `CFrame` when its size matters more than its encode time.

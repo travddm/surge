@@ -13,7 +13,8 @@ in the `AxisAngle` form and within 0.0042° in `Quantized`, in the same bytes.
 Of the random rotations, 6.4% are that near, and one near π takes 158.9 ns to
 write in the `AxisAngle` form where it took 61.3; the others are written
 within 3 ns of the time before. A `CFrame` with no rotation at all is found by
-a test of its own, and takes 70.2 ns where it took 52.5.
+a test of its own, and takes 70.2 ns where it took 52.5. A repeat of these
+times ran as interpreted code, and native code was not measured.
 
 ## Background
 
@@ -60,14 +61,27 @@ compares each with the computation without a test, on 200,000 rotations of
 1e-10 to 1 radian. Seed 20261227.
 
 **Time.** [write-time.luau](data/half-turn-rotations/write-time.luau) runs in
-Studio, with native code generation. It times the write of fifty `CFrame`s by
-each way, the packed write before and after, and one call of a compiled codec,
-packed and not. Each cell is thirty rounds of at least 10 ms, the cells
-interleaved in an order that changes each round, and _engine again_ is a
-second copy of the first way, the control. The seed 20261226 fixes the
-`CFrame`s of a row. The job ran alone in the machine's queue of heavy jobs.
-The scripts ran from a Studio plugin, since `run-in-roblox` could not start
-Studio on this machine.
+Studio. It times the write of fifty `CFrame`s by each way, the packed write
+before and after, and one call of a compiled codec, packed and not. Each cell
+is thirty rounds of at least 10 ms, the cells interleaved in an order that
+changes each round, and _engine again_ is a second copy of the first way, the
+control. The seed 20261226 fixes the `CFrame`s of a row. The job ran alone in
+the machine's queue of heavy jobs. The scripts ran from a Studio plugin, since
+`run-in-roblox` could not start Studio on this machine.
+
+**Native or interpreted.** The timed modules carry `--!native`. Whether
+Studio ran them as native code was not checked in the run whose times are
+below. The same script ran again the same evening on the same Roblox version, from a server
+script, beside a loop of arithmetic in a module with `--!native` and in one
+without. The loop took 0.2358 s to 0.2390 s with the directive and 0.2358 s to
+0.2387 s without it, six times each on that server, and 0.2395 s to 0.2578 s
+against 0.2359 s to 0.2476 s, three times each, in the plugin that started it.
+A second loop, in a later session, took 0.1051 s to 0.1065 s with `--!native`,
+0.1050 s to 0.1081 s with `@native` and 0.1047 s to 0.1078 s with neither in
+the plugin, and 0.1004 s to 0.1060 s, 0.1004 s to 0.1071 s and 0.0999 s to
+0.1062 s on the server. Studio's downloaded settings had `FFlagLuauCodegen` set
+to `False` after those runs. So the second run was of interpreted code, and the
+first is taken to be.
 
 **Code size.** `mise run bench:code` on `d75b364`, against the table committed
 at `4a05a31`.
@@ -210,6 +224,14 @@ One call of a compiled codec for one `CFrame`, its buffer included:
 From [write-time.log](data/half-turn-rotations/write-time.log) and
 [no-rotation-check.log](data/half-turn-rotations/no-rotation-check.log).
 
+The second run, which had the check beside it, gave the same picture. In the
+`AxisAngle` form, the engine's way and the compiled one took 70.2 ns and 71.2 ns
+from 0.3 to 2.8 rad, 63.4 ns and 163.7 ns near π, 62.6 ns and 150.2 ns near 0,
+and 57.0 ns and 74.3 ns with no rotation, the quartiles of each at most 10 ns
+apart. Every compiled write, packed or not,
+was within 8% of the first run's median. The calls of a compiled codec took from
+0.71 to 1.01 of the first run's.
+
 ### Code size
 
 The module of one `CFrame` array went from 2,273 to 2,378 bytes in the
@@ -241,10 +263,16 @@ commit.
   any vector is computed, so its time did not change.
 - The three ways were compared on matrices that are rotations. One that is
   scaled or sheared was not run.
-- One Roblox version and one machine were measured, on a desktop with native
-  code generation. The codec rows time one call for one `CFrame`, its buffer
-  included, and their quartiles are wide. They do not replace `mise run
-bench:speed`, which had not run at `d75b364`.
+- The times are of interpreted code (Method). A game's server may run the same modules
+  as native code, and that was not measured. The computation from the matrix is
+  arithmetic in Luau, which native code can speed up, where `ToAxisAngle` is a
+  call of the engine. So the cost near an end, the 20 ns that the call adds and
+  the choice between the tests for no rotation could all come out differently.
+  The accuracy and the bytes do not depend on it.
+- One Roblox version and one desktop machine were measured. The codec
+  rows time one call for one `CFrame`, its buffer included, and their quartiles
+  are wide. They do not replace `mise run bench:speed`, which had not run at
+  `d75b364`.
 
 ## Conclusion
 
@@ -252,7 +280,8 @@ bench:speed`, which had not run at `d75b364`.
 and not nearer to the ends. Taking the vector from the matrix there removes
 the error, and leaves the bytes' size and an ordinary rotation's time as they
 were. Its cost is on the rotations near an end, which take up to 2.6 times as
-long to write, and 1.8 times inside `Packed<T>`.
+long to write in interpreted code, and 1.8 times inside `Packed<T>`. The cost
+in native code is open.
 
 ## Data
 
@@ -261,4 +290,6 @@ long to write, and 1.8 times inside `Packed<T>`.
   paths of their modules changed to this folder's. The packed write before,
   and the two modules `accuracy.luau` compares with, are in
   [data/rotation-forms/packed-functions/](data/rotation-forms/packed-functions/).
+- The second run and the two loops are given in the text, and their logs are
+  not in the folder.
 - The code-size tables, at the commits named above.
