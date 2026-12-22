@@ -1,6 +1,7 @@
 import type ts from "typescript";
 
 import { BrandComparison } from "./brand-comparison";
+import { componentWidths, transformField } from "./component-brands";
 import { isFixedDatatype } from "./datatypes";
 import type { GuardRecord, SurgeBrand } from "./detect";
 import {
@@ -18,7 +19,6 @@ import {
 	isSetType,
 } from "./detect";
 import type {
-	ComponentWidths,
 	ConstValue,
 	CountSpec,
 	Field,
@@ -27,9 +27,8 @@ import type {
 	NumWidth,
 	ObjectFieldEntry,
 	SetMember,
-	Vector2Widths,
 } from "./field";
-import { DEFAULT_COMPONENT_WIDTH, LENGTH_WIDTHS, WIDTH_LIMITS } from "./field";
+import { LENGTH_WIDTHS, WIDTH_LIMITS } from "./field";
 
 export interface WalkDiagnostic {
 	readonly message: string;
@@ -566,15 +565,15 @@ export class TypeWalker {
 			return this.walkGuarded(type, packed, () => this.walkExact(surgeBrand.args, node, packed));
 		}
 		if (surgeBrand?.name === "Vector2D") {
-			const components = this.componentWidths("Vector2D", 2, surgeBrand.args, node);
+			const components = componentWidths("Vector2D", 2, surgeBrand.args, (message) => this.report(message, node));
 			return components === undefined ? { kind: "vector2" } : { kind: "vector2", components };
 		}
 		if (surgeBrand?.name === "Vector3D") {
-			const components = this.componentWidths("Vector3D", 3, surgeBrand.args, node);
+			const components = componentWidths("Vector3D", 3, surgeBrand.args, (message) => this.report(message, node));
 			return components === undefined ? { kind: "vector3" } : { kind: "vector3", components };
 		}
 		if (surgeBrand?.name === "Transform") {
-			return this.walkTransform(surgeBrand.args, node, packed);
+			return transformField(surgeBrand.args, packed, (message) => this.report(message, node));
 		}
 		if (surgeBrand?.name === "Range") {
 			return this.walkRange(surgeBrand.args, node);
@@ -1301,96 +1300,7 @@ export class TypeWalker {
 		}
 	}
 
-	// ---- DataType.Vector2D<X, Y> / Vector3D<X, Y, Z> / Transform<X, Y, Z> --
-
-	/**
-	 * The widths the `count` components of a `Vector2` or a `Vector3`, or of a
-	 * `CFrame`'s position, are stored at. An argument left off defaults to the
-	 * first one and the first to `f32`, exactly as the brands themselves
-	 * declare (`Y extends Width = X, Z extends Width = X`).
-	 *
-	 * All at the default is recorded as no widths at all rather than as
-	 * `f32`s, so a fully defaulted brand walks to the very same field the
-	 * unbranded type does -- rule 4 of DataType brands in
-	 * docs/coding-standards.md, checkable on the IR and not
-	 * only on the bytes. A bad width reports and is dropped, which leaves the
-	 * same field and the diagnostic to explain it. `f64` is a bad width here:
-	 * all three types hold `f32` components, so it would only add bytes.
-	 */
-	private componentWidths(
-		brand: string,
-		count: 2,
-		args: readonly ts.Type[],
-		node: ts.Node,
-	): Vector2Widths | undefined;
-	private componentWidths(
-		brand: string,
-		count: 3,
-		args: readonly ts.Type[],
-		node: ts.Node,
-	): ComponentWidths | undefined;
-	private componentWidths(
-		brand: string,
-		count: 2 | 3,
-		args: readonly ts.Type[],
-		node: ts.Node,
-	): readonly NumWidth[] | undefined {
-		const parsed: NumWidth[] = [];
-		for (let i = 0; i < count; i += 1) {
-			const argument = args[i];
-			if (argument === undefined) {
-				parsed.push(parsed[0] ?? DEFAULT_COMPONENT_WIDTH);
-				continue;
-			}
-			const width = getDataTypeBrand(argument);
-			if (width === undefined || !NUM_BRAND_WIDTHS.has(width)) {
-				this.report(
-					`"DataType.${brand}"'s component widths must each be one of the "DataType" number widths` +
-						`${width === undefined ? "" : `, not "DataType.${width}"`}.`,
-					node,
-				);
-				return undefined;
-			}
-			if (width === "f64") {
-				this.report(
-					`"DataType.f64" is not a component width of "DataType.${brand}": a Vector2, a Vector3 and a ` +
-						`CFrame hold f32 components, so an f64 one writes 4 bytes more and keeps nothing more -- use ` +
-						`"DataType.f32", or leave the width off.`,
-					node,
-				);
-				return undefined;
-			}
-			parsed.push(width as NumWidth);
-		}
-		return parsed.every((width) => width === DEFAULT_COMPONENT_WIDTH) ? undefined : parsed;
-	}
-
-	/**
-	 * `DataType.Transform<X, Y, Z>` sets the widths of a `CFrame`'s position.
-	 * The rotation is not its business: it stays an f32 axis-angle triple, as
-	 * Wire format 7.1 in docs/specs/wire-format.md states.
-	 *
-	 * Inside `Packed<T>` there is nothing to set. That `CFrame` goes through
-	 * `writePackedCFrame`, whose header decides whether a position is written
-	 * at all and writes it at one layout when it is, so a width other than the
-	 * default is reported rather than silently dropped.
-	 */
-	private walkTransform(args: readonly ts.Type[], node: ts.Node, packed: boolean): Field {
-		const position = this.componentWidths("Transform", 3, args, node);
-		if (position === undefined) {
-			return packed ? { kind: "cframe", packed: true } : { kind: "cframe" };
-		}
-		if (packed) {
-			this.report(
-				`"DataType.Transform" has nothing to set on a CFrame inside "DataType.Packed" -- the packed ` +
-					`form writes the position through a runtime function, at a layout of its own, and only when ` +
-					`its header does not already give it.`,
-				node,
-			);
-			return { kind: "cframe", packed: true };
-		}
-		return { kind: "cframe", position };
-	}
+	// ---- DataType.Quantized<T> --------------------------------------------
 
 	/**
 	 * `DataType.Quantized<T>` writes a `CFrame`'s rotation as three i16s
