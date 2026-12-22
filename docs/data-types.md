@@ -199,33 +199,17 @@ of them. `Guarded<Guarded<string, "a">, "b">` calls the guard `a`, then `b`.
 A mapped type goes inside a brand: `Packed<Partial<Flags>>` packs a `Flags`
 whose fields are each optional. Outside it, as in `Partial<Packed<Flags>>` or
 `Omit<Guarded<Profile, "profile">, "name">`, the brand would still write every
-field of the type it wraps, so the build fails. `Partial` over a brand on an
-object is accepted where every field already admits `undefined`, since it
-changes no value there. A mapped type that gives a field more data than the
-brand writes, as one that turns `{ a: boolean }` into
-`{ a: boolean; c: number }` does, or a wider number than its width brand, is
-accepted, and the brand writes the type it wraps: `c` is lost. `Vector2D`,
-`Vector3D`, `Transform`, `Range` and `Quantized` take no mapped type inside.
-`Readonly` and `Required` change no value, and are accepted on either side.
-Two exceptions: `Readonly` over a class with a private member, which a mapped
-type leaves out, and `Readonly` over a width brand, which it turns into an
-object that is not a number.
+field of the type it wraps, so the build fails. `Vector2D`, `Vector3D`,
+`Transform`, `Range` and `Quantized` take no mapped type inside. `Readonly`
+and `Required` change no value, and are accepted on either side, except
+`Readonly` over a class with a private member, which a mapped type leaves
+out, and `Readonly` over a width brand, which it turns into an object that is
+not a number.
 
-A mapped type of your own that adds `readonly` at every depth must leave the
-keys that start with `_surge_` as they are. It is then accepted over a brand
-on an object, a `Map` or a `Set`, but over one on an array, a tuple or a
-`Record` the build can fail. Over a brand on a `number` or a `string`, as in
-`Readonly<Packed<number>>`, `Readonly<Guarded<string, K>>` or
-`Required<Range<0, 10>>`, the generated code does not compile yet. Nor does it
-for a codec of `Readonly<Packed<boolean>>` itself, or of
-`Readonly<Guarded<boolean, K>>` with no check on; inside an object both
-compile. Leave the mapped type out there. An `Omit` of a method over a brand
-on an array or a tuple, as `Omit<Packed<number[]>, "push">`, is accepted: the
-value is still the array, and is written exactly. Over a brand on a `Map` or a
-`Set`, as `Omit<Packed<Map<K, V>>, "get">`, the build fails. With
-`writeChecks` on, the generated code does not compile yet for
-`Omit<Guarded<number[], K>, "push">` and its like over a tuple, nor for
-`Readonly` over a `Guarded` on a `boolean`, on a union of literals or on a
-tuple with a rest element, for `readonly` at every depth over a `Guarded` that
-is or holds a `Map` or a `Set`, or for a `Partial` over a `Guarded` that is
-accepted: the value is not assignable to the guard's parameter.
+A mapped type outside a brand that gives a field more data than the brand
+writes, as one that turns `{ a: boolean }` into `{ a: boolean; c: number }`
+does, is accepted with no diagnostic, and the brand writes the type it wraps:
+`c` is lost. So is a field given a wider number than its width brand, which
+is written in the narrower width.
+[future-work/mapped-brands.md](future-work/mapped-brands.md) lists these and
+the other mapped types outside a brand that lose data or do not build.

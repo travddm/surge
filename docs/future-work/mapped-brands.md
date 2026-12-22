@@ -7,7 +7,7 @@ Part of the [surge](../architecture.md) design.
 A mapped type over a brand keeps the brand property, and surge writes the
 type inside the brand. Transformer 4.20
 ([specs/transformer.md](../specs/transformer.md)) reports a mapped type that
-makes a property optional or leaves one out. Six groups of shapes are left.
+makes a property optional or leaves one out. Seven groups of shapes are left.
 The examples use these types:
 
 ```ts
@@ -56,6 +56,16 @@ type Loose = [{ id: number }, ...{ id: number; v?: F }[]];
 type Accepted = Change<Packed<Rest>, "t", Loose>;
 ```
 
+**The generated code does not compile over a brand on a primitive.** These
+are accepted, and the mapped type must be left out:
+
+- `Readonly` or `Required` over a brand on a `number` or a `string`, as
+  `Readonly<Packed<number>>`, `Readonly<Guarded<string, "k">>` or
+  `Required<Range<0, 10>>`;
+- a codec of `Readonly<Packed<boolean>>` itself, or of
+  `Readonly<Guarded<boolean, "k">>` with no check on. Inside an object both
+  compile.
+
 **The generated guard call does not compile.** With `writeChecks` on, the
 write side calls the guard with the mapped type, which is not assignable to
 the guard's parameter:
@@ -67,7 +77,9 @@ the guard's parameter:
 - `Partial<Guarded<{ a: boolean | undefined }, "k">>`.
 
 **`readonly` at every depth is rejected over an array, a tuple or a `Record`
-of objects.** It changes no value, and the build fails:
+of objects.** It changes no value, and the build fails. The mapped type must
+leave the keys that start with `_surge_` as they are, as this one does; it is
+then accepted over a brand on an object, a `Map` or a `Set`:
 
 ```ts
 type DeepReadonly<T> = {
