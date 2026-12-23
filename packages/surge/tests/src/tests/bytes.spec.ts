@@ -205,21 +205,22 @@ const tagsSerializer = createCodec<DataType.Packed<{ tags: Set<"c" | "a" | "b"> 
 const lettersSerializer = createCodec<DataType.Packed<Set<"a" | "b" | "c" | "d" | "e" | "f" | "g" | "h" | "i">>>();
 const mixedSerializer = createCodec<DataType.Packed<Set<"x" | 2 | true>>>();
 
-// No rotation, and a rotation whose matrix differs from its transpose, as the
-// nine f32s of the `Matrix` form: r00, r01, r02, then the next two rows.
+// The nine f32s of the `Matrix` form, column by column: the X vector, the Y
+// vector, then the Z vector (Wire format 4.8 in docs/specs/wire-format.md).
 const F32_ONE = "0000803f";
 const F32_ZERO = "00000000";
 const IDENTITY = F32_ONE + string.rep(F32_ZERO, 3) + F32_ONE + string.rep(F32_ZERO, 3) + F32_ONE;
-const F32_TWO_THIRDS = "abaa2a3f";
-const F32_MINUS_THIRD = "abaaaabe";
+// A rotation whose nine numbers all differ, so that no other order of them
+// writes the same bytes. Each is a whole number over 57.
 const TURNED =
-	F32_TWO_THIRDS +
-	F32_MINUS_THIRD +
-	F32_TWO_THIRDS +
-	(F32_TWO_THIRDS + F32_TWO_THIRDS + F32_MINUS_THIRD) +
-	(F32_MINUS_THIRD + F32_TWO_THIRDS + F32_TWO_THIRDS);
+	"751653bf" +
+	"3f82fb3e" +
+	"24b88f3e" + // R00, R10, R20: -47, 28, 16
+	("24b88f3d" + "b498cebe" + "3a8b693f") + // R01, R11, R21: 4, -23, 52
+	("24b80f3f" + "319d453f" + "a6b3983e"); // R02, R12, R22: 32, 44, 17
 function turned(x: number, y: number, z: number): CFrame {
-	return new CFrame(x, y, z, 2 / 3, -1 / 3, 2 / 3, 2 / 3, 2 / 3, -1 / 3, -1 / 3, 2 / 3, 2 / 3);
+	// The constructor takes the same numbers row by row.
+	return new CFrame(x, y, z, -47 / 57, 4 / 57, 32 / 57, 28 / 57, -23 / 57, 44 / 57, 16 / 57, 52 / 57, 17 / 57);
 }
 
 class BytesTest {
@@ -506,7 +507,7 @@ class BytesTest {
 
 	@Fact
 	public pinsACFrame(): void {
-		// 3 x f32 position, then the rotation matrix, row by row, as 9 x f32.
+		// 3 x f32 position, then the rotation matrix, column by column, as 9 x f32.
 		const position = "0000803f" + "00000040" + "00004040";
 		Assert.equal(position + IDENTITY, hex(placementSerializer.serialize(new CFrame(1, 2, 3))));
 		Assert.equal(position + TURNED, hex(placementSerializer.serialize(turned(1, 2, 3))));
@@ -529,10 +530,10 @@ class BytesTest {
 		const screen = "feff" + "c8";
 		const buffer = narrowedSerializer.serialize({
 			cell: new Vector3(3, -2, 0x010203),
-			placement: new CFrame(1, 2, 3),
+			placement: turned(1, 2, 3),
 			screen: new Vector2(-2, 200),
 		});
-		Assert.equal(cell + position + IDENTITY + screen, hex(buffer));
+		Assert.equal(cell + position + TURNED + screen, hex(buffer));
 	}
 
 	@Fact

@@ -96,8 +96,8 @@ for (const index of $range(0, 23)) {
 	ALIGNED_ROTATIONS.push(CFrame.fromMatrix(Vector3.zero, x, y, x.Cross(y)));
 }
 
-// The nine rotation components of `GetComponents`, three components of the
-// axis times the angle as f32s, and the same three as i16s.
+// The nine numbers of the rotation matrix, three components of the axis times
+// the angle as f32s, and the same three as i16s.
 const MATRIX_BYTES = 36;
 const AXIS_ANGLE_BYTES = 12;
 const QUANTIZED_BYTES = 6;
@@ -176,15 +176,16 @@ export function writePackedMatrix(buf: buffer, pos: number, value: CFrame): numb
 		return size;
 	}
 	const [, , , r00, r01, r02, r10, r11, r12, r20, r21, r22] = value.GetComponents();
+	// Column by column, where `GetComponents` returns the rows (Wire format 4.8).
 	const at = pos + size;
 	buffer.writef32(buf, at, r00);
-	buffer.writef32(buf, at + 4, r01);
-	buffer.writef32(buf, at + 8, r02);
-	buffer.writef32(buf, at + 12, r10);
+	buffer.writef32(buf, at + 4, r10);
+	buffer.writef32(buf, at + 8, r20);
+	buffer.writef32(buf, at + 12, r01);
 	buffer.writef32(buf, at + 16, r11);
-	buffer.writef32(buf, at + 20, r12);
-	buffer.writef32(buf, at + 24, r20);
-	buffer.writef32(buf, at + 28, r21);
+	buffer.writef32(buf, at + 20, r21);
+	buffer.writef32(buf, at + 24, r02);
+	buffer.writef32(buf, at + 28, r12);
 	buffer.writef32(buf, at + 32, r22);
 	return size + MATRIX_BYTES;
 }
@@ -267,18 +268,19 @@ export function readPackedMatrix(buf: buffer, pos: number): LuaTuple<[value: CFr
 		return $tuple(ALIGNED_ROTATIONS[rotationCode].add(position), size);
 	}
 	const at = pos + size;
+	// The constructor takes the rows, and the bytes hold the columns.
 	const value = new CFrame(
 		position.X,
 		position.Y,
 		position.Z,
 		buffer.readf32(buf, at),
-		buffer.readf32(buf, at + 4),
-		buffer.readf32(buf, at + 8),
 		buffer.readf32(buf, at + 12),
-		buffer.readf32(buf, at + 16),
-		buffer.readf32(buf, at + 20),
 		buffer.readf32(buf, at + 24),
+		buffer.readf32(buf, at + 4),
+		buffer.readf32(buf, at + 16),
 		buffer.readf32(buf, at + 28),
+		buffer.readf32(buf, at + 8),
+		buffer.readf32(buf, at + 20),
 		buffer.readf32(buf, at + 32),
 	);
 	// eslint-disable-next-line roblox-ts/no-user-defined-lua-tuple -- the sanctioned way to return one.

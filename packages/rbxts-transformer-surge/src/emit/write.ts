@@ -12,6 +12,7 @@ import {
 	ENGINE_ANGLE_MAX,
 	ENGINE_ANGLE_MIN,
 	LONG_COUNT_MARKER,
+	MATRIX_COLUMNS,
 	QUANTIZED_ROTATION_SCALE,
 	U16_COUNT_MAX,
 	WIDTH_BYTES,
@@ -854,12 +855,13 @@ function writeColor3(ctx: EmitContext, color: ts.Expression, out: ts.Statement[]
 }
 
 // What `GetComponents` returns, in its order: the position, then the rotation
-// matrix row by row.
+// matrix row by row. The bytes hold the matrix column by column.
 const MATRIX_NAMES = ["x", "y", "z", "r00", "r01", "r02", "r10", "r11", "r12", "r20", "r21", "r22"];
 
 /**
  * Writes a `CFrame` in the `Matrix` form: the twelve numbers of one
- * `GetComponents` call, the first three at the position's widths.
+ * `GetComponents` call, the first three at the position's widths, and the
+ * rotation's nine in the order of `MATRIX_COLUMNS`.
  */
 function writeMatrix(
 	ctx: EmitContext,
@@ -889,9 +891,12 @@ function writeMatrix(
 			),
 		),
 	);
+	const position = numbers.slice(0, 3);
+	const rotation = numbers.slice(3);
+	const written = [...position, ...MATRIX_COLUMNS.map((index) => rotation[index])];
 	let offset = 0;
 	[...componentsOf(field.position), ...rotationWidths(field)].forEach((width, i) => {
-		writeComponent(ctx, numbers[i], width, { buf, pos, offset: 0 }, offset, out);
+		writeComponent(ctx, written[i], width, { buf, pos, offset: 0 }, offset, out);
 		offset += WIDTH_BYTES[width];
 	});
 }

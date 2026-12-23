@@ -1994,6 +1994,26 @@ describe("Emitter component widths", () => {
 		expect(output).not.toContain("math.");
 	});
 
+	// Wire format 4.8 in docs/specs/wire-format.md: the bytes hold the columns,
+	// and `GetComponents` and `CFrame.new` deal in rows.
+	test.each([
+		["at its default widths", {}, 12],
+		["beside a narrowed position", { position: ["i16", "i16", "i16"] }, 6],
+	] as const)("a CFrame's matrix is written column by column and read back into rows, %s", (_name, brand, start) => {
+		const output = emitSnapshot({ kind: "cframe", ...brand });
+		const offsets = [...output.matchAll(/writef32\(__surge_scratch, pos\d+ \+ (\d+), r(\d\d)\d+\)/g)].map(
+			([, offset, name]) => [name, Number(offset) - start] as const,
+		);
+		const columns = ["00", "10", "20", "01", "11", "21", "02", "12", "22"];
+		expect(offsets).toEqual(columns.map((name, i) => [name, i * 4]));
+		const read = output.slice(output.indexOf("new CFrame("));
+		const reads = [...read.matchAll(/readf32\(__surge_input, pos\d+ \+ (\d+)\)/g)].slice(-9);
+		const rows = ["00", "01", "02", "10", "11", "12", "20", "21", "22"];
+		expect(reads.map(([, offset]) => Number(offset) - start)).toEqual(
+			rows.map((name) => columns.indexOf(name) * 4),
+		);
+	});
+
 	test("a CFrame narrows its position and leaves its rotation nine f32s", () => {
 		const output = emitSnapshot({ kind: "cframe", position: ["i16", "i16", "i16"] });
 		expect(output).toMatchSnapshot();

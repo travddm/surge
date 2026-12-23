@@ -145,18 +145,20 @@ local function writeTransforms(value)
 	local offset = head
 	for index = 1, count do
 		local cframe = list[index]
+		-- The rotation goes column by column, as surge writes it (Wire format 4.8 in
+		-- docs/specs/wire-format.md); `GetComponents` returns it, and `CFrame.new` takes it, by row.
 		local x, y, z, r00, r01, r02, r10, r11, r12, r20, r21, r22 = cframe:GetComponents()
 		buffer.writef32(buf, offset, x)
 		buffer.writef32(buf, offset + 4, y)
 		buffer.writef32(buf, offset + 8, z)
 		buffer.writef32(buf, offset + 12, r00)
-		buffer.writef32(buf, offset + 16, r01)
-		buffer.writef32(buf, offset + 20, r02)
-		buffer.writef32(buf, offset + 24, r10)
+		buffer.writef32(buf, offset + 16, r10)
+		buffer.writef32(buf, offset + 20, r20)
+		buffer.writef32(buf, offset + 24, r01)
 		buffer.writef32(buf, offset + 28, r11)
-		buffer.writef32(buf, offset + 32, r12)
-		buffer.writef32(buf, offset + 36, r20)
-		buffer.writef32(buf, offset + 40, r21)
+		buffer.writef32(buf, offset + 32, r21)
+		buffer.writef32(buf, offset + 36, r02)
+		buffer.writef32(buf, offset + 40, r12)
 		buffer.writef32(buf, offset + 44, r22)
 		offset += CFRAME_BYTES
 	end
@@ -179,13 +181,13 @@ local function readTransforms(buf)
 			buffer.readf32(buf, offset + 4),
 			buffer.readf32(buf, offset + 8),
 			buffer.readf32(buf, offset + 12),
-			buffer.readf32(buf, offset + 16),
-			buffer.readf32(buf, offset + 20),
 			buffer.readf32(buf, offset + 24),
-			buffer.readf32(buf, offset + 28),
-			buffer.readf32(buf, offset + 32),
 			buffer.readf32(buf, offset + 36),
+			buffer.readf32(buf, offset + 16),
+			buffer.readf32(buf, offset + 28),
 			buffer.readf32(buf, offset + 40),
+			buffer.readf32(buf, offset + 20),
+			buffer.readf32(buf, offset + 32),
 			buffer.readf32(buf, offset + 44)
 		)
 		offset += CFRAME_BYTES

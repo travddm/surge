@@ -5,6 +5,7 @@ import { FIXED_DATATYPES } from "../datatypes";
 import type { CountSpec, Field, FieldKey, LengthWidth, NumWidth, ObjectFieldEntry, SetMember } from "../field";
 import {
 	LOCALS_PER_BLOCK,
+	MATRIX_COLUMNS,
 	PACKED_POSITION_BYTES,
 	QUANTIZED_ROTATION_SCALE,
 	READ_BUFFER,
@@ -547,7 +548,9 @@ function readCFrame(ctx: EmitContext, field: Extract<Field, { kind: "cframe" }>,
 	const rotation = readComponents(ctx, rotationWidths(field), { buf, pos, offset: positionBytes });
 	const type = f.createIdentifier("CFrame");
 	if (field.rotation === undefined) {
-		return f.createNewExpression(type, undefined, [px, py, pz, ...rotation]);
+		// The constructor takes the rows, and the bytes hold the columns.
+		const rows = MATRIX_COLUMNS.map((index) => rotation[index]);
+		return f.createNewExpression(type, undefined, [px, py, pz, ...rows]);
 	}
 	let [rx, ry, rz] = rotation;
 	if (field.rotation === "Quantized") {

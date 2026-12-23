@@ -145,8 +145,8 @@ export namespace DataType {
 	};
 
 	/**
-	 * A form of {@link Transform}'s rotation, and its default: the nine
-	 * rotation components `GetComponents` returns, each an {@link f32}, 36
+	 * A form of {@link Transform}'s rotation, and its default: the `CFrame`'s
+	 * `XVector`, `YVector` and `ZVector`, each as three {@link f32}s, 36
 	 * bytes. The rotation comes back as it was written. See Wire format 7.4 in
 	 * docs/specs/wire-format.md.
 	 */

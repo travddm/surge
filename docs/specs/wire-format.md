@@ -84,10 +84,15 @@ their widths (section 7).
 
 **4.8** `cframe` outside a packed subtree is the position, then the rotation.
 The position is 3×`f32`: `X`, `Y`, `Z`, unless `Transform<X, Y, Z, R>` sets
-their widths (section 7). The rotation is its matrix as 9×`f32`, the last nine
-numbers `GetComponents` returns, in its order: `R00`, `R01`, `R02`, `R10`,
-`R11`, `R12`, `R20`, `R21`, `R22`. The brand's last argument can give it
-another form (7.4). Without the brand, a `cframe` is 48 bytes.
+their widths (section 7). The rotation is its matrix as 9×`f32`, column by
+column: the `CFrame`'s `XVector`, `YVector` and `ZVector`, each as `X`, `Y`,
+`Z`. In the names `GetComponents` gives its results, that is `R00`, `R10`,
+`R20`, `R01`, `R11`, `R21`, `R02`, `R12`, `R22`. The columns are the vectors
+that Roblox's `buffer.writevectorf32x3` and `CFrame.fromMatrix` take, so a later
+version can write and read the same bytes a vector at a time, which measured
+faster ([../research/rotation-forms.md](../research/rotation-forms.md)). The
+brand's last argument can give the rotation another form (7.4). Without the
+brand, a `cframe` is 48 bytes.
 
 **4.9** `color3` is 3×`u8`: `R`, `G`, `B`, each written as
 `math.floor(channel × 255)`. Nothing clamps a channel, so a channel outside
@@ -385,7 +390,7 @@ in `@rbxts/surge`.
 | 4.4, 5.2, 5.3, 6.1 | `bytes.spec.ts`: `pinsContainers`, `pinsABuffer`                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | 4.5                | `bytes.spec.ts`: `pinsABuffer`; the new buffer: `strings.spec.ts`: `roundTripsBuffers`                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | 4.6, 4.7           | `bytes.spec.ts`: `pinsFixedSizeDatatypes`                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| 4.8                | `bytes.spec.ts`: `pinsACFrame`; `roblox.spec.ts`: `roundTripsACFrameExactly`                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| 4.8                | `bytes.spec.ts`: `pinsACFrame`, `pinsPerComponentWidths` (the order beside a narrowed position); `roblox.spec.ts`: `roundTripsACFrameExactly`                                                                                                                                                                                                                                                                                                                                                                           |
 | 4.9                | The layout: `bytes.spec.ts`: `pinsFixedSizeDatatypes`. The `math.floor`: source only, `writeColor3` in `emit/write.ts`                                                                                                                                                                                                                                                                                                                                                                                                  |
 | 4.10               | `bytes.spec.ts`: `pinsVector3int16`, `pinsUDim`, `pinsUDim2`, `pinsBrickColor`, `pinsNumberRange`, `pinsRect`, `pinsDateTime`                                                                                                                                                                                                                                                                                                                                                                                           |
 | 4.11               | `bytes.spec.ts`: `pinsSequences`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
@@ -423,6 +428,8 @@ in `@rbxts/surge`.
 
 ## Changes
 
+- `e877172`: 4.8 writes a `cframe`'s matrix column by column, where it wrote
+  the rows, in every `Matrix` form, that of 8.6 included. No size changes.
 - `4a05a31`: 7.4 computes the axis-angle vector from the matrix near no turn
   and near a half turn, in a packed subtree too, where it took every one from
   `ToAxisAngle`. It rounds the vector to `f32`s before it scales it, so a

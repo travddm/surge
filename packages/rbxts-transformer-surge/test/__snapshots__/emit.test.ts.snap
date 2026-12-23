@@ -50,19 +50,19 @@ buffer.writei16(__surge_scratch, pos1, x2);
 buffer.writei16(__surge_scratch, pos1 + 2, y3);
 buffer.writei16(__surge_scratch, pos1 + 4, z4);
 buffer.writef32(__surge_scratch, pos1 + 6, r005);
-buffer.writef32(__surge_scratch, pos1 + 10, r016);
-buffer.writef32(__surge_scratch, pos1 + 14, r027);
-buffer.writef32(__surge_scratch, pos1 + 18, r108);
+buffer.writef32(__surge_scratch, pos1 + 10, r108);
+buffer.writef32(__surge_scratch, pos1 + 14, r2011);
+buffer.writef32(__surge_scratch, pos1 + 18, r016);
 buffer.writef32(__surge_scratch, pos1 + 22, r119);
-buffer.writef32(__surge_scratch, pos1 + 26, r1210);
-buffer.writef32(__surge_scratch, pos1 + 30, r2011);
-buffer.writef32(__surge_scratch, pos1 + 34, r2112);
+buffer.writef32(__surge_scratch, pos1 + 26, r2112);
+buffer.writef32(__surge_scratch, pos1 + 30, r027);
+buffer.writef32(__surge_scratch, pos1 + 34, r1210);
 buffer.writef32(__surge_scratch, pos1 + 38, r2213);
 
 // read
 const pos14 = __surge_readCursor;
 __surge_readCursor = pos14 + 42;
-return new CFrame(buffer.readi16(__surge_input, pos14), buffer.readi16(__surge_input, pos14 + 2), buffer.readi16(__surge_input, pos14 + 4), buffer.readf32(__surge_input, pos14 + 6), buffer.readf32(__surge_input, pos14 + 10), buffer.readf32(__surge_input, pos14 + 14), buffer.readf32(__surge_input, pos14 + 18), buffer.readf32(__surge_input, pos14 + 22), buffer.readf32(__surge_input, pos14 + 26), buffer.readf32(__surge_input, pos14 + 30), buffer.readf32(__surge_input, pos14 + 34), buffer.readf32(__surge_input, pos14 + 38));"
+return new CFrame(buffer.readi16(__surge_input, pos14), buffer.readi16(__surge_input, pos14 + 2), buffer.readi16(__surge_input, pos14 + 4), buffer.readf32(__surge_input, pos14 + 6), buffer.readf32(__surge_input, pos14 + 18), buffer.readf32(__surge_input, pos14 + 30), buffer.readf32(__surge_input, pos14 + 10), buffer.readf32(__surge_input, pos14 + 22), buffer.readf32(__surge_input, pos14 + 34), buffer.readf32(__surge_input, pos14 + 14), buffer.readf32(__surge_input, pos14 + 26), buffer.readf32(__surge_input, pos14 + 38));"
 `;
 
 exports[`Emitter component widths a CFrame writes the twelve numbers of one GetComponents, and reads them into one constructor 1`] = `
@@ -77,19 +77,19 @@ buffer.writef32(__surge_scratch, pos1, x2);
 buffer.writef32(__surge_scratch, pos1 + 4, y3);
 buffer.writef32(__surge_scratch, pos1 + 8, z4);
 buffer.writef32(__surge_scratch, pos1 + 12, r005);
-buffer.writef32(__surge_scratch, pos1 + 16, r016);
-buffer.writef32(__surge_scratch, pos1 + 20, r027);
-buffer.writef32(__surge_scratch, pos1 + 24, r108);
+buffer.writef32(__surge_scratch, pos1 + 16, r108);
+buffer.writef32(__surge_scratch, pos1 + 20, r2011);
+buffer.writef32(__surge_scratch, pos1 + 24, r016);
 buffer.writef32(__surge_scratch, pos1 + 28, r119);
-buffer.writef32(__surge_scratch, pos1 + 32, r1210);
-buffer.writef32(__surge_scratch, pos1 + 36, r2011);
-buffer.writef32(__surge_scratch, pos1 + 40, r2112);
+buffer.writef32(__surge_scratch, pos1 + 32, r2112);
+buffer.writef32(__surge_scratch, pos1 + 36, r027);
+buffer.writef32(__surge_scratch, pos1 + 40, r1210);
 buffer.writef32(__surge_scratch, pos1 + 44, r2213);
 
 // read
 const pos14 = __surge_readCursor;
 __surge_readCursor = pos14 + 48;
-return new CFrame(buffer.readf32(__surge_input, pos14), buffer.readf32(__surge_input, pos14 + 4), buffer.readf32(__surge_input, pos14 + 8), buffer.readf32(__surge_input, pos14 + 12), buffer.readf32(__surge_input, pos14 + 16), buffer.readf32(__surge_input, pos14 + 20), buffer.readf32(__surge_input, pos14 + 24), buffer.readf32(__surge_input, pos14 + 28), buffer.readf32(__surge_input, pos14 + 32), buffer.readf32(__surge_input, pos14 + 36), buffer.readf32(__surge_input, pos14 + 40), buffer.readf32(__surge_input, pos14 + 44));"
+return new CFrame(buffer.readf32(__surge_input, pos14), buffer.readf32(__surge_input, pos14 + 4), buffer.readf32(__surge_input, pos14 + 8), buffer.readf32(__surge_input, pos14 + 12), buffer.readf32(__surge_input, pos14 + 24), buffer.readf32(__surge_input, pos14 + 36), buffer.readf32(__surge_input, pos14 + 16), buffer.readf32(__surge_input, pos14 + 28), buffer.readf32(__surge_input, pos14 + 40), buffer.readf32(__surge_input, pos14 + 20), buffer.readf32(__surge_input, pos14 + 32), buffer.readf32(__surge_input, pos14 + 44));"
 `;
 
 exports[`Emitter component widths a Vector3 writes each component at its own width, at cumulative offsets 1`] = `
@@ -578,19 +578,19 @@ buffer.writef32(__surge_scratch, pos1, x2);
 buffer.writef32(__surge_scratch, pos1 + 4, y3);
 buffer.writef32(__surge_scratch, pos1 + 8, z4);
 buffer.writef32(__surge_scratch, pos1 + 12, r005);
-buffer.writef32(__surge_scratch, pos1 + 16, r016);
-buffer.writef32(__surge_scratch, pos1 + 20, r027);
-buffer.writef32(__surge_scratch, pos1 + 24, r108);
+buffer.writef32(__surge_scratch, pos1 + 16, r108);
+buffer.writef32(__surge_scratch, pos1 + 20, r2011);
+buffer.writef32(__surge_scratch, pos1 + 24, r016);
 buffer.writef32(__surge_scratch, pos1 + 28, r119);
-buffer.writef32(__surge_scratch, pos1 + 32, r1210);
-buffer.writef32(__surge_scratch, pos1 + 36, r2011);
-buffer.writef32(__surge_scratch, pos1 + 40, r2112);
+buffer.writef32(__surge_scratch, pos1 + 32, r2112);
+buffer.writef32(__surge_scratch, pos1 + 36, r027);
+buffer.writef32(__surge_scratch, pos1 + 40, r1210);
 buffer.writef32(__surge_scratch, pos1 + 44, r2213);
 
 // read
 const pos14 = __surge_readCursor;
 __surge_readCursor = pos14 + 48;
-return new CFrame(buffer.readf32(__surge_input, pos14), buffer.readf32(__surge_input, pos14 + 4), buffer.readf32(__surge_input, pos14 + 8), buffer.readf32(__surge_input, pos14 + 12), buffer.readf32(__surge_input, pos14 + 16), buffer.readf32(__surge_input, pos14 + 20), buffer.readf32(__surge_input, pos14 + 24), buffer.readf32(__surge_input, pos14 + 28), buffer.readf32(__surge_input, pos14 + 32), buffer.readf32(__surge_input, pos14 + 36), buffer.readf32(__surge_input, pos14 + 40), buffer.readf32(__surge_input, pos14 + 44));"
+return new CFrame(buffer.readf32(__surge_input, pos14), buffer.readf32(__surge_input, pos14 + 4), buffer.readf32(__surge_input, pos14 + 8), buffer.readf32(__surge_input, pos14 + 12), buffer.readf32(__surge_input, pos14 + 24), buffer.readf32(__surge_input, pos14 + 36), buffer.readf32(__surge_input, pos14 + 16), buffer.readf32(__surge_input, pos14 + 28), buffer.readf32(__surge_input, pos14 + 40), buffer.readf32(__surge_input, pos14 + 20), buffer.readf32(__surge_input, pos14 + 32), buffer.readf32(__surge_input, pos14 + 44));"
 `;
 
 exports[`Emitter per-kind write/read snapshots cframe inside Packed 1`] = `
