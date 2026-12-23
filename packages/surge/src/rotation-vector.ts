@@ -16,8 +16,9 @@
  * the one whose `w` is not negative, whose angle is the smaller.
  */
 export function rotationVector(value: CFrame): Vector3 {
-	// No rotation at all is common, and needs none of the below. The angle from
-	// `ToAxisAngle` cannot tell it: that is 0 for a small turn too.
+	// A shortcut: no rotation at all is common, and the arithmetic below gives
+	// zero for it as well. The angle from `ToAxisAngle` cannot tell it, since
+	// that is 0 for a small turn too.
 	if (value.XVector === Vector3.xAxis && value.YVector === Vector3.yAxis) {
 		return Vector3.zero;
 	}

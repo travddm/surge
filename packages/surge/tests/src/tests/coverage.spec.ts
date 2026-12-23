@@ -129,9 +129,9 @@ const CELL_COUNT = 100;
 const wideCellsSerializer = createCodec<WideCells>();
 
 // Transformer 5.5: a run counts the locals each property declares, thirteen
-// for a CFrame, five in the axis-angle form and six in the quantized one.
-// Counted as one each, 31 CFrames next to the 32 locals sixteen strings bind ahead of a sized result (5.20) took
-// `serialize` past Luau's 200 locals.
+// for a CFrame, and five in the axis-angle form or the quantized one. Counted
+// as one each, 31 CFrames next to the 32 locals sixteen strings bind ahead of
+// a sized result (5.20) took `serialize` past Luau's 200 locals.
 type Labels = { [K in `s${"0" | "1"}${"0" | "1" | "2" | "3" | "4" | "5" | "6" | "7"}`]: string };
 type FrameKey = `c${"0" | "1" | "2"}${Digit}` | "c30";
 type Frames = { [K in FrameKey]: CFrame };

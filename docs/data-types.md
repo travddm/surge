@@ -119,10 +119,15 @@ DataType.Transform<DataType.i16, DataType.Quantized>; // 12 bytes: an i16 positi
 
 With `f32` positions and `Matrix`, the `CFrame` read back equals the one
 written, by `==`. In the other two forms it can fail that comparison, so use
-them only where the loss is acceptable. They hold a rotation and nothing else:
-a `CFrame` that is scaled, mirrored or sheared loses that in them, its
-rotation can come back wrong, and only `Matrix` keeps it as it is. How much each loses is in
+them only where the loss is acceptable. How much of a rotation each loses is in
 [research/half-turn-rotations.md](research/half-turn-rotations.md).
+
+They hold a rotation and nothing else. A `CFrame` that is scaled, mirrored or
+sheared loses that in them, its rotation can come back wrong, and only
+`Matrix` keeps it as it is. A rotation that holds a NaN or an infinity is lost
+too, and `writeChecks` does not raise for it: `AxisAngle` reads back a NaN
+rotation or some other one, and `Quantized` a rotation with nothing wrong to
+see in it, such as no rotation at all.
 
 Nothing may follow the form. `Transform<DataType.Quantized, DataType.i16>`
 passes the editor's type check, and is a build error.

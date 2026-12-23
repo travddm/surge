@@ -1,7 +1,7 @@
 # Wire format specification
 
 Status: current
-Applies to: commit `4a05a31` (no tagged release yet)
+Applies to: commit `248adc5` (no tagged release yet)
 
 ## 1. Scope
 
@@ -278,7 +278,9 @@ The axis and the angle are those `ToAxisAngle` returns where that angle is
 between 0.1 and π − 0.1. Elsewhere they are computed from the rotation matrix
 (Runtime API 5.10), because `ToAxisAngle` returns a wrong axis for a rotation
 near a half turn, and an angle of 0 for a small one. At a half turn the vector
-and its opposite are the same rotation, and either may be written.
+and its opposite are the same rotation, and either may be written. A `cframe`
+whose rotation holds a NaN or an infinity has no axis-angle vector: what either
+form writes for it is not specified, and nothing raises.
 
 ## 8. `Packed<T>`
 
@@ -428,12 +430,15 @@ in `@rbxts/surge`.
 
 ## Changes
 
+- `248adc5`: 7.4 leaves a rotation that is not finite unspecified in the
+  `AxisAngle` and `Quantized` forms. No byte changes.
 - `e877172`: 4.8 writes a `cframe`'s matrix column by column, where it wrote
   the rows, in every `Matrix` form, that of 8.6 included. No size changes.
 - `4a05a31`: 7.4 computes the axis-angle vector from the matrix near no turn
   and near a half turn, in a packed subtree too, where it took every one from
   `ToAxisAngle`. It rounds the vector to `f32`s before it scales it, so a
-  `Quantized` component can come out one step away. No size changes, and the read side is as it was.
+  `Quantized` component can come out one step away. No size changes, and the
+  read side is as it was.
 - `33660ff`: 8.7 states what the header's rotation does not compare.
 - `d1572b5`: 4.8 writes a `cframe`'s rotation as its matrix, 9×`f32`, where it
   wrote an axis-angle, so a `cframe` outside a packed subtree is 48 bytes, and

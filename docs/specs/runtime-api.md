@@ -1,7 +1,7 @@
 # Runtime API specification
 
 Status: current
-Applies to: commit `4a05a31` (no tagged release yet)
+Applies to: commit `248adc5` (no tagged release yet)
 
 ## 1. Scope
 
@@ -107,8 +107,8 @@ typed `DataType.Width` itself is a diagnostic (Transformer 7.2).
 its `DataType.Range<Min, Max, W>` does not admit
 ([wire-format.md](wire-format.md) 4.17), and a number with no range that its
 integer width cannot hold, or a fraction in one, a component of a
-`DataType.Vector2D<X, Y>`, a `DataType.Vector3D<X, Y, Z>` or a
-`DataType.Transform<X, Y, Z, R>` included
+`DataType.Vector2D<X, Y>`, a `DataType.Vector3D<X, Y, Z>` or the position of
+a `DataType.Transform<X, Y, Z, R>` included
 ([wire-format.md](wire-format.md) 4.15 and 7.3). An `array` or tuple rest
 under `Exact<T, N>` whose element is `optional`, or a `literal` that
 includes `undefined`, may be shorter than `N`, which
@@ -382,10 +382,12 @@ the second read or iteration differently gets a result of the wrong size: a
 longer answer raises, and a shorter one leaves bytes at the end that
 `deserialize` does not read.
 
-**5.10** `rotationVector` returns `Vector3.zero` for a `CFrame` whose X and Y
-vectors are exactly the axes. For any other it takes the nine rotation
-components from one `GetComponents` call, forms the quaternion from a
-component of at least a half, and returns its axis times its angle, which is from 0 to π.
+**5.10** `rotationVector` takes the nine rotation components from one
+`GetComponents` call, forms the quaternion from a component of at least a
+half, and returns its axis times its angle, which is from 0 to π, and
+`Vector3.zero` for no rotation. For a `CFrame` whose X and Y vectors are
+exactly the axes it returns `Vector3.zero` without computing it, which for a
+rotation is the same result.
 The packed writes of the `AxisAngle` and `Quantized` forms call it for the
 same angles as generated code does (Transformer 5.27), where the header does
 not already give the rotation (Wire format 8.7).
@@ -446,11 +448,14 @@ A test file named `*.spec.ts` is under `tests/src/tests/`. A path starting
 | 5.7                         | Source only: the emitter reads a value's properties, lengths and `for … in` iterations under `emit/`, and calls nothing else of the value's. Which metamethods may yield is Luau's: `luaD_call` and `luaD_performcally` in its `VM/src/ldo.cpp`. No test yields inside `serialize`, because Lune 0.10.5 bundles Luau 0.709                                                                                                                                                                                                                                                                                                      |
 | 5.8                         | `overlap.spec.ts`: `runsAnotherSerializerInsideAnIterator`, a call from inside an `__iter` iterator. A call while an iterator is suspended is not run, as the 5.7 row states                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | 5.9                         | `test/golden.test.mjs`: a shape sized exactly creates its result at that size and checks no capacity, and a size binds the locals its write reads, ahead of the result; `overlap.spec.ts`: `iteratesAnArrayOfUnionsOnceForItsSizeAndOnceForItsWrite`, `iteratesAnArrayOfObjectsOnceForItsSizeAndOnceForItsWrite` and `iteratesAnArrayOfArraysOnceForItsSizeAndOnceForItsWrite`. Source only for a second read that differs: `exactSize` in `emit/size.ts`                                                                                                                                                                       |
-| 5.10                        | `rotation.spec.ts`: `findsTheAxisOfAHalfTurn`, `findsTheAxisAndTheAngleOfAnyTurn`, `keepsASmallTurn`, `writesTheComputedVectorNearNoTurnAndNearAHalfTurn`                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| 5.10                        | `rotation.spec.ts`: `findsTheAxisOfAHalfTurn`, `findsTheAxisAndTheAngleOfAnyTurn`, `keepsASmallTurn` (and `Vector3.zero` for no rotation), `writesTheComputedVectorNearNoTurnAndNearAHalfTurn`. Source only for the early return, `rotationVector` in `src/rotation-vector.ts`: without it, every fact gives the same result                                                                                                                                                                                                                                                                                                    |
 | 6.1–6.2                     | Source only: no version field is read or written by either package                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 
 ## Changes
 
+- `248adc5`: 3.10 names a `Transform`'s position, which is all of it that
+  `writeChecks` examines. 5.10 states the early return of `rotationVector` as
+  one with the same result.
 - `4a05a31`: 5.1 adds `rotationVector`, and 5.10 states it.
 - `d1572b5`: 3.9 names the forms of a `CFrame`'s rotation, and 5.1 has one
   function per form for a packed `CFrame`, where it had one for all.

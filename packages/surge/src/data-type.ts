@@ -189,8 +189,9 @@ export namespace DataType {
 	 * than the default is a diagnostic.
 	 *
 	 * A width or another form after the form is a diagnostic too, and not a
-	 * type error in the second and third place: a constraint that ruled it out would refuse `Transform<W, i16>` for a `W`
-	 * that is a type parameter, since it cannot be resolved until `W` is known.
+	 * type error in the second and third place: a constraint that ruled it out
+	 * would refuse `Transform<W, i16>` for a `W` that is a type parameter,
+	 * since it cannot be resolved until `W` is known.
 	 *
 	 * @typeParam X the width of the position's X, or the form
 	 * @typeParam Y the width of its Y, X's by default, or the form

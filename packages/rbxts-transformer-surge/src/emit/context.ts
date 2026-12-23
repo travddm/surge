@@ -30,8 +30,8 @@ import { holdsBlob } from "./layout";
 /**
  * A reserved region of the buffer: the cursor state's buffer, the position a
  * reservation took, and a byte offset into what it reserved. The offset is what
- * lets one reservation cover more than one value -- a `CFrame` reserves 24
- * bytes once and writes its position at 0 and its rotation vector at 12.
+ * lets one reservation cover more than one value -- a `CFrame` reserves 48
+ * bytes once and writes its position at 0 and its rotation matrix at 12.
  */
 export interface Slot {
 	readonly buf: ts.Identifier;

@@ -77,8 +77,9 @@ const FORM_NAMES = ROTATION_FORMS.map((form) => `"DataType.${form}"`).join(", ")
  * `DataType.Transform<X, Y, Z, R>` sets the widths of a `CFrame`'s position
  * and the form of its rotation. The first argument that is a form ends the
  * widths, so `Transform<i16, Quantized>` records `[i16, Quantized, never,
- * never]`, and anything but that `never` after the form is reported. The default form is
- * recorded as no form, as the default widths are recorded as no widths.
+ * never]`, and anything but that `never` after the form is reported. The
+ * default form is recorded as no form, as the default widths are recorded as
+ * no widths.
  *
  * Inside `Packed<T>` the form sets how a rotation that is not axis-aligned
  * is written, and the widths have nothing to set: that `CFrame` goes through
