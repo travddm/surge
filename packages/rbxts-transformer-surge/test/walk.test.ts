@@ -2503,6 +2503,43 @@ describe("TypeWalker Transform's rotation", () => {
 		expect(messages[0]).toContain(`"DataType.Transform<${form}>"`);
 	});
 
+	// A tagged union reads each variant's properties itself, so a form on one
+	// variant would become a field of it, and its `CFrame` would keep the
+	// default form.
+	test.each([
+		"(Move & DataType.Quantized) | Stop",
+		"(Move & DataType.Quantized) | Stop | undefined",
+		"DataType.Packed<(Move & DataType.Quantized) | Stop>",
+		"DataType.Packed<(Move & DataType.Quantized) | Stop | undefined>",
+		"((Move & DataType.Quantized) | Stop) & { extra: number }",
+		"Readonly<Move & DataType.Quantized> | Stop",
+		"Turn | Stop",
+		"DataType.Guarded<(Move & DataType.Quantized) | Stop, 'pose'>",
+		"(DataType.Guarded<Move, 'move'> & DataType.Quantized) | Stop",
+	])("a tagged union with a form on a variant, %s, is a diagnostic", (type) => {
+		const { messages } = property(
+			type,
+			`interface Move { k: "move"; at: CFrame }
+			interface Stop { k: "stop"; why: string }
+			interface Turn extends Move, DataType.Quantized {}`,
+		);
+		expect(messages).toEqual([
+			expect.stringContaining(`"DataType.Quantized" is a form of a CFrame's rotation, not the type of a value`),
+		]);
+	});
+
+	// A guard on a primitive is read past what an intersection adds to it.
+	test.each([
+		"DataType.Guarded<number, 'n'> & DataType.Quantized",
+		"DataType.Guarded<number | string, 'n'> & DataType.Quantized",
+		"DataType.Guarded<CFrame, 'n'> & DataType.Quantized",
+	])("a guarded type with a form added, %s, is a diagnostic", (type) => {
+		const { messages } = property(type);
+		expect(messages).toEqual([
+			expect.stringContaining(`"DataType.Quantized" is a form of a CFrame's rotation, not the type of a value`),
+		]);
+	});
+
 	test("a user's own type with a property of the marker's name is an object", () => {
 		expect(property('{ _surge_rotation: "Quantized" }')).toEqual({
 			field: {

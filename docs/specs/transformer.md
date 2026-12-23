@@ -1,7 +1,7 @@
 # Transformer specification
 
 Status: current
-Applies to: commit `4a05a31` (no tagged release yet)
+Applies to: commit `a91f974` (no tagged release yet)
 
 ## 1. Scope
 
@@ -836,7 +836,8 @@ is the string `" surge"`, with a leading space, so roblox-ts prints it as
 - a `Transform<X, Y, Z, R>` whose arguments break 4.21, as a width after a form
   does, or with a width other than the default inside a packed subtree;
 - a form of a rotation, such as `DataType.AxisAngle`, anywhere but as
-  `Transform`'s last argument;
+  `Transform`'s last argument, a type that carries one included, such as a
+  variant of a tagged union;
 - a `Range<Min, Max, W>` that breaks 4.14;
 - a property typed `DataType.Width`, the union of the width brands, which
   names no width;
@@ -947,6 +948,9 @@ of `rbxts-transformer-surge`, cited by `describe` block. Source paths are in
 
 ## Changes
 
+- `a91f974`: 7.2 reports a form of a rotation that a tagged union's variant or
+  a guarded primitive carries, where the first became a field of the variant
+  and the second was dropped.
 - `e877172`: 5.27 writes and reads the `Matrix` form's rotation column by
   column.
 - `4a05a31`: 5.27 calls `rotationVector` for an angle near 0 or π, and 4.21

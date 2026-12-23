@@ -296,10 +296,11 @@ export class TypeWalker {
 				field = { kind: "blob" };
 				this.unwritten.add(field);
 			} else {
-				field =
-					inner && !this.addsProperties(type, inner.value)
-						? this.walkType(inner.value, node, packed)
-						: this.walkType(type, node, packed);
+				// `addsProperties` disregards what an intersection adds to a
+				// primitive, so a form of a rotation is looked for on its own.
+				const whole =
+					inner === undefined || isRotationForm(this.checker, type) || this.addsProperties(type, inner.value);
+				field = this.walkType(whole ? type : inner.value, node, packed);
 			}
 		} else {
 			field = this.walkType(type, node, packed);
@@ -1708,7 +1709,11 @@ export class TypeWalker {
 		const objectLike = constituents.filter(
 			(t) => this.dataProperties(t).length > 0 && !this.checker.isTupleType(t) && !this.checker.isArrayType(t),
 		);
-		if (walked.length === 0 && objectLike.length === constituents.length) {
+		// `buildTaggedUnion` reads the variants' properties without walking the
+		// variants, so a union with a form of a rotation on one goes on to the
+		// walk of each constituent, which reports it.
+		const carriesForm = constituents.some((t) => isRotationForm(this.checker, t));
+		if (walked.length === 0 && objectLike.length === constituents.length && !carriesForm) {
 			const discriminant = this.findDiscriminant(objectLike, node);
 			if (discriminant) {
 				return this.buildTaggedUnion(objectLike, discriminant, node, packed, shared);
