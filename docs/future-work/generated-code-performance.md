@@ -218,6 +218,18 @@ byte order either way.
   tuples row, which has no rest; the tuples with a rest row is where this
   would be measured.
 
+**Buffer vector calls.** Roblox's `buffer.writevectorf32x3` and
+`buffer.readvectorf32x3` move three `f32`s in one call. Three encodings already
+hold such triples, so adopting the calls changes no byte: a `Vector3`, a
+`CFrame`'s position, and the three columns of a `CFrame`'s matrix, which
+`CFrame.fromMatrix` rebuilds. Each can adopt them on its own, inside
+`Packed<T>` too. A component of another width keeps its own call. In a probe
+interpreted by Studio they about halved the time of a `Vector3` and of a
+`CFrame` ([rotation-forms.md](../research/rotation-forms.md)). A `CFrame`'s
+write would also hold fewer locals than the thirteen Transformer 5.5 counts.
+Two things block it: `@rbxts/types` 1.0.966 does not declare the calls, and
+Lune 0.10.5, which runs the round-trip suite, does not have them.
+
 **Smaller items.** The scratch buffer only grows, so one large
 payload pins its memory for the module's lifetime. A change that shrinks it
 must leave it at least the 64 bytes it is created with: a reservation known
