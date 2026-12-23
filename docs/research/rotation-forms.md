@@ -15,7 +15,10 @@ to 0.73 within 1e-6 of it. The `Matrix` form costs 24 bytes more for each
 `CFrame` than the axis-angle. Inside `Packed<T>`, a write function per form
 and one that takes the form as an argument measured within 8 ns of each other
 for each `CFrame`, and the function per form was as fast as the write it
-replaces. Whether those times are of native code was not checked.
+replaces. Whether those times are of native code was not checked. With the
+matrix by column, Roblox's `buffer` vector calls gave back each of 1,128,052
+`CFrame`s bit for bit, and took about half the time of the `f32` calls in
+interpreted code. With `f32` calls the two orders took the same time.
 
 ## Background
 
@@ -31,6 +34,14 @@ nothing about how Roblox's `ToAxisAngle` rounds. Wire format 7.4 in
 A `CFrame` inside `Packed<T>` is written and read by a function of the
 package, which cannot see the type. Its form has to reach it, as an argument
 or as the choice of a function.
+
+The nine numbers of the matrix can go in two orders. `GetComponents` returns
+the rows, and `33660ff` writes them so. The columns are the `CFrame`'s
+`XVector`, `YVector` and `ZVector`, the three vectors `CFrame.fromMatrix` takes
+after the position. Roblox's `buffer` library has `writevectorf32x3` and
+`readvectorf32x3`, which move a `Vector3` as three `f32`s in one call, so with
+the columns in order four calls could write a `CFrame`, and four read it.
+Neither surge's types nor Lune has those calls yet.
 
 ## Method
 
@@ -75,6 +86,36 @@ from a Studio plugin, since `run-in-roblox` could not start Studio on this
 machine. The modules carry `--!native`, and whether Studio ran them as native
 code was not checked in this run. Later the same evening it ran such modules
 interpreted ([half-turn-rotations.md](half-turn-rotations.md), Method).
+
+**The order of the matrix.** The scripts in
+[vector-calls/](data/rotation-forms/vector-calls/) run in Studio:
+
+- [exact.luau](data/rotation-forms/vector-calls/exact.luau) sends each
+  `CFrame` of the exact round trip above, from the same seed, and 302,001
+  more, through each way of writing and reading in
+  [CodecsNative.luau](data/rotation-forms/vector-calls/CodecsNative.luau). The
+  additions are scaled, mirrored and sheared matrices, twelve random numbers,
+  twelve special values, NaN and infinities. It compares the bits of the
+  twelve components, and the bytes of the vector calls with those of the `f32`
+  calls. The controls read the columns as if they were rows, and rebuild the
+  `CFrame` from its X and Y vectors alone.
+- [times.luau](data/rotation-forms/vector-calls/times.luau) times those ways on
+  fifty `CFrame`s with an angle from 0.3 to 2.8 radians, and the packed
+  functions on the same and on fifty with no rotation. The packed functions
+  are those of `9b7603d`, whose `Matrix` form writes the rows
+  ([PackedNative1.luau](data/rotation-forms/vector-calls/PackedNative1.luau)),
+  and a copy that uses the vector calls
+  ([PackedNativeVec.luau](data/rotation-forms/vector-calls/PackedNativeVec.luau)).
+  The control is a second copy of each way of today. Each cell is sixty rounds
+  of about 10 ms, interleaved, in a server script. The modules run once with
+  `--!native` and once without it, and a loop of arithmetic is timed both ways
+  beside them.
+- [column-order/run.luau](data/rotation-forms/column-order/run.luau) times the
+  two orders with `f32` calls alone, a write and a read of the same shape as
+  above, two copies of each and a write that takes the numbers from `Position`
+  and the three column vectors. Each cell is one hundred rounds of about 10 ms,
+  in a new random order each round, on 2026-12-23. It checks first that every
+  copy of one order writes the same bytes and reads back an equal `CFrame`.
 
 ## Results
 
@@ -124,7 +165,7 @@ back within 2.4e-7. From [accuracy.log](data/rotation-forms/accuracy.log).
 | Fifty `CFrame`s      | At `d1572b5` | `Matrix` | `AxisAngle` | `Quantized` |
 | -------------------- | ------------ | -------- | ----------- | ----------- |
 | arbitrary            | 1,201        | 2,401    | 1,201       | 901         |
-| packed, arbitrary    | 1,251        | 2,451    | —           | —           |
+| packed, arbitrary    | 1,251        | 2,451    | not timed   | —           |
 | packed, axis-aligned | 651          | 651      | —           | —           |
 
 A dash is a shape the benchmark catalog does not have. The `cframes` module's
@@ -161,6 +202,53 @@ The read:
 
 From [packed-functions.log](data/rotation-forms/packed-functions.log).
 
+### The order of the matrix
+
+| Way                                            | `CFrame`s | Bits differ |
+| ---------------------------------------------- | --------- | ----------- |
+| columns, vector calls, read by `fromMatrix`    | 1,128,052 | 0           |
+| columns, vector calls, read by `CFrame.new`    | 1,128,052 | 0           |
+| rows, `f32` calls, read by `CFrame.new`        | 1,128,052 | 0           |
+| control: columns read as rows                  | 1,128,052 | 1,077,856   |
+| control: `fromMatrix` with the X and Y vectors | 1,128,052 | 1,017,635   |
+
+The vector calls wrote the bytes the `f32` calls write for the same numbers, in
+every case. The counts are exact, so they have no spread. From
+[vector-calls-exact.log](data/rotation-forms/vector-calls-exact.log).
+
+Nanoseconds for each value, the median of sixty rounds, and the quartiles:
+
+| Value                    | `f32` calls, rows    | The same again       | Vector calls, columns |
+| ------------------------ | -------------------- | -------------------- | --------------------- |
+| `CFrame`, write          | 80.5 [78.1, 81.7]    | 81.4 [78.5, 82.4]    | 38.8 [37.6, 39.5]     |
+| `CFrame`, read           | 65.8 [63.3, 66.6]    | 64.0 [62.6, 65.8]    | 36.1 [34.8, 36.7]     |
+| `Vector3`, write         | 20.9 [20.3, 21.2]    | 21.1 [20.3, 21.3]    | 7.7 [7.4, 7.8]        |
+| `Vector3`, read          | 16.4 [15.8, 16.6]    | 16.3 [15.8, 16.6]    | 8.5 [8.3, 8.7]        |
+| packed, arbitrary, write | 132.7 [128.1, 135.0] | 132.8 [128.2, 135.0] | 81.2 [78.1, 82.9]     |
+| packed, arbitrary, read  | 95.7 [94.1, 98.4]    | 95.6 [92.4, 97.4]    | 57.1 [54.9, 57.8]     |
+| packed, aligned, write   | 109.6 [105.7, 111.8] | 109.4 [105.1, 111.5] | 93.9 [91.6, 96.1]     |
+| packed, aligned, read    | 55.8 [53.7, 56.4]    | 54.9 [53.3, 55.7]    | 45.8 [45.3, 47.4]     |
+
+These are of interpreted code: the modules without `--!native` gave the same
+times within 3 ns, and the loop took 0.236 s to 0.239 s in the server with the
+directive and without. The rows through four vector calls, which build a
+`Vector3` for each, wrote in 62.4 ns and read in 78.0 ns. From
+[vector-calls-times.log](data/rotation-forms/vector-calls-times.log).
+
+Nanoseconds for each `CFrame` with `f32` calls alone, the median of one hundred
+rounds, and the quartiles:
+
+| Half  | Rows               | Rows again         | Columns            | Columns again      | Columns, from the vectors |
+| ----- | ------------------ | ------------------ | ------------------ | ------------------ | ------------------------- |
+| write | 98.4 [92.4, 103.1] | 97.6 [92.4, 104.4] | 98.0 [91.2, 103.4] | 97.8 [91.7, 103.8] | 95.7 [89.8, 100.6]        |
+| read  | 86.0 [82.3, 92.1]  | 86.4 [81.1, 92.6]  | 86.1 [81.6, 91.9]  | 87.1 [82.2, 94.7]  | —                         |
+
+This run too was interpreted: the loop took 0.279 s to 0.320 s with the
+directive and 0.283 s to 0.320 s without. The whole run was about a fifth
+slower than the one above and spread more, so its cells compare with each
+other and not with that table. From
+[column-order.log](data/rotation-forms/column-order.log).
+
 ## Discussion
 
 - The exact round trip is measured on one Roblox version. A later version
@@ -185,6 +273,11 @@ From [packed-functions.log](data/rotation-forms/packed-functions.log).
   what a call and a branch cost, and with it the order of these builds, which
   lie a few nanoseconds apart. The round trip and the accuracy do not depend
   on it.
+- The gain of the vector calls was measured in interpreted code on one
+  desktop. In native code it is unknown: there each `f32` call may cost less.
+- The vector calls gain what they do from the columns, since a row is no vector
+  that a `CFrame` returns. A `Vector3`, and a `CFrame`'s position, gain from
+  them in either order.
 
 ## Conclusion
 
@@ -192,7 +285,10 @@ The `Matrix` form gives back the `CFrame` that was written, for 24 bytes more
 than the axis-angle. The two axis-angle forms lose accuracy as the angle nears
 π, and the loss is in what `ToAxisAngle` returns. Inside `Packed<T>`, one
 function per form with the header written in it is as fast as the write it
-replaces in the run measured, and is kept.
+replaces in the run measured, and is kept. The columns of the matrix took
+the same time as the rows with `f32` calls, and with them Roblox's vector calls
+wrote and read a `CFrame` exactly and in about half the time, in interpreted
+code.
 
 ## Data
 
