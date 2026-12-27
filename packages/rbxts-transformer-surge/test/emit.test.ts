@@ -1676,8 +1676,9 @@ describe("Emitter exact sizing", () => {
 	});
 });
 
-// Luau allows 200 registers per function; 100 `const [buf, pos]` pairs in one
-// scope exceed it (see Transformer 5.8 in docs/specs/transformer.md).
+// Luau allows 200 locals per function; 100 `const [buf, pos]` pairs and a
+// parameter in one scope exceed it in Lune 0.10.5 (see Transformer 5.8 in
+// docs/specs/transformer.md).
 describe("Emitter local-register ceiling", () => {
 	const manyFields = (count: number): Field => ({
 		kind: "object",

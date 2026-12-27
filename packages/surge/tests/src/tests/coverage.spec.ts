@@ -108,7 +108,7 @@ type PackedPair = DataType.Packed<{ first: boolean; second: boolean }>;
 const packedPairSerializer = createCodec<PackedPair>();
 
 // Transformer 5.8 in docs/specs/transformer.md: 100 fixed-size fields in one function used to
-// exceed Luau's 200 registers, which fails when the module loads.
+// exceed Luau's 200 locals, which fails when the module loads.
 type Digit = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9";
 type Wide = { [K in `f${"0" | "1"}${Digit}${Digit}`]: number };
 const WIDE_FIELD_COUNT = 200;
