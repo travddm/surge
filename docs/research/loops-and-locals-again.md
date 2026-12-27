@@ -143,7 +143,9 @@ among them, so merging could not be turned off. One that is,
 generated modules (`strict-flag-modules.tsv`), so each command-line set has a
 strict-off set beside it. The one of three processes timed every column, and
 those of sixteen the eight rows of the folded loops, by index too where the row
-has that column.
+has that column. Six of the 19 modules are the wide `mix_60` and `mix_120`,
+which the sets of sixteen did not time with the flag off, so the three verdicts
+on them below have no strict-off set of sixteen beside them.
 
 **Controls.** The second copy of the reference, and the columns no probe
 touches: fbs, flamework2, Blink and the hand-written codec in Studio, flamework2
@@ -453,10 +455,10 @@ to 1.489× on the wide one, and it moved `opt_28` alone, at 1.399× [1.305,
   slower in all three sets. The enum row's 0.881× on the command line is of
   tables standing in for enum items; with the real ones Studio reads 0.916×.
 - **`Blink: Booleans`** was left unread in the earlier paper, because its encode
-  ran in one of two modes in each Studio run. Here the native reference made
-  321k to 351k calls a second in 14 processes and 270k and 293k in two, and the
-  verdict holds without any one of them. That a process times all its columns is
-  no proof that they share a mode.
+  ran in one of two modes in each Studio run. Here the first copy of the
+  reference, native in Studio, made 321k to 350k calls a second in 14 processes
+  and 270k and 293k in two, and the verdict holds without any one of them. That
+  a process times all its columns is no proof that they share a mode.
 - **Against the earlier papers.** The instance references' encode was 0.910× and
   0.887× in October and is 0.946× here, and in September the large array was
   0.887× and `Blink: Entities` 0.936×, against 0.821× and 0.942×. Studio's
@@ -477,7 +479,7 @@ to 1.489× on the wide one, and it moved `opt_28` alone, at 1.399× [1.305,
 Threats to these readings:
 
 - **An interval describes one session.** The second and third command-line sets
-  ran the same files, on 2026-12-22 and 2026-12-27. The intervals of 16 of the
+  ran the same files, on 2026-12-22 and 2026-12-27. The intervals of 17 of the
   53 cells do not overlap between them, and the flat `opt_60` decode went from
   slower, 0.957× [0.936, 0.964], to faster, 1.067× [1.059, 1.070]. The native
   arithmetic kernel took 2.80 to 3.29 µs on the first day, 3.22 at the median,
@@ -489,11 +491,11 @@ Threats to these readings:
   More processes do not remove that. The floor allows for it only as far as the
   copies measured show it. Studio's verdicts nearest their floor are the folded
   decodes of the tuples with a rest, 0.001 from it, the set, 0.003, and sparse
-  updates, 0.007, and `Blink: Entities` by index, 0.007.
+  updates, 0.008, and `Blink: Entities` by index, 0.006.
 - The floors of the rows' native encode, 4.0% in Studio and 3.9% on the command
   line, hide a smaller change there. "No row faster" is above those.
 - The two native sets agree on direction in every cell that both moved, but
-  their intervals do not overlap in 12 of 53, so the size of an effect on the
+  their intervals do not overlap in 13 of 53, so the size of an effect on the
   command line is not its size in Studio. Studio's flag file names 663 Luau
   flags that `luau.exe` does not know, some of which its source may no longer
   hold, and Studio has its own `Vector3`, instances and enums and another

@@ -1,213 +1,213 @@
-module of the bundle	native code with LuauCodegenBufferMergeStrict off
-m100_surge_checked	same
-m101_surge_cursor	same
-m104_surge	same
-m105_surge_checked	same
-m106_surge_cursor	same
-m109_surge	same
-m110_surge_checked	same
-m111_surge_cursor	same
-m114_surge	same
-m115_surge_checked	same
-m116_surge_cursor	same
-m119_surge	same
-m11_surge	same
-m120_surge_checked	same
-m121_surge_cursor	same
-m124_surge	same
-m125_surge_checked	same
-m126_surge_cursor	same
-m129_surge	same
-m12_surge_cursor	same
-m130_surge_checked	same
-m131_surge_cursor	same
-m134_surge	same
-m135_surge_checked	same
-m136_surge_cursor	same
-m140_surge_booleans	same
-m141_surge_booleans_checked	same
-m142_surge_booleans_cursor	same
-m143_surge_entities	same
-m144_surge_entities_checked	same
-m145_surge_entities_cursor	same
-m148_surge	same
-m149_surge_checked	same
-m150_surge_cursor	same
-m153_surge	same
-m154_surge_checked	same
-m155_surge_cursor	same
-m158_surge	same
-m159_surge_checked	same
-m160_surge_cursor	differs
-m167_surge	same
-m168_surge_cursor	same
-m171_surge	same
-m172_surge_checked	same
-m173_surge_cursor	same
-m176_surge	same
-m177_surge_checked	same
-m178_surge_cursor	same
-m17_surge	same
-m181_surge	differs
-m182_surge_checked	differs
-m183_surge_cursor	differs
-m186_surge	differs
-m187_surge_checked	differs
-m188_surge_cursor	differs
-m18_surge_checked	same
-m191_surge	same
-m192_surge_checked	same
-m193_surge_cursor	same
-m196_surge	differs
-m197_surge_checked	differs
-m198_surge_cursor	differs
-m19_surge_cursor	same
-m201_surge	same
-m202_surge_checked	same
-m203_surge_cursor	same
-m206_surge	same
-m207_surge_checked	same
-m208_surge_cursor	same
-m211_surge	same
-m212_surge_checked	same
-m213_surge_cursor	same
-m217_surge_booleans	same
-m218_surge_booleans_checked	same
-m219_surge_booleans_cursor	same
-m220_surge_entities	same
-m221_surge_entities_checked	same
-m222_surge_entities_cursor	same
-m225_surge	same
-m226_surge_checked	same
-m227_surge_cursor	same
-m22_surge	same
-m230_surge	same
-m231_surge_checked	same
-m232_surge_cursor	same
-m235_surge	same
-m236_surge_checked	same
-m237_surge_cursor	differs
-m23_surge_checked	same
-m244_surge	same
-m245_surge_cursor	same
-m248_surge	same
-m249_surge_checked	same
-m24_surge_cursor	same
-m250_surge_cursor	same
-m253_surge	same
-m254_surge_checked	same
-m255_surge_cursor	same
-m258_surge	same
-m259_surge_checked	same
-m260_surge_cursor	same
-m263_surge	same
-m264_surge_checked	same
-m265_surge_cursor	same
-m268_surge	same
-m269_surge_checked	same
-m270_surge_cursor	same
-m273_surge	same
-m274_surge_checked	same
-m275_surge_cursor	same
-m278_surge	same
-m279_surge_checked	same
-m27_surge	same
-m280_surge_cursor	same
-m283_surge	same
-m284_surge_checked	same
-m285_surge_cursor	same
-m288_surge	same
-m289_surge_checked	same
-m28_surge_checked	same
-m290_surge_cursor	same
-m294_surge_booleans	same
-m295_surge_booleans_checked	same
-m296_surge_booleans_cursor	same
-m297_surge_entities	same
-m298_surge_entities_checked	same
-m299_surge_entities_cursor	same
-m29_surge_cursor	same
-m302_surge	same
-m303_surge_checked	same
-m304_surge_cursor	same
-m307_surge	same
-m308_surge_checked	same
-m309_surge_cursor	same
-m312_surge	same
-m313_surge_checked	same
-m314_surge_cursor	differs
-m315_arr_22	same
-m316_arr_36	same
-m317_mix_120	differs
-m318_mix_60	differs
-m319_num_150	same
-m320_num_400	same
-m321_opt_28	same
-m322_opt_60	same
-m323_str_50	same
-m324_str_64	same
-m325_vec_150	same
-m326_vec_80	same
-m327_arr_22	same
-m328_arr_36	same
-m329_mix_120	differs
-m32_surge	same
-m330_mix_60	differs
-m331_num_150	same
-m332_num_400	same
-m333_opt_28	same
-m334_opt_60	same
-m335_str_50	same
-m336_str_64	same
-m337_vec_150	same
-m338_vec_80	same
-m339_arr_22	same
-m33_surge_checked	same
-m340_arr_36	same
-m341_mix_120	differs
-m342_mix_60	differs
-m343_num_150	same
-m344_num_400	same
-m345_opt_28	same
-m346_opt_60	same
-m347_str_50	same
-m348_str_64	same
-m349_vec_150	same
-m34_surge_cursor	same
-m350_vec_80	same
-m37_surge	same
-m38_surge_checked	same
-m39_surge_cursor	same
-m42_surge	same
-m43_surge_checked	same
-m44_surge_cursor	same
-m47_surge	same
-m48_surge_checked	same
-m49_surge_cursor	same
-m52_surge	same
-m53_surge_checked	same
-m54_surge_cursor	same
-m57_surge	same
-m58_surge_checked	same
-m59_surge_cursor	same
-m63_surge_booleans	same
-m64_surge_booleans_checked	same
-m65_surge_booleans_cursor	same
-m66_surge_entities	same
-m67_surge_entities_checked	same
-m68_surge_entities_cursor	same
-m71_surge	same
-m72_surge_checked	same
-m73_surge_cursor	same
-m76_surge	same
-m77_surge_checked	same
-m78_surge_cursor	same
-m81_surge	same
-m82_surge_checked	same
-m83_surge_cursor	differs
-m90_surge	same
-m91_surge_cursor	same
-m94_surge	same
-m95_surge_checked	same
-m96_surge_cursor	same
-m99_surge	same
+module of the bundle	build	row or object	native code with LuauCodegenBufferMergeStrict off
+m100_surge_checked	ref2	guarded-union	same
+m101_surge_cursor	ref2	guarded-union	same
+m104_surge	ref2	tagged-union	same
+m105_surge_checked	ref2	tagged-union	same
+m106_surge_cursor	ref2	tagged-union	same
+m109_surge	ref2	sparse-updates	same
+m110_surge_checked	ref2	sparse-updates	same
+m111_surge_cursor	ref2	sparse-updates	same
+m114_surge	ref2	nested-arrays	same
+m115_surge_checked	ref2	nested-arrays	same
+m116_surge_cursor	ref2	nested-arrays	same
+m119_surge	ref2	sequences	same
+m11_surge	ref	every row, the adapter	same
+m120_surge_checked	ref2	sequences	same
+m121_surge_cursor	ref2	sequences	same
+m124_surge	ref2	id-set	same
+m125_surge_checked	ref2	id-set	same
+m126_surge_cursor	ref2	id-set	same
+m129_surge	ref2	tuple-rest	same
+m12_surge_cursor	ref	every row, the adapter	same
+m130_surge_checked	ref2	tuple-rest	same
+m131_surge_cursor	ref2	tuple-rest	same
+m134_surge	ref2	large-array	same
+m135_surge_checked	ref2	large-array	same
+m136_surge_cursor	ref2	large-array	same
+m140_surge_booleans	ref2	blink-benches	same
+m141_surge_booleans_checked	ref2	blink-benches	same
+m142_surge_booleans_cursor	ref2	blink-benches	same
+m143_surge_entities	ref2	blink-benches	same
+m144_surge_entities_checked	ref2	blink-benches	same
+m145_surge_entities_cursor	ref2	blink-benches	same
+m148_surge	ref2	string-heavy	same
+m149_surge_checked	ref2	string-heavy	same
+m150_surge_cursor	ref2	string-heavy	same
+m153_surge	ref2	enum-heavy	same
+m154_surge_checked	ref2	enum-heavy	same
+m155_surge_cursor	ref2	enum-heavy	same
+m158_surge	ref2	leaderboard	same
+m159_surge_checked	ref2	leaderboard	same
+m160_surge_cursor	ref2	leaderboard	differs
+m167_surge	fold	every row, the adapter	same
+m168_surge_cursor	fold	every row, the adapter	same
+m171_surge	fold	instance-refs	same
+m172_surge_checked	fold	instance-refs	same
+m173_surge_cursor	fold	instance-refs	same
+m176_surge	fold	guarded-union	same
+m177_surge_checked	fold	guarded-union	same
+m178_surge_cursor	fold	guarded-union	same
+m17_surge	ref	instance-refs	same
+m181_surge	fold	tagged-union	differs
+m182_surge_checked	fold	tagged-union	differs
+m183_surge_cursor	fold	tagged-union	differs
+m186_surge	fold	sparse-updates	differs
+m187_surge_checked	fold	sparse-updates	differs
+m188_surge_cursor	fold	sparse-updates	differs
+m18_surge_checked	ref	instance-refs	same
+m191_surge	fold	nested-arrays	same
+m192_surge_checked	fold	nested-arrays	same
+m193_surge_cursor	fold	nested-arrays	same
+m196_surge	fold	sequences	differs
+m197_surge_checked	fold	sequences	differs
+m198_surge_cursor	fold	sequences	differs
+m19_surge_cursor	ref	instance-refs	same
+m201_surge	fold	id-set	same
+m202_surge_checked	fold	id-set	same
+m203_surge_cursor	fold	id-set	same
+m206_surge	fold	tuple-rest	same
+m207_surge_checked	fold	tuple-rest	same
+m208_surge_cursor	fold	tuple-rest	same
+m211_surge	fold	large-array	same
+m212_surge_checked	fold	large-array	same
+m213_surge_cursor	fold	large-array	same
+m217_surge_booleans	fold	blink-benches	same
+m218_surge_booleans_checked	fold	blink-benches	same
+m219_surge_booleans_cursor	fold	blink-benches	same
+m220_surge_entities	fold	blink-benches	same
+m221_surge_entities_checked	fold	blink-benches	same
+m222_surge_entities_cursor	fold	blink-benches	same
+m225_surge	fold	string-heavy	same
+m226_surge_checked	fold	string-heavy	same
+m227_surge_cursor	fold	string-heavy	same
+m22_surge	ref	guarded-union	same
+m230_surge	fold	enum-heavy	same
+m231_surge_checked	fold	enum-heavy	same
+m232_surge_cursor	fold	enum-heavy	same
+m235_surge	fold	leaderboard	same
+m236_surge_checked	fold	leaderboard	same
+m237_surge_cursor	fold	leaderboard	differs
+m23_surge_checked	ref	guarded-union	same
+m244_surge	index	every row, the adapter	same
+m245_surge_cursor	index	every row, the adapter	same
+m248_surge	index	instance-refs	same
+m249_surge_checked	index	instance-refs	same
+m24_surge_cursor	ref	guarded-union	same
+m250_surge_cursor	index	instance-refs	same
+m253_surge	index	guarded-union	same
+m254_surge_checked	index	guarded-union	same
+m255_surge_cursor	index	guarded-union	same
+m258_surge	index	tagged-union	same
+m259_surge_checked	index	tagged-union	same
+m260_surge_cursor	index	tagged-union	same
+m263_surge	index	sparse-updates	same
+m264_surge_checked	index	sparse-updates	same
+m265_surge_cursor	index	sparse-updates	same
+m268_surge	index	nested-arrays	same
+m269_surge_checked	index	nested-arrays	same
+m270_surge_cursor	index	nested-arrays	same
+m273_surge	index	sequences	same
+m274_surge_checked	index	sequences	same
+m275_surge_cursor	index	sequences	same
+m278_surge	index	id-set	same
+m279_surge_checked	index	id-set	same
+m27_surge	ref	tagged-union	same
+m280_surge_cursor	index	id-set	same
+m283_surge	index	tuple-rest	same
+m284_surge_checked	index	tuple-rest	same
+m285_surge_cursor	index	tuple-rest	same
+m288_surge	index	large-array	same
+m289_surge_checked	index	large-array	same
+m28_surge_checked	ref	tagged-union	same
+m290_surge_cursor	index	large-array	same
+m294_surge_booleans	index	blink-benches	same
+m295_surge_booleans_checked	index	blink-benches	same
+m296_surge_booleans_cursor	index	blink-benches	same
+m297_surge_entities	index	blink-benches	same
+m298_surge_entities_checked	index	blink-benches	same
+m299_surge_entities_cursor	index	blink-benches	same
+m29_surge_cursor	ref	tagged-union	same
+m302_surge	index	string-heavy	same
+m303_surge_checked	index	string-heavy	same
+m304_surge_cursor	index	string-heavy	same
+m307_surge	index	enum-heavy	same
+m308_surge_checked	index	enum-heavy	same
+m309_surge_cursor	index	enum-heavy	same
+m312_surge	index	leaderboard	same
+m313_surge_checked	index	leaderboard	same
+m314_surge_cursor	index	leaderboard	differs
+m315_arr_22	blocks	arr_22	same
+m316_arr_36	blocks	arr_36	same
+m317_mix_120	blocks	mix_120	differs
+m318_mix_60	blocks	mix_60	differs
+m319_num_150	blocks	num_150	same
+m320_num_400	blocks	num_400	same
+m321_opt_28	blocks	opt_28	same
+m322_opt_60	blocks	opt_60	same
+m323_str_50	blocks	str_50	same
+m324_str_64	blocks	str_64	same
+m325_vec_150	blocks	vec_150	same
+m326_vec_80	blocks	vec_80	same
+m327_arr_22	blocks2	arr_22	same
+m328_arr_36	blocks2	arr_36	same
+m329_mix_120	blocks2	mix_120	differs
+m32_surge	ref	sparse-updates	same
+m330_mix_60	blocks2	mix_60	differs
+m331_num_150	blocks2	num_150	same
+m332_num_400	blocks2	num_400	same
+m333_opt_28	blocks2	opt_28	same
+m334_opt_60	blocks2	opt_60	same
+m335_str_50	blocks2	str_50	same
+m336_str_64	blocks2	str_64	same
+m337_vec_150	blocks2	vec_150	same
+m338_vec_80	blocks2	vec_80	same
+m339_arr_22	flat	arr_22	same
+m33_surge_checked	ref	sparse-updates	same
+m340_arr_36	flat	arr_36	same
+m341_mix_120	flat	mix_120	differs
+m342_mix_60	flat	mix_60	differs
+m343_num_150	flat	num_150	same
+m344_num_400	flat	num_400	same
+m345_opt_28	flat	opt_28	same
+m346_opt_60	flat	opt_60	same
+m347_str_50	flat	str_50	same
+m348_str_64	flat	str_64	same
+m349_vec_150	flat	vec_150	same
+m34_surge_cursor	ref	sparse-updates	same
+m350_vec_80	flat	vec_80	same
+m37_surge	ref	nested-arrays	same
+m38_surge_checked	ref	nested-arrays	same
+m39_surge_cursor	ref	nested-arrays	same
+m42_surge	ref	sequences	same
+m43_surge_checked	ref	sequences	same
+m44_surge_cursor	ref	sequences	same
+m47_surge	ref	id-set	same
+m48_surge_checked	ref	id-set	same
+m49_surge_cursor	ref	id-set	same
+m52_surge	ref	tuple-rest	same
+m53_surge_checked	ref	tuple-rest	same
+m54_surge_cursor	ref	tuple-rest	same
+m57_surge	ref	large-array	same
+m58_surge_checked	ref	large-array	same
+m59_surge_cursor	ref	large-array	same
+m63_surge_booleans	ref	blink-benches	same
+m64_surge_booleans_checked	ref	blink-benches	same
+m65_surge_booleans_cursor	ref	blink-benches	same
+m66_surge_entities	ref	blink-benches	same
+m67_surge_entities_checked	ref	blink-benches	same
+m68_surge_entities_cursor	ref	blink-benches	same
+m71_surge	ref	string-heavy	same
+m72_surge_checked	ref	string-heavy	same
+m73_surge_cursor	ref	string-heavy	same
+m76_surge	ref	enum-heavy	same
+m77_surge_checked	ref	enum-heavy	same
+m78_surge_cursor	ref	enum-heavy	same
+m81_surge	ref	leaderboard	same
+m82_surge_checked	ref	leaderboard	same
+m83_surge_cursor	ref	leaderboard	differs
+m90_surge	ref2	every row, the adapter	same
+m91_surge_cursor	ref2	every row, the adapter	same
+m94_surge	ref2	instance-refs	same
+m95_surge_checked	ref2	instance-refs	same
+m96_surge_cursor	ref2	instance-refs	same
+m99_surge	ref2	guarded-union	same
