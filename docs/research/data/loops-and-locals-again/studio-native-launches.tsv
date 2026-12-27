@@ -1,0 +1,21 @@
+run	process	try	ended	log	flag source	local flag file read	exit
+round-trip suite	1	1	2026-12-27T08:13:04Z	0.751.0.7511605_20261227T081241Z_Studio_F9A0B_last.log	remoteCDN	yes, FFlagLuauCodegen True	exit 0 after 24 s
+studio-native-first	1	1	2026-12-27T08:17:46Z	0.751.0.7511605_20261227T081319Z_Studio_E95C4_last.log	remoteCDN	yes, FFlagLuauCodegen True	exit 0 after 267 s
+studio-native-first	2	1	2026-12-27T08:22:24Z	0.751.0.7511605_20261227T081756Z_Studio_F48EC_last.log	remoteCDN	yes, FFlagLuauCodegen True	exit 0 after 268 s
+studio-native-first	3	1	2026-12-27T08:27:02Z	0.751.0.7511605_20261227T082234Z_Studio_4657D_last.log	remoteCDN	yes, FFlagLuauCodegen True	exit 0 after 269 s
+studio-native-second	1	1	2026-12-27T08:30:40Z	0.751.0.7511605_20261227T082900Z_Studio_51F6E_last.log	remoteCDN	yes, FFlagLuauCodegen True	exit 0 after 101 s
+studio-native-second	2	1	2026-12-27T08:32:29Z	0.751.0.7511605_20261227T083048Z_Studio_F33A1_last.log	remoteCDN	yes, FFlagLuauCodegen True	exit 0 after 101 s
+studio-native-second	3	1	2026-12-27T08:34:17Z	0.751.0.7511605_20261227T083236Z_Studio_68C28_last.log	remoteCDN	yes, FFlagLuauCodegen True	exit 0 after 101 s
+studio-native-second	4	1	2026-12-27T08:36:03Z	0.751.0.7511605_20261227T083424Z_Studio_D637C_last.log	remoteCDN	yes, FFlagLuauCodegen True	exit 0 after 99 s
+studio-native-second	5	1	2026-12-27T08:37:52Z	0.751.0.7511605_20261227T083612Z_Studio_84759_last.log	remoteCDN	yes, FFlagLuauCodegen True	exit 0 after 100 s
+studio-native-second	6	1	2026-12-27T08:39:39Z	0.751.0.7511605_20261227T083800Z_Studio_630D4_last.log	remoteCDN	yes, FFlagLuauCodegen True	exit 0 after 99 s
+studio-native-second	7	1	2026-12-27T08:41:29Z	0.751.0.7511605_20261227T083949Z_Studio_0B53D_last.log	remoteCDN	yes, FFlagLuauCodegen True	exit 0 after 100 s
+studio-native-second	8	1	2026-12-27T08:43:17Z	0.751.0.7511605_20261227T084137Z_Studio_C1A74_last.log	remoteCDN	yes, FFlagLuauCodegen True	exit 0 after 100 s
+studio-native-second	9	1	2026-12-27T08:45:05Z	0.751.0.7511605_20261227T084325Z_Studio_4E58F_last.log	remoteCDN	yes, FFlagLuauCodegen True	exit 0 after 100 s
+studio-native-second	10	1	2026-12-27T08:46:53Z	0.751.0.7511605_20261227T084513Z_Studio_C5A63_last.log	remoteCDN	yes, FFlagLuauCodegen True	exit 0 after 100 s
+studio-native-second	11	1	2026-12-27T08:48:41Z	0.751.0.7511605_20261227T084701Z_Studio_B58BF_last.log	remoteCDN	yes, FFlagLuauCodegen True	exit 0 after 100 s
+studio-native-second	12	1	2026-12-27T08:50:28Z	0.751.0.7511605_20261227T084850Z_Studio_A4CA8_last.log	remoteCDN	yes, FFlagLuauCodegen True	exit 0 after 98 s
+studio-native-second	13	1	2026-12-27T08:52:16Z	0.751.0.7511605_20261227T085038Z_Studio_093CB_last.log	remoteCDN	yes, FFlagLuauCodegen True	exit 0 after 98 s
+studio-native-second	14	1	2026-12-27T08:54:06Z	0.751.0.7511605_20261227T085226Z_Studio_DDAB2_last.log	remoteCDN	yes, FFlagLuauCodegen True	exit 0 after 100 s
+studio-native-second	15	1	2026-12-27T08:55:52Z	0.751.0.7511605_20261227T085414Z_Studio_EFD92_last.log	remoteCDN	yes, FFlagLuauCodegen True	exit 0 after 98 s
+studio-native-second	16	1	2026-12-27T08:57:42Z	0.751.0.7511605_20261227T085602Z_Studio_C7214_last.log	remoteCDN	yes, FFlagLuauCodegen True	exit 0 after 100 s

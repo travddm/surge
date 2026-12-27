@@ -1,0 +1,93 @@
+runner	module	result
+Lune 0.10.5	args_150	ok
+Lune 0.10.5	args_200	ok
+Lune 0.10.5	args_240	ok
+Lune 0.10.5	args_245	ok
+Lune 0.10.5	args_250	ok
+Lune 0.10.5	args_251	ok
+Lune 0.10.5	args_252	syntax error: 3: Out of registers when trying to allocate 2 registers: exceeded limit 255
+Lune 0.10.5	args_253	syntax error: 3: Out of registers when trying to allocate 253 registers: exceeded limit 255
+Lune 0.10.5	args_254	syntax error: 3: Out of registers when trying to allocate 254 registers: exceeded limit 255
+Lune 0.10.5	args_255	syntax error: 3: Out of registers when trying to allocate 255 registers: exceeded limit 255
+Lune 0.10.5	args_256	syntax error: 3: Out of registers when trying to allocate 256 registers: exceeded limit 255
+Lune 0.10.5	args_300	syntax error: 3: Out of registers when trying to allocate 300 registers: exceeded limit 255
+Lune 0.10.5	const_150	ok
+Lune 0.10.5	const_199	ok
+Lune 0.10.5	const_201	ok
+Lune 0.10.5	const_250	ok
+Lune 0.10.5	const_300	ok
+Lune 0.10.5	const_1000	ok
+Lune 0.10.5	const_3000	ok
+Lune 0.10.5	dead_150	ok
+Lune 0.10.5	dead_199	syntax error: 399: Out of local registers when trying to allocate a198: exceeded limit 200
+Lune 0.10.5	dead_201	syntax error: 399: Out of local registers when trying to allocate a198: exceeded limit 200
+Lune 0.10.5	dead_250	syntax error: 399: Out of local registers when trying to allocate a198: exceeded limit 200
+Lune 0.10.5	dead_300	syntax error: 399: Out of local registers when trying to allocate a198: exceeded limit 200
+Lune 0.10.5	dead_1000	syntax error: 399: Out of local registers when trying to allocate a198: exceeded limit 200
+Lune 0.10.5	dead_3000	syntax error: 399: Out of local registers when trying to allocate a198: exceeded limit 200
+Lune 0.10.5	live_150	ok
+Lune 0.10.5	live_190	ok
+Lune 0.10.5	live_195	ok
+Lune 0.10.5	live_196	ok
+Lune 0.10.5	live_197	ok
+Lune 0.10.5	live_198	ok
+Lune 0.10.5	live_199	syntax error: 201: Out of local registers when trying to allocate a198: exceeded limit 200
+Lune 0.10.5	live_200	syntax error: 201: Out of local registers when trying to allocate a198: exceeded limit 200
+Lune 0.10.5	live_201	syntax error: 201: Out of local registers when trying to allocate a198: exceeded limit 200
+Lune 0.10.5	live_205	syntax error: 201: Out of local registers when trying to allocate a198: exceeded limit 200
+Lune 0.10.5	live_220	syntax error: 201: Out of local registers when trying to allocate a198: exceeded limit 200
+Lune 0.10.5	live_250	syntax error: 201: Out of local registers when trying to allocate a198: exceeded limit 200
+Lune 0.10.5	live_300	syntax error: 201: Out of local registers when trying to allocate a198: exceeded limit 200
+Lune 0.10.5	live190args_30	ok
+Lune 0.10.5	live190args_40	ok
+Lune 0.10.5	live190args_50	ok
+Lune 0.10.5	live190args_55	ok
+Lune 0.10.5	live190args_56	ok
+Lune 0.10.5	live190args_60	ok
+Lune 0.10.5	live190args_70	syntax error: 193: Out of registers when trying to allocate 70 registers: exceeded limit 255
+Studio 0.751	args_150	ok
+Studio 0.751	args_200	ok
+Studio 0.751	args_240	ok
+Studio 0.751	args_245	ok
+Studio 0.751	args_250	ok
+Studio 0.751	args_251	ok
+Studio 0.751	args_252	Requested module experienced an error while loading
+Studio 0.751	args_253	Requested module experienced an error while loading
+Studio 0.751	args_254	Requested module experienced an error while loading
+Studio 0.751	args_255	Requested module experienced an error while loading
+Studio 0.751	args_256	Requested module experienced an error while loading
+Studio 0.751	args_300	Requested module experienced an error while loading
+Studio 0.751	const_1000	ok
+Studio 0.751	const_150	ok
+Studio 0.751	const_199	ok
+Studio 0.751	const_201	ok
+Studio 0.751	const_250	ok
+Studio 0.751	const_300	ok
+Studio 0.751	const_3000	ok
+Studio 0.751	dead_1000	ok
+Studio 0.751	dead_150	ok
+Studio 0.751	dead_199	ok
+Studio 0.751	dead_201	ok
+Studio 0.751	dead_250	ok
+Studio 0.751	dead_300	ok
+Studio 0.751	dead_3000	ok
+Studio 0.751	live190args_30	ok
+Studio 0.751	live190args_40	ok
+Studio 0.751	live190args_50	ok
+Studio 0.751	live190args_55	ok
+Studio 0.751	live190args_56	ok
+Studio 0.751	live190args_60	ok
+Studio 0.751	live190args_70	Requested module experienced an error while loading
+Studio 0.751	live_150	ok
+Studio 0.751	live_190	ok
+Studio 0.751	live_195	ok
+Studio 0.751	live_196	ok
+Studio 0.751	live_197	ok
+Studio 0.751	live_198	ok
+Studio 0.751	live_199	Requested module experienced an error while loading
+Studio 0.751	live_200	Requested module experienced an error while loading
+Studio 0.751	live_201	Requested module experienced an error while loading
+Studio 0.751	live_205	Requested module experienced an error while loading
+Studio 0.751	live_220	Requested module experienced an error while loading
+Studio 0.751	live_250	Requested module experienced an error while loading
+Studio 0.751	live_300	Requested module experienced an error while loading
