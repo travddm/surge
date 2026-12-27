@@ -29,7 +29,7 @@ function add(p) {
 			const parts = [...rest.matchAll(/"([^"]*)"/g)].map((m) => m[1]);
 			let dir;
 			if (base.includes("ServerStorage")) {
-				if (parts.shift() !== "SurgeRemeasure8efe17") throw Error(rest);
+				if (parts.shift() !== "ProbeBuilds") throw Error(rest);
 				dir = P;
 			} else if (base.includes("ReplicatedStorage")) {
 				parts.shift();
