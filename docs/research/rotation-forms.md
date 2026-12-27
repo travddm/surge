@@ -295,3 +295,41 @@ code.
 - [data/rotation-forms/](data/rotation-forms/): each script, and the lines it
   printed in Studio.
 - The size tables, at the commits named above.
+
+## Correction, 2026-12-27
+
+This answers what the Discussion leaves open: what the `Matrix` form costs or
+saves on the `CFrame` rows, in native code. surge `ff981e5` · Roblox
+0.751.0.7511605.
+
+`mise run bench:speed` ran in a Studio with native code generation turned on
+by a local flag, `FFlagLuauCodegen`, which Studio 0.751 has off by default.
+The log of each of its two Studio processes shows the flag loaded. The rows
+encode the same fifty `CFrame`s with arbitrary rotations. Nanoseconds for each
+`CFrame`, the median of eighteen trials, and the quartiles:
+
+| Row              | Encode            | Decode            | Encode, cursor    | Decode, cursor    |
+| ---------------- | ----------------- | ----------------- | ----------------- | ----------------- |
+| `Matrix`         | 71.2 [67.8, 74.3] | 62.5 [61.6, 65.7] | 32.2 [31.7, 32.7] | 64.3 [62.8, 68.9] |
+| `AxisAngle`      | 48.0 [46.1, 49.4] | 74.4 [72.7, 75.3] | 30.8 [30.0, 31.1] | 73.4 [71.4, 76.1] |
+| `Quantized`      | 43.9 [43.0, 44.9] | 77.3 [76.5, 79.8] | 32.8 [32.5, 33.5] | 77.0 [75.3, 78.2] |
+| `Matrix`, packed | 91.6 [89.0, 93.8] | 76.0 [73.5, 77.6] | 54.3 [53.7, 55.0] | 81.3 [74.7, 89.4] |
+
+Against the `AxisAngle` row of the same run, the `Matrix` row encodes at
+0.67× and decodes at 1.19×: 0.68× and 0.67× in the two processes, and 1.20×
+and 1.17×. Into a cursor it encodes at 0.96×.
+
+How much slower the `Matrix` encode is depends on the run. A run of the five
+`CFrame` rows alone, one process on the same day and commit, gave 0.84× and
+1.24×, with the `Matrix` encode at 49.6 ns [49.2, 50.5]. The order of the forms
+was the same in both. Why the two runs differ was not traced.
+
+The packed `Matrix` decode into a cursor moved by 18% between the two
+processes, so that cell is noise. The packed `AxisAngle` and `Quantized` forms
+have no row, and the vector calls were not timed in native code.
+
+The full run is [benchmarks/speed.md](../benchmarks/speed.md) and
+`docs/benchmarks/speed-trials.tsv` as committed with this correction. The run
+of the `CFrame` rows is
+[native-cframe-rows.md](data/rotation-forms/native-cframe-rows.md) and
+[its trials](data/rotation-forms/native-cframe-rows.tsv).

@@ -71,21 +71,15 @@ measured in
 ## What to expect
 
 - **Against flamework-binary-serializer**, surge encodes and decodes faster on
-  every shape in the benchmark catalog but one, and writes fewer bytes on
-  most of them. On the layout row, fbs encodes faster because it passes each
-  `Vector2` and `UDim2` beside the buffer instead of writing it. The
-  `CFrame` arrays were timed with the rotation as an axis-angle, and the
-  default `Matrix` form is not timed against fbs. The numbers are in
+  every shape in the benchmark catalog that both have, and writes fewer bytes
+  on most of them. The numbers are in
   [benchmarks/speed.md](benchmarks/speed.md) and
   [benchmarks/size.md](benchmarks/size.md).
 - **Against hand-written Luau** that writes the same bytes, on the ten
   shapes of the benchmark catalog that have a hand-written codec, surge's
-  encode runs within a few percent of it on each, and its decode on each but
-  a `CFrame` array, where the hand-written codec is faster
-  ([research/count-read-once.md](research/count-read-once.md),
-  [research/baseline-cframe-read.md](research/baseline-cframe-read.md)).
-  Both `CFrame` arrays were timed with the rotation as an axis-angle. The
-  default `Matrix` form is not timed against hand-written Luau.
+  encode and its decode each run within a tenth of it
+  ([benchmarks/speed.md](benchmarks/speed.md)). The `CFrame` array among them
+  is in the default `Matrix` form.
   A shape that surge cannot size ahead of its write pays a cost once per
   call
   ([research/exact-sizing.md](research/exact-sizing.md),
@@ -94,14 +88,23 @@ measured in
   hand-written Luau.
 - **`Packed<T>`**, whose bytes are in
   [data-types.md](data-types.md#packing-packedt): packed booleans and
-  optionals decode faster than unpacked ones
-  ([research/packed-bits-read-in-place.md](research/packed-bits-read-in-place.md))
-  and encode within the noise of them, and an arbitrary `CFrame` encodes
-  slower packed in every form, the default and the quantized one timed as
-  interpreted code only
-  ([research/packed-against-unpacked.md](research/packed-against-unpacked.md),
+  optionals encode and decode at about the speed of unpacked ones
+  ([benchmarks/speed.md](benchmarks/speed.md)), and an arbitrary `CFrame`
+  encodes slower packed in every form, the quantized one timed as interpreted
+  code only
+  ([benchmarks/speed.md](benchmarks/speed.md),
+  [research/packed-against-unpacked.md](research/packed-against-unpacked.md),
   [research/half-turn-rotations.md](research/half-turn-rotations.md)).
   Pack a `CFrame` when its size matters more than its encode time.
+- **The form of a `CFrame`'s rotation**: the default `Matrix` form decodes
+  faster than `AxisAngle` and `Quantized`, and encodes slower
+  ([research/rotation-forms.md](research/rotation-forms.md#correction-2026-12-27)).
+
+The numbers in [benchmarks/speed.md](benchmarks/speed.md) are of native code.
+Studio 0.751 has native code generation off by default, and a local flag,
+`FFlagLuauCodegen`, turned it on for that run. Where it is off, a module
+marked `//!native` runs interpreted, and those numbers do not describe it.
+Whether live servers have it on was not checked.
 
 Each benchmark result is one shape in a warm loop on one machine. Measure a
 game's own shapes before deciding on the strength of one.
