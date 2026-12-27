@@ -31,13 +31,13 @@ export const WIDTH_BYTES: Record<NumWidth, number> = {
 // Luau allows 200 locals per function, its parameters included. In Lune 0.10.5
 // a local that does not hold a constant counts until its scope ends: 100
 // `const [buf, pos] = alloc(n)` pairs in a function with one parameter fail to
-// compile with "Out of local registers". Studio 0.751 stops counting a local after its last use, so it
-// allows more. Past `LOCALS_BUDGET` live locals the emitter wraps runs of at
-// most `LOCALS_PER_BLOCK` locals in a block, which roblox-ts compiles to
-// `do ... end`; a block's locals stop counting at its `end`. The budget leaves
-// the rest of the 200 to parameters, loop state, and the temporaries roblox-ts
-// adds itself. Locals and expression temporaries also share a limit of 255
-// registers.
+// compile with "Out of local registers". Studio 0.751 stops counting a local
+// after its last use, so it allows more. Past `LOCALS_BUDGET` live locals the
+// emitter wraps runs of at most `LOCALS_PER_BLOCK` locals in a block, which
+// roblox-ts compiles to `do ... end`; a block's locals stop counting at its
+// `end`. The budget leaves the rest of the 200 to parameters, loop state, and
+// the temporaries roblox-ts adds itself. Locals and expression temporaries
+// also share a limit of 255 registers.
 export const LOCALS_BUDGET = 120;
 export const LOCALS_PER_BLOCK = 32;
 // A run's fields declare locals that live to the end of the run: the position
