@@ -20,3 +20,17 @@
 - r_p as before. Interval of a cell: the 4th to the 13th of its 16 sorted r_p, which holds the median with 97.9% confidence (sign test).
 - Floor of a half: the largest distance from 1 of the median over processes of ref2/ref, over the cells of that half and set (catalog or wide).
 - A cell moved when its whole interval is outside 1 minus or plus the floor. Decisions are read from moved cells as before. This set is read alone; the first is reported beside it.
+# Studio native set, written 2026-12-27T08:12 UTC, before its first run
+- Studio 0.751.0.7511605, a copy of the installed one with FFlagLuauCodegen set to True in the ClientAppSettings.json beside the copy. The place, the runner and the columns of the Studio set: 3 processes, 9 trials of at least 0.1 s, the script started by --task RunScript rather than by a plugin.
+- A process counts only if its log says "Flag Source remoteCDN" and "LoadClientSettingsFromLocal", and its native kernels, arithmetic and buffers, are each at least 1.5x as fast as its plain ones. One that does not is started again, and named in studio-native-launches.tsv.
+- Before any timing, the round-trip suite and every surge codec, 200 times each, run in the copy with native code on.
+- Read by the Studio set's rule: r_p, the band of the two copies, a cell moved when every process is outside the band on the same side, and the decisions from the moved cells as before.
+- The set resolves a half only if its band stays within 0.95 to 1.05. A half outside that is reported as unresolved, its medians and ranges as leads, and no decision is read from it.
+- Beside it: the command-line native set. Two sets disagree on a cell when one moved it one way and the other moved it the other way, or when their ranges do not overlap.
+# Second Studio native set, written 2026-12-27T08:28 UTC, after the first Studio native set was read and before this one ran
+- Chosen after seeing the first Studio native set: three of its four halves were outside 0.95 to 1.05 (rows encode 0.980 to 1.066, rows decode 0.966 to 1.074, wide decode 0.925 to 1.041), so by its own rule it is unresolved there.
+- The same copy of Studio, flag file, place, runner and columns, both halves; 16 processes, 5 trials of at least 0.05 s. A process counts by the same log and kernel check, the kernels read from the last reading of each.
+- Read by the rule of the second command-line set: r_p as before; a cell's interval is the 4th to the 13th of its 16 sorted r_p; the floor of a half is the largest distance from 1 of the median over processes of ref2/ref, over the cells of that half and set; a cell moved when its whole interval is outside 1 minus or plus the floor.
+- Read alone, never pooled with the first set, which is reported as unresolved in those three halves.
+- The last set. No process is added after the ratios are read. If a floor is too wide to resolve a half, the paper says so. A process is rerun only when its log or its kernels show that native code did not run, or when its median control is off by more than 10%; it is kept in the data and counted.
+- Studio and the command line move a cell in opposite directions when each moved it outside its own floor, one slower and the other faster.
