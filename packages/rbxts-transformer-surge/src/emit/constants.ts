@@ -1,5 +1,5 @@
 /** The fixed numbers and injected names the emitter's modules share. */
-import type { ComponentWidths, NumWidth, Vector2Widths } from "../field";
+import type { ComponentWidths, NumWidth, RotationForm, Vector2Widths } from "../field";
 import { DEFAULT_COMPONENT_WIDTH } from "../field";
 
 /** What a `vector3`'s or a `cframe` position's absent widths mean. */
@@ -115,21 +115,40 @@ export const READ_BLOB_INDEX = importAlias("readBlobIndex");
  * fewer.
  */
 export const INITIAL_CAPACITY = 64;
-/** The largest form `writePackedCFrame` can write: header, position, rotation. */
-export const PACKED_CFRAME_MAX_BYTES = 25;
-// A `cframe`'s rotation is an f32 axis-angle triple, or an i16 triple under
-// `DataType.Quantized`. `DataType.Transform` sets the widths of the position,
-// and of nothing else.
-export const ROTATION_BYTES = 12;
-export const QUANTIZED_ROTATION_BYTES = 6;
-export const QUANTIZED_COMPONENTS: ComponentWidths = ["i16", "i16", "i16"];
+/**
+ * The widths of the numbers each form of a `cframe`'s rotation writes (Wire
+ * format 7.4 in docs/specs/wire-format.md): the nine numbers of the rotation
+ * matrix, or the three components of the axis times the angle.
+ */
+export const ROTATION_WIDTHS: Readonly<Record<RotationForm, readonly NumWidth[]>> = {
+	Matrix: ["f32", "f32", "f32", "f32", "f32", "f32", "f32", "f32", "f32"],
+	AxisAngle: ["f32", "f32", "f32"],
+	Quantized: ["i16", "i16", "i16"],
+};
+/**
+ * The order the `Matrix` form writes a rotation's nine numbers in, column by
+ * column (Wire format 4.8 in docs/specs/wire-format.md), as indexes into the
+ * order `GetComponents` returns them and `CFrame.new` takes them, which is row
+ * by row. It is its own inverse, so the read side uses it too.
+ */
+export const MATRIX_COLUMNS: readonly number[] = [0, 3, 6, 1, 4, 7, 2, 5, 8];
+/** The bytes a packed `CFrame`'s position takes where its header does not give it: 3 f32s (Wire format 8.6). */
+export const PACKED_POSITION_BYTES = 12;
 /**
  * What an axis-angle component is multiplied by before it is rounded to an
  * i16 (Wire format 7.4 in docs/specs/wire-format.md). A
- * component is at most pi once the angle is folded into [-pi, pi], and pi maps
- * to the largest i16.
+ * component is at most pi, and pi maps to the largest i16.
  */
 export const QUANTIZED_ROTATION_SCALE = 32767 / Math.PI;
+/**
+ * A write takes the axis and the angle of a rotation from `ToAxisAngle` when
+ * the angle it returns is between these, and from the runtime's
+ * `rotationVector` otherwise: near no turn and near a half turn the engine's
+ * result is off by far more than an f32 holds. `src/cframe.ts` in the runtime
+ * has the same two for the packed form.
+ */
+export const ENGINE_ANGLE_MIN = 0.1;
+export const ENGINE_ANGLE_MAX = Math.PI - ENGINE_ANGLE_MIN;
 /** The prefix every check's message carries, so one `pcall` can tell a rejection from a bug. */
 export const ERROR_PREFIX = "@rbxts/surge: ";
 /**

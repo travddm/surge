@@ -145,27 +145,65 @@ export namespace DataType {
 	};
 
 	/**
-	 * Stores a `CFrame`'s position at the given widths, exactly as
-	 * {@link Vector3D} does for a `Vector3`, {@link f64} excluded. The rotation
-	 * is unchanged: it stays an f32 axis-angle triple.
-	 *
-	 * Has no form inside {@link Packed}, whose `CFrame` writes its position
-	 * through a runtime function with a layout of its own; a width other than
-	 * the default there is a diagnostic.
+	 * A form of {@link Transform}'s rotation, and its default: the `CFrame`'s
+	 * `XVector`, `YVector` and `ZVector`, each as three {@link f32}s, 36
+	 * bytes. The rotation comes back as it was written. See Wire format 7.4 in
+	 * docs/specs/wire-format.md.
 	 */
-	export type Transform<X extends Width = f32, Y extends Width = X, Z extends Width = X> = CFrame & {
-		readonly _surge_transform?: [X, Y, Z];
-	};
+	export type Matrix = { readonly _surge_rotation: "Matrix" };
 
 	/**
-	 * Stores a `CFrame`'s rotation in 6 bytes instead of 12: each component of
-	 * its axis-angle vector as an {@link i16}, rounded. The rotation that
-	 * comes back is within about 1e-4 radians of the one written, so use it
-	 * only where that loss is acceptable. `T` may be a {@link Transform}, which
-	 * still sets the position's widths. Has no form inside {@link Packed}, and
-	 * is a diagnostic there. See Wire format 7.4 in docs/specs/wire-format.md.
+	 * A form of {@link Transform}'s rotation: its axis times its angle, three
+	 * {@link f32}s, 12 bytes. The rotation comes back rounded, so `==` against
+	 * the one written can fail. A `CFrame` that is scaled, mirrored or sheared
+	 * comes back without that, and its rotation can be wrong. See Wire format
+	 * 7.4 in docs/specs/wire-format.md.
 	 */
-	export type Quantized<T extends CFrame> = T & { readonly _surge_quantized?: [T] };
+	export type AxisAngle = { readonly _surge_rotation: "AxisAngle" };
+
+	/**
+	 * A form of {@link Transform}'s rotation: its axis times its angle, each
+	 * component an {@link i16}, rounded, 6 bytes. It is the smallest form and
+	 * the least precise, so use it only where that loss is acceptable. A
+	 * `CFrame` that is scaled, mirrored or sheared comes back as in
+	 * {@link AxisAngle}. See Wire format 7.4 in docs/specs/wire-format.md.
+	 */
+	export type Quantized = { readonly _surge_rotation: "Quantized" };
+
+	// Not exported: a type that passes a form through spells the union.
+	type Rotation = Matrix | AxisAngle | Quantized;
+
+	/**
+	 * Stores a `CFrame`'s position at the given widths, exactly as
+	 * {@link Vector3D} does for a `Vector3`, {@link f64} excluded, and its
+	 * rotation in the form the last argument names: {@link Matrix}, the
+	 * default, {@link AxisAngle} or {@link Quantized}. The first form ends the
+	 * widths, so `Transform<AxisAngle>` keeps {@link f32} positions, and in
+	 * `Transform<i16, Quantized>` every component of the position is an
+	 * {@link i16}. An all-default `Transform` and a `CFrame` produce the same
+	 * bytes.
+	 *
+	 * Inside {@link Packed}, the form sets how a rotation that is not
+	 * axis-aligned is written. The position's widths have no form there, since
+	 * a runtime function writes it with a layout of its own; a width other
+	 * than the default is a diagnostic.
+	 *
+	 * A width or another form after the form is a diagnostic too, and not a
+	 * type error in the second and third place: a constraint that ruled it out
+	 * would refuse `Transform<W, i16>` for a `W` that is a type parameter,
+	 * since it cannot be resolved until `W` is known.
+	 *
+	 * @typeParam X the width of the position's X, or the form
+	 * @typeParam Y the width of its Y, X's by default, or the form
+	 * @typeParam Z the width of its Z, X's by default, or the form
+	 * @typeParam R the form, after three widths
+	 */
+	export type Transform<
+		X extends Width | Rotation = f32,
+		Y extends Width | Rotation = X extends Rotation ? never : X,
+		Z extends Width | Rotation = [X | Y] extends [Width] ? X : never,
+		R extends Rotation = [X | Y | Z] extends [Width] ? Matrix : never,
+	> = CFrame & { readonly _surge_transform?: [X, Y, Z, R] };
 
 	/**
 	 * Opts a subtree into the smaller encodings. As a direct property of an
@@ -173,10 +211,11 @@ export namespace DataType {
 	 * a two-variant tagged union are 1 bit each, not 1 byte. A `Set` of
 	 * literal values anywhere inside it is one bit per value it can hold, with
 	 * no count. A `CFrame` anywhere inside it is 1 byte when its rotation is
-	 * axis-aligned and its position is zero or one, 13 bytes with one of the
-	 * two, and 25 bytes (1 more than outside) with neither, and
-	 * {@link Transform} and {@link Quantized} do not apply to it. See section 8
-	 * of docs/specs/wire-format.md.
+	 * axis-aligned and its position is zero or one. A position that is neither
+	 * adds 12 bytes, and a rotation that is not axis-aligned adds the bytes of
+	 * the form {@link Transform} gives it: 36 for {@link Matrix}, the default,
+	 * 12 for {@link AxisAngle} and 6 for {@link Quantized}. See section 8 of
+	 * docs/specs/wire-format.md.
 	 */
 	export type Packed<T> = T & { readonly _surge_packed?: [T] };
 

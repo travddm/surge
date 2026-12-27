@@ -72,8 +72,9 @@ describe("Emitter per-kind write/read snapshots", () => {
 		expect(emitSnapshot({ kind: "cframe" })).toMatchSnapshot();
 	});
 
-	test("a cframe reads its Position once for its three components", () => {
-		for (const field of [{ kind: "cframe" }, { kind: "cframe", quantized: true }] as Field[]) {
+	test("an axis-angle or quantized cframe reads its Position once for its three components", () => {
+		for (const rotation of ["AxisAngle", "Quantized"] as const) {
+			const field: Field = { kind: "cframe", rotation };
 			const write = emitSnapshot(field).split("// read\n")[0];
 			expect(write.match(/\.Position\b/g)).toHaveLength(1);
 		}
@@ -422,9 +423,9 @@ describe("Emitter enum index width and lookup table", () => {
 
 describe("Emitter cframe reads", () => {
 	test.each([
-		["cframe", { kind: "cframe" } as Field],
-		["quantized cframe", { kind: "cframe", quantized: true } as Field],
-	])("a %s is read into one CFrame constructor of its position and a quaternion", (_label, field) => {
+		["axis-angle cframe", { kind: "cframe", rotation: "AxisAngle" } as Field],
+		["quantized cframe", { kind: "cframe", rotation: "Quantized" } as Field],
+	])("the %s is read into one CFrame constructor of its position and a quaternion", (_label, field) => {
 		const read = emitSnapshot(field).split("// read\n")[1];
 		expect(read.match(/new CFrame\(/g)).toHaveLength(1);
 		expect(read).toMatch(/math\.cos\(angle\d+ \* 0\.5\)\);/);
@@ -1757,13 +1758,18 @@ describe("Emitter local-register ceiling", () => {
 	});
 
 	test("a run of CFrame properties ends before its locals would pass 31", () => {
-		// Five locals a CFrame, so six to a run: 31 CFrames are six runs.
-		const output = emitSnapshot({
+		const cframes = (field: Field, length: number): Field => ({
 			kind: "object",
-			fields: Array.from({ length: 31 }, (_, i) => ({ name: `c${i}`, field: { kind: "cframe" } as Field })),
+			fields: Array.from({ length }, (_, i) => ({ name: `c${i}`, field })),
 		});
-		expect(reservations(output, "write")).toEqual([144, 144, 144, 144, 144, 24]);
-		expect(reservations(output, "read")).toEqual([144, 144, 144, 144, 144, 24]);
+		// Thirteen locals a CFrame, so two to a run: five CFrames are three runs.
+		const matrices = emitSnapshot(cframes({ kind: "cframe" }, 5));
+		expect(reservations(matrices, "write")).toEqual([96, 96, 48]);
+		expect(reservations(matrices, "read")).toEqual([96, 96, 48]);
+		// Five locals in the axis-angle form, so six to a run: 31 are six runs.
+		const turned = emitSnapshot(cframes({ kind: "cframe", rotation: "AxisAngle" }, 31));
+		expect(reservations(turned, "write")).toEqual([144, 144, 144, 144, 144, 24]);
+		expect(reservations(turned, "read")).toEqual([144, 144, 144, 144, 144, 24]);
 	});
 
 	/** The names the `const` and `let` statements of one side of `field` declare, each name of a destructuring counted. */
@@ -1787,8 +1793,7 @@ describe("Emitter local-register ceiling", () => {
 
 	const u8: Field = { kind: "num", width: "u8" };
 	// What the emitter declares, which is what this can see. roblox-ts hoists a
-	// local of its own out of an enum's write and out of a quantized rotation's
-	// product; the round tripssitory compile shapes at the
+	// local of its own out of an enum's write; the round trips in `packages/surge/tests` compile shapes at the
 	// bound through roblox-ts.
 	test.each([
 		["u8", u8],
@@ -1798,22 +1803,29 @@ describe("Emitter local-register ceiling", () => {
 		["vector3", { kind: "vector3" } as Field],
 		["color3", { kind: "color3" } as Field],
 		["cframe", { kind: "cframe" } as Field],
-		["quantized cframe", { kind: "cframe", quantized: true } as Field],
+		["axis-angle cframe", { kind: "cframe", rotation: "AxisAngle" } as Field],
+		["quantized cframe", { kind: "cframe", rotation: "Quantized" } as Field],
 		["vector2 of i16", { kind: "vector2", components: ["i16", "i16"] } as Field],
 		["vector3 of i16", { kind: "vector3", components: ["i16", "i16", "i16"] } as Field],
 		["cframe with a u8 position", { kind: "cframe", position: ["u8", "u8", "u8"] } as Field],
+		[
+			"axis-angle cframe with a u8 position",
+			{ kind: "cframe", position: ["u8", "u8", "u8"], rotation: "AxisAngle" } as Field,
+		],
 		["bitSet", { kind: "bitSet", members: ["a", "b", "c", "d", "e", "f", "g", "h", "i"] } as Field],
 		["enum", { kind: "enum", enumName: "Material", members: ["Air", "Brick", "Glass"] } as Field],
 		["literal", { kind: "literal", values: ["a", "b", "c"] } as Field],
 		["tuple", { kind: "tuple", fixed: [u8, { kind: "vector3" }], rest: undefined } as Field],
 		...Object.keys(FIXED_DATATYPES).map((name): [string, Field] => [name, { kind: "datatype", name }]),
+		// Two of these and the `u8` before them fit one run, whose position is
+		// counted once; a second run would declare its own.
 		[
 			"nested object",
 			{
 				kind: "object",
 				fields: [
 					{ name: "x", field: u8 },
-					{ name: "at", field: { kind: "cframe" } },
+					{ name: "at", field: { kind: "cframe", rotation: "AxisAngle" } },
 				],
 			} as Field,
 		],
@@ -1970,18 +1982,58 @@ describe("Emitter component widths", () => {
 		);
 	});
 
-	test("a CFrame narrows its position and leaves its rotation an f32 triple", () => {
+	test("a CFrame writes the twelve numbers of one GetComponents, and reads them into one constructor", () => {
+		const output = emitSnapshot({ kind: "cframe" });
+		expect(output).toMatchSnapshot();
+		// 12 for the position, then the nine rotation components.
+		expect(reservations(output, "write")).toEqual([48]);
+		expect(reservations(output, "read")).toEqual([48]);
+		expect(output.match(/GetComponents\(\)/g)).toHaveLength(1);
+		expect(output.match(/buffer\.writef32\(/g)).toHaveLength(12);
+		expect(output.match(/new CFrame\(/g)).toHaveLength(1);
+		expect(output).not.toContain("math.");
+	});
+
+	// Wire format 4.8 in docs/specs/wire-format.md: the bytes hold the columns,
+	// and `GetComponents` and `CFrame.new` deal in rows.
+	test.each([
+		["at its default widths", {}, 12],
+		["beside a narrowed position", { position: ["i16", "i16", "i16"] }, 6],
+	] as const)("a CFrame's matrix is written column by column and read back into rows, %s", (_name, brand, start) => {
+		const output = emitSnapshot({ kind: "cframe", ...brand });
+		const offsets = [...output.matchAll(/writef32\(__surge_scratch, pos\d+ \+ (\d+), r(\d\d)\d+\)/g)].map(
+			([, offset, name]) => [name, Number(offset) - start] as const,
+		);
+		const columns = ["00", "10", "20", "01", "11", "21", "02", "12", "22"];
+		expect(offsets).toEqual(columns.map((name, i) => [name, i * 4]));
+		const read = output.slice(output.indexOf("new CFrame("));
+		const reads = [...read.matchAll(/readf32\(__surge_input, pos\d+ \+ (\d+)\)/g)].slice(-9);
+		const rows = ["00", "01", "02", "10", "11", "12", "20", "21", "22"];
+		expect(reads.map(([, offset]) => Number(offset) - start)).toEqual(
+			rows.map((name) => columns.indexOf(name) * 4),
+		);
+	});
+
+	test("a CFrame narrows its position and leaves its rotation nine f32s", () => {
 		const output = emitSnapshot({ kind: "cframe", position: ["i16", "i16", "i16"] });
 		expect(output).toMatchSnapshot();
-		// 6 for the position, then the rotation's 12 at an offset that moved with it.
-		expect(reservations(output, "write")).toEqual([18]);
-		expect(reservations(output, "read")).toEqual([18]);
-		expect(output).toContain("buffer.writei16(");
-		expect(output.match(/buffer\.writef32\(/g)).toHaveLength(3);
+		// 6 for the position, then the rotation's 36 at an offset that moved with it.
+		expect(reservations(output, "write")).toEqual([42]);
+		expect(reservations(output, "read")).toEqual([42]);
+		expect(output.match(/buffer\.writei16\(/g)).toHaveLength(3);
+		expect(output.match(/buffer\.writef32\(/g)).toHaveLength(9);
+	});
+
+	test("an axis-angle CFrame writes its rotation as three f32s", () => {
+		const output = emitSnapshot({ kind: "cframe", rotation: "AxisAngle" });
+		expect(output).toMatchSnapshot();
+		expect(reservations(output, "write")).toEqual([24]);
+		expect(reservations(output, "read")).toEqual([24]);
+		expect(output.match(/buffer\.writef32\(/g)).toHaveLength(6);
 	});
 
 	test("a quantized CFrame writes its rotation as three rounded i16s", () => {
-		const output = emitSnapshot({ kind: "cframe", quantized: true });
+		const output = emitSnapshot({ kind: "cframe", rotation: "Quantized" });
 		expect(output).toMatchSnapshot();
 		// 12 for the position, then 6 for the rotation.
 		expect(reservations(output, "write")).toEqual([18]);
@@ -1992,11 +2044,40 @@ describe("Emitter component widths", () => {
 		expect(output.match(/buffer\.readi16\(/g)).toHaveLength(3);
 	});
 
-	test("a quantized CFrame keeps the position widths a Transform gives it", () => {
-		const output = emitSnapshot({ kind: "cframe", position: ["i16", "i16", "i16"], quantized: true });
+	// The engine's axis and angle are wrong near no turn and near a half turn,
+	// so those come from the runtime's `rotationVector`. The Matrix form has no
+	// axis to find.
+	test.each([
+		["AxisAngle", ""],
+		["Quantized", ".mul(10430.060040584269)"],
+	] as const)("the %s form computes the rotation near no turn and near a half turn", (rotation, scale) => {
+		const output = emitSnapshot({ kind: "cframe", rotation }).replace(/\s+/g, " ");
+		const angle = /const \[(\w+), (\w+)\] = value\.ToAxisAngle\(\)/.exec(output);
+		expect(angle).not.toBeNull();
+		const [, axisName, angleName] = angle!;
+		const vector = `${angleName} > 0.1 && ${angleName} < 3.041592653589793 ? ${axisName}.mul(${angleName}) : __surge_rotationVector(value)`;
+		expect(output).toContain(scale === "" ? vector : `(${vector})${scale}`);
+		expect(emitSnapshot({ kind: "cframe" })).not.toContain("rotationVector");
+	});
+
+	test("a quantized CFrame keeps the position widths beside its form", () => {
+		const output = emitSnapshot({ kind: "cframe", position: ["i16", "i16", "i16"], rotation: "Quantized" });
 		expect(reservations(output, "write")).toEqual([12]);
 		expect(output.match(/buffer\.writei16\(/g)).toHaveLength(6);
 		expect(output).not.toContain("writef32");
+	});
+
+	// The reservation is the most the form can take: the header, the position
+	// and the rotation.
+	test.each([
+		[undefined, "Matrix", 49],
+		["AxisAngle", "AxisAngle", 25],
+		["Quantized", "Quantized", 19],
+	] as const)("a packed CFrame of rotation %s calls the %s functions", (rotation, form, bytes) => {
+		const output = emitSnapshot({ kind: "cframe", packed: true, ...(rotation && { rotation }) });
+		expect(reservations(output, "write")).toEqual([bytes]);
+		expect(output).toContain(`__surge_writePacked${form}(`);
+		expect(output).toContain(`__surge_readPacked${form}(`);
 	});
 
 	test("a narrowed Vector3 joins the reservation of the fields beside it", () => {
@@ -2113,6 +2194,8 @@ describe("Emitter write-side checks", () => {
 		expect(checkedWrite({ kind: "vector3" })).not.toContain("@rbxts/surge: ");
 		const position = checkedWrite({ kind: "cframe", position: ["u8", "u8", "u8"] });
 		expect(position.match(/<= 255/g)).toHaveLength(3);
+		const turned = checkedWrite({ kind: "cframe", position: ["u8", "u8", "u8"], rotation: "AxisAngle" });
+		expect(turned.match(/<= 255/g)).toHaveLength(3);
 		expect(checkedWrite({ kind: "cframe" })).not.toContain("@rbxts/surge: ");
 	});
 
@@ -2186,10 +2269,15 @@ describe("Emitter read-side checks", () => {
 	// and the bytes it says follow before the runtime reads them.
 	test("a packed CFrame is bounded in two steps, and its rotation code is checked", () => {
 		const output = checkedRead({ kind: "cframe", packed: true });
+		expect(output).toMatch(
+			/size[0-9]+ = 1 \+ \(rotation[0-9]+ === 31 \? 36 : 0\) \+ \(header[0-9]+ < 32 \? 12 : 0\)/,
+		);
+		expect(checkedRead({ kind: "cframe", packed: true, rotation: "AxisAngle" })).toContain("=== 31 ? 12 : 0");
+		expect(checkedRead({ kind: "cframe", packed: true, rotation: "Quantized" })).toContain("=== 31 ? 6 : 0");
 		expect(output).toMatch(/__surge_readCursor \+ 1 > __surge_inputLength/);
 		expect(output).toMatch(/rotation[0-9]+ > 23 && rotation[0-9]+ !== 31/);
 		expect(output).toMatch(/__surge_readCursor \+ size[0-9]+ > __surge_inputLength/);
-		expect(output.indexOf("> __surge_inputLength")).toBeLessThan(output.indexOf("__surge_readPackedCFrame("));
+		expect(output.indexOf("> __surge_inputLength")).toBeLessThan(output.indexOf("__surge_readPackedMatrix("));
 		expect(emitSnapshot({ kind: "cframe", packed: true })).not.toContain("@rbxts/surge: ");
 	});
 

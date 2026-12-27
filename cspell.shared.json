@@ -54,6 +54,7 @@
 		"keypoints",
 		"lapis",
 		"largerecord",
+		"lerp",
 		"littensy",
 		"loadstring",
 		"luau",
@@ -86,6 +87,7 @@
 		"readf",
 		"readstring",
 		"readu",
+		"readvectorf",
 		"recompiles",
 		"reflex",
 		"repr",
@@ -121,6 +123,7 @@
 		"writei",
 		"writestring",
 		"writeu",
+		"writevectorf",
 		"zap"
 	],
 	"flagWords": [],

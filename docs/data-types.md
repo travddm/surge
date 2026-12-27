@@ -95,17 +95,42 @@ length is fixed by construction.
 
 `DataType.Vector2D<X, Y>` sets the width of each component of a `Vector2`,
 `DataType.Vector3D<X, Y, Z>` of a `Vector3`, and
-`DataType.Transform<X, Y, Z>` of a `CFrame`'s position. `Y` and `Z` default
+`DataType.Transform<X, Y, Z, R>` of a `CFrame`'s position. `Y` and `Z` default
 to `X`, and `X` to `f32`, so `Vector3D<DataType.i16>` is three `i16`s. An
 integer component truncates and wraps as a number width does, and
 `writeChecks` holds it to its width the same way. `DataType.f64` is not a
 component width: all three types hold `f32` components, so it would only add
 bytes, and the transformer reports it.
 
-A `CFrame`'s rotation takes 12 bytes. `DataType.Quantized<CFrame>` stores it
-in 6, as three `i16`s, and reads back a rotation within about 1e-4 radians of
-the one written, so use it only where that loss is acceptable. It composes
-with `Transform`: `Quantized<Transform<DataType.i16>>` is 12 bytes in all.
+The last argument of `Transform` is the form of the rotation, and it may come
+after any number of widths, or none:
+
+```ts
+CFrame; // 48 bytes: an f32 position and the Matrix form
+DataType.Transform<DataType.AxisAngle>; // 24 bytes: an f32 position
+DataType.Transform<DataType.i16, DataType.Quantized>; // 12 bytes: an i16 position
+```
+
+| Form                           | Rotation | Reads back                             |
+| ------------------------------ | -------- | -------------------------------------- |
+| `DataType.Matrix`, the default | 36 bytes | the rotation written                   |
+| `DataType.AxisAngle`           | 12 bytes | the rotation, rounded                  |
+| `DataType.Quantized`           | 6 bytes  | the rotation, in steps of about 0.005° |
+
+With `f32` positions and `Matrix`, the `CFrame` read back equals the one
+written, by `==`. In the other two forms it can fail that comparison, so use
+them only where the loss is acceptable. How much of a rotation each loses is in
+[research/half-turn-rotations.md](research/half-turn-rotations.md).
+
+They hold a rotation and nothing else. A `CFrame` that is scaled, mirrored or
+sheared loses that in them, its rotation can come back wrong, and only
+`Matrix` keeps it as it is. A rotation that holds a NaN or an infinity is lost
+too, and `writeChecks` does not raise for it: `AxisAngle` reads back a NaN
+rotation or some other one, and `Quantized` a rotation with nothing wrong to
+see in it, such as no rotation at all.
+
+Nothing may follow the form. `Transform<DataType.Quantized, DataType.i16>`
+passes the editor's type check, and is a build error.
 
 ## Packing: `Packed<T>`
 
@@ -122,12 +147,19 @@ count: three values fit in one byte, whatever the set holds. `Length` does not
 apply to it. A `Set` of anything else keeps its count.
 
 A `CFrame` anywhere inside `Packed<T>` takes a header byte that can stand for
-a rotation aligned to the axes and for a position of zero or one. It is 1 byte
-when the header stands for both, 13 when it stands for one of the two, and 25,
-one byte more than outside `Packed<T>`, when it stands for neither. A
-`Transform` with a width other than the default, and `Quantized`, are build
-errors inside `Packed<T>`, since the packed form writes its `CFrame` its own
-way.
+a rotation aligned to the axes and for a position of zero or one. A position
+the header does not stand for adds 12 bytes, and a rotation it does not stand
+for adds the bytes of its form: 36 for `Matrix`, 12 for `AxisAngle`, 6 for
+`Quantized`. So a `CFrame` is 1 byte at its smallest, and 49 at its largest,
+one byte more than outside `Packed<T>`. A rotation within 1e-6 of an
+axis-aligned one is stored as that one, in every form, `Matrix` included. A
+`Transform` with a width other than the default is a build error inside
+`Packed<T>`, since the packed form writes its position its own way.
+
+Do not pack a `CFrame` that is scaled, mirrored or sheared. Where its X and Y
+vectors lie along the axes, the header can stand for it as a plain rotation,
+and it then reads back without them, in every form. Such a `CFrame` keeps them
+outside `Packed<T>`, in the `Matrix` form.
 
 Packing saves bytes. What it does to speed differs between the bits and a
 `CFrame`, and is in [performance.md](performance.md#what-to-expect).
@@ -200,7 +232,7 @@ A mapped type goes inside a brand: `Packed<Partial<Flags>>` packs a `Flags`
 whose fields are each optional. Outside it, as in `Partial<Packed<Flags>>` or
 `Omit<Guarded<Profile, "profile">, "name">`, the brand would still write every
 field of the type it wraps, so the build fails. `Vector2D`, `Vector3D`,
-`Transform`, `Range` and `Quantized` take no mapped type inside. `Readonly`
+`Transform` and `Range` take no mapped type inside. `Readonly`
 and `Required` change no value, and are accepted on either side, except
 `Readonly` over a class with a private member, which a mapped type leaves
 out, and `Readonly` over a width brand, which it turns into an object that is

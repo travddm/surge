@@ -6,7 +6,14 @@
 // No //!optimize 2 here, for the reason index.ts gives: this module only
 // re-exports.
 export { finishWrite, grow } from "./alloc";
-export { readPackedCFrame, writePackedCFrame } from "./cframe";
+export {
+	readPackedAxisAngle,
+	readPackedMatrix,
+	readPackedQuantized,
+	writePackedAxisAngle,
+	writePackedMatrix,
+	writePackedQuantized,
+} from "./cframe";
 export {
 	growLongBuffer,
 	growLongCount,
@@ -16,5 +23,6 @@ export {
 	writeLongCount,
 	writeLongString,
 } from "./count";
+export { rotationVector } from "./rotation-vector";
 // The type the transformer annotates each closure local of a guard with.
 export type { Guards } from "./serializer";

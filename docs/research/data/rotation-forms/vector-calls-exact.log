@@ -1,0 +1,256 @@
+PROBE version 0.751.0.7511598
+PROBE buffer copy create fill fromstring len readbits readf32 readf64 readi16 readi32 readi8 readstring readu16 readu32 readu8 readvectorf32x2 readvectorf32x3 tostring writebits writef32 writef64 writei16 writei32 writei8 writestring writeu16 writeu32 writeu8 writevectorf32x2 writevectorf32x3
+PROBE exists readvectorf32x2 function
+PROBE exists writevectorf32x2 function
+PROBE exists readvectorf32x3 function
+PROBE exists writevectorf32x3 function
+PROBE around 171 171 171 171 expect 171 four times
+PROBE back true Vector3 -inf
+PROBE 12 bytes at 0 true true 1, 1, 1
+PROBE past the end false buffer access out of bounds
+PROBE past the end false buffer access out of bounds
+PROBE fromMatrix scaled 0 0 0 2 0 0 0 3 0 0 0 -5
+PROBE exact rows, f32 calls, CFrame.new                  | random axis-angle, position up to 1e-05        n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector calls, fromMatrix            | random axis-angle, position up to 1e-05        n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector calls, fromMatrix, no native | random axis-angle, position up to 1e-05        n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector write, CFrame.new            | random axis-angle, position up to 1e-05        n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact rows, vector position                        | random axis-angle, position up to 1e-05        n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact rows, vector calls                           | random axis-angle, position up to 1e-05        n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact CONTROL columns read as rows                 | random axis-angle, position up to 1e-05        n=50000 nan=0 neq=50000 bitsDiffer=50000 max=2
+PROBE exact CONTROL fromMatrix without Z                 | random axis-angle, position up to 1e-05        n=50000 nan=0 neq=47689 bitsDiffer=47689 max=7.15e-07
+PROBE exact rows, f32 calls, CFrame.new                  | random axis-angle, position up to 1            n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector calls, fromMatrix            | random axis-angle, position up to 1            n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector calls, fromMatrix, no native | random axis-angle, position up to 1            n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector write, CFrame.new            | random axis-angle, position up to 1            n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact rows, vector position                        | random axis-angle, position up to 1            n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact rows, vector calls                           | random axis-angle, position up to 1            n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact CONTROL columns read as rows                 | random axis-angle, position up to 1            n=50000 nan=0 neq=50000 bitsDiffer=50000 max=2
+PROBE exact CONTROL fromMatrix without Z                 | random axis-angle, position up to 1            n=50000 nan=0 neq=47750 bitsDiffer=47750 max=6.26e-07
+PROBE exact rows, f32 calls, CFrame.new                  | random axis-angle, position up to 1000         n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector calls, fromMatrix            | random axis-angle, position up to 1000         n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector calls, fromMatrix, no native | random axis-angle, position up to 1000         n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector write, CFrame.new            | random axis-angle, position up to 1000         n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact rows, vector position                        | random axis-angle, position up to 1000         n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact rows, vector calls                           | random axis-angle, position up to 1000         n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact CONTROL columns read as rows                 | random axis-angle, position up to 1000         n=50000 nan=0 neq=50000 bitsDiffer=50000 max=2
+PROBE exact CONTROL fromMatrix without Z                 | random axis-angle, position up to 1000         n=50000 nan=0 neq=47726 bitsDiffer=47726 max=6.71e-07
+PROBE exact rows, f32 calls, CFrame.new                  | random axis-angle, position up to 1e+06        n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector calls, fromMatrix            | random axis-angle, position up to 1e+06        n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector calls, fromMatrix, no native | random axis-angle, position up to 1e+06        n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector write, CFrame.new            | random axis-angle, position up to 1e+06        n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact rows, vector position                        | random axis-angle, position up to 1e+06        n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact rows, vector calls                           | random axis-angle, position up to 1e+06        n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact CONTROL columns read as rows                 | random axis-angle, position up to 1e+06        n=50000 nan=0 neq=50000 bitsDiffer=50000 max=2
+PROBE exact CONTROL fromMatrix without Z                 | random axis-angle, position up to 1e+06        n=50000 nan=0 neq=47715 bitsDiffer=47715 max=7.15e-07
+PROBE exact rows, f32 calls, CFrame.new                  | random quaternion                              n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector calls, fromMatrix            | random quaternion                              n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector calls, fromMatrix, no native | random quaternion                              n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector write, CFrame.new            | random quaternion                              n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact rows, vector position                        | random quaternion                              n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact rows, vector calls                           | random quaternion                              n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact CONTROL columns read as rows                 | random quaternion                              n=50000 nan=0 neq=50000 bitsDiffer=50000 max=2
+PROBE exact CONTROL fromMatrix without Z                 | random quaternion                              n=50000 nan=0 neq=49259 bitsDiffer=49259 max=6.26e-07
+PROBE exact rows, f32 calls, CFrame.new                  | 24 axis-aligned, at origin                     n=24 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector calls, fromMatrix            | 24 axis-aligned, at origin                     n=24 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector calls, fromMatrix, no native | 24 axis-aligned, at origin                     n=24 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector write, CFrame.new            | 24 axis-aligned, at origin                     n=24 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact rows, vector position                        | 24 axis-aligned, at origin                     n=24 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact rows, vector calls                           | 24 axis-aligned, at origin                     n=24 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact CONTROL columns read as rows                 | 24 axis-aligned, at origin                     n=24 nan=0 neq=14 bitsDiffer=22 max=2
+PROBE exact CONTROL fromMatrix without Z                 | 24 axis-aligned, at origin                     n=24 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact rows, f32 calls, CFrame.new                  | 24 axis-aligned, 40 positions each             n=960 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector calls, fromMatrix            | 24 axis-aligned, 40 positions each             n=960 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector calls, fromMatrix, no native | 24 axis-aligned, 40 positions each             n=960 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector write, CFrame.new            | 24 axis-aligned, 40 positions each             n=960 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact rows, vector position                        | 24 axis-aligned, 40 positions each             n=960 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact rows, vector calls                           | 24 axis-aligned, 40 positions each             n=960 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact CONTROL columns read as rows                 | 24 axis-aligned, 40 positions each             n=960 nan=0 neq=560 bitsDiffer=880 max=2
+PROBE exact CONTROL fromMatrix without Z                 | 24 axis-aligned, 40 positions each             n=960 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact rows, f32 calls, CFrame.new                  | quarter turns by CFrame.Angles                 n=64 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector calls, fromMatrix            | quarter turns by CFrame.Angles                 n=64 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector calls, fromMatrix, no native | quarter turns by CFrame.Angles                 n=64 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector write, CFrame.new            | quarter turns by CFrame.Angles                 n=64 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact rows, vector position                        | quarter turns by CFrame.Angles                 n=64 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact rows, vector calls                           | quarter turns by CFrame.Angles                 n=64 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact CONTROL columns read as rows                 | quarter turns by CFrame.Angles                 n=64 nan=0 neq=63 bitsDiffer=64 max=2
+PROBE exact CONTROL fromMatrix without Z                 | quarter turns by CFrame.Angles                 n=64 nan=0 neq=3 bitsDiffer=8 max=4.24e-22
+PROBE exact rows, f32 calls, CFrame.new                  | CFrame.Angles                                  n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector calls, fromMatrix            | CFrame.Angles                                  n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector calls, fromMatrix, no native | CFrame.Angles                                  n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector write, CFrame.new            | CFrame.Angles                                  n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact rows, vector position                        | CFrame.Angles                                  n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact rows, vector calls                           | CFrame.Angles                                  n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact CONTROL columns read as rows                 | CFrame.Angles                                  n=50000 nan=0 neq=50000 bitsDiffer=50000 max=2
+PROBE exact CONTROL fromMatrix without Z                 | CFrame.Angles                                  n=50000 nan=0 neq=45892 bitsDiffer=45892 max=1.79e-07
+PROBE exact rows, f32 calls, CFrame.new                  | CFrame.lookAt                                  n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector calls, fromMatrix            | CFrame.lookAt                                  n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector calls, fromMatrix, no native | CFrame.lookAt                                  n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector write, CFrame.new            | CFrame.lookAt                                  n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact rows, vector position                        | CFrame.lookAt                                  n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact rows, vector calls                           | CFrame.lookAt                                  n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact CONTROL columns read as rows                 | CFrame.lookAt                                  n=50000 nan=0 neq=49998 bitsDiffer=50000 max=2
+PROBE exact CONTROL fromMatrix without Z                 | CFrame.lookAt                                  n=50000 nan=0 neq=41443 bitsDiffer=41444 max=2.38e-07
+PROBE exact rows, f32 calls, CFrame.new                  | CFrame.fromMatrix, orthonormal, 3 vectors      n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector calls, fromMatrix            | CFrame.fromMatrix, orthonormal, 3 vectors      n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector calls, fromMatrix, no native | CFrame.fromMatrix, orthonormal, 3 vectors      n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector write, CFrame.new            | CFrame.fromMatrix, orthonormal, 3 vectors      n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact rows, vector position                        | CFrame.fromMatrix, orthonormal, 3 vectors      n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact rows, vector calls                           | CFrame.fromMatrix, orthonormal, 3 vectors      n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact CONTROL columns read as rows                 | CFrame.fromMatrix, orthonormal, 3 vectors      n=50000 nan=0 neq=50000 bitsDiffer=50000 max=2
+PROBE exact CONTROL fromMatrix without Z                 | CFrame.fromMatrix, orthonormal, 3 vectors      n=50000 nan=0 neq=22141 bitsDiffer=22141 max=2.38e-07
+PROBE exact rows, f32 calls, CFrame.new                  | CFrame.fromMatrix, orthonormal, 2 vectors      n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector calls, fromMatrix            | CFrame.fromMatrix, orthonormal, 2 vectors      n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector calls, fromMatrix, no native | CFrame.fromMatrix, orthonormal, 2 vectors      n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector write, CFrame.new            | CFrame.fromMatrix, orthonormal, 2 vectors      n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact rows, vector position                        | CFrame.fromMatrix, orthonormal, 2 vectors      n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact rows, vector calls                           | CFrame.fromMatrix, orthonormal, 2 vectors      n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact CONTROL columns read as rows                 | CFrame.fromMatrix, orthonormal, 2 vectors      n=50000 nan=0 neq=50000 bitsDiffer=50000 max=2
+PROBE exact CONTROL fromMatrix without Z                 | CFrame.fromMatrix, orthonormal, 2 vectors      n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact rows, f32 calls, CFrame.new                  | CFrame.fromMatrix, arbitrary vectors           n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector calls, fromMatrix            | CFrame.fromMatrix, arbitrary vectors           n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector calls, fromMatrix, no native | CFrame.fromMatrix, arbitrary vectors           n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector write, CFrame.new            | CFrame.fromMatrix, arbitrary vectors           n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact rows, vector position                        | CFrame.fromMatrix, arbitrary vectors           n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact rows, vector calls                           | CFrame.fromMatrix, arbitrary vectors           n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact CONTROL columns read as rows                 | CFrame.fromMatrix, arbitrary vectors           n=50000 nan=0 neq=50000 bitsDiffer=50000 max=5.99
+PROBE exact CONTROL fromMatrix without Z                 | CFrame.fromMatrix, arbitrary vectors           n=50000 nan=0 neq=50000 bitsDiffer=50000 max=3.99
+PROBE exact rows, f32 calls, CFrame.new                  | ADDED product of 2                             n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector calls, fromMatrix            | ADDED product of 2                             n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector calls, fromMatrix, no native | ADDED product of 2                             n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector write, CFrame.new            | ADDED product of 2                             n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact rows, vector position                        | ADDED product of 2                             n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact rows, vector calls                           | ADDED product of 2                             n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact CONTROL columns read as rows                 | ADDED product of 2                             n=50000 nan=0 neq=50000 bitsDiffer=50000 max=2
+PROBE exact CONTROL fromMatrix without Z                 | ADDED product of 2                             n=50000 nan=0 neq=49377 bitsDiffer=49377 max=8.94e-07
+PROBE exact rows, f32 calls, CFrame.new                  | ADDED product of 3                             n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector calls, fromMatrix            | ADDED product of 3                             n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector calls, fromMatrix, no native | ADDED product of 3                             n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector write, CFrame.new            | ADDED product of 3                             n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact rows, vector position                        | ADDED product of 3                             n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact rows, vector calls                           | ADDED product of 3                             n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact CONTROL columns read as rows                 | ADDED product of 3                             n=50000 nan=0 neq=50000 bitsDiffer=50000 max=2
+PROBE exact CONTROL fromMatrix without Z                 | ADDED product of 3                             n=50000 nan=0 neq=49707 bitsDiffer=49707 max=9.54e-07
+PROBE exact rows, f32 calls, CFrame.new                  | ADDED inverse                                  n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector calls, fromMatrix            | ADDED inverse                                  n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector calls, fromMatrix, no native | ADDED inverse                                  n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector write, CFrame.new            | ADDED inverse                                  n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact rows, vector position                        | ADDED inverse                                  n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact rows, vector calls                           | ADDED inverse                                  n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact CONTROL columns read as rows                 | ADDED inverse                                  n=50000 nan=0 neq=50000 bitsDiffer=50000 max=2
+PROBE exact CONTROL fromMatrix without Z                 | ADDED inverse                                  n=50000 nan=0 neq=47738 bitsDiffer=47738 max=6.56e-07
+PROBE exact rows, f32 calls, CFrame.new                  | ADDED inverse times self                       n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector calls, fromMatrix            | ADDED inverse times self                       n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector calls, fromMatrix, no native | ADDED inverse times self                       n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector write, CFrame.new            | ADDED inverse times self                       n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact rows, vector position                        | ADDED inverse times self                       n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact rows, vector calls                           | ADDED inverse times self                       n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact CONTROL columns read as rows                 | ADDED inverse times self                       n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact CONTROL fromMatrix without Z                 | ADDED inverse times self                       n=50000 nan=0 neq=48358 bitsDiffer=49045 max=1.19e-06
+PROBE exact rows, f32 calls, CFrame.new                  | ADDED ToObjectSpace                            n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector calls, fromMatrix            | ADDED ToObjectSpace                            n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector calls, fromMatrix, no native | ADDED ToObjectSpace                            n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector write, CFrame.new            | ADDED ToObjectSpace                            n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact rows, vector position                        | ADDED ToObjectSpace                            n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact rows, vector calls                           | ADDED ToObjectSpace                            n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact CONTROL columns read as rows                 | ADDED ToObjectSpace                            n=50000 nan=0 neq=50000 bitsDiffer=50000 max=2
+PROBE exact CONTROL fromMatrix without Z                 | ADDED ToObjectSpace                            n=50000 nan=0 neq=49392 bitsDiffer=49392 max=7.75e-07
+PROBE exact rows, f32 calls, CFrame.new                  | ADDED Lerp                                     n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector calls, fromMatrix            | ADDED Lerp                                     n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector calls, fromMatrix, no native | ADDED Lerp                                     n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector write, CFrame.new            | ADDED Lerp                                     n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact rows, vector position                        | ADDED Lerp                                     n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact rows, vector calls                           | ADDED Lerp                                     n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact CONTROL columns read as rows                 | ADDED Lerp                                     n=50000 nan=0 neq=50000 bitsDiffer=50000 max=2
+PROBE exact CONTROL fromMatrix without Z                 | ADDED Lerp                                     n=50000 nan=0 neq=47924 bitsDiffer=47924 max=7.15e-07
+PROBE exact rows, f32 calls, CFrame.new                  | ADDED running product, up to 1000 factors      n=20000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector calls, fromMatrix            | ADDED running product, up to 1000 factors      n=20000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector calls, fromMatrix, no native | ADDED running product, up to 1000 factors      n=20000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector write, CFrame.new            | ADDED running product, up to 1000 factors      n=20000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact rows, vector position                        | ADDED running product, up to 1000 factors      n=20000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact rows, vector calls                           | ADDED running product, up to 1000 factors      n=20000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact CONTROL columns read as rows                 | ADDED running product, up to 1000 factors      n=20000 nan=0 neq=20000 bitsDiffer=20000 max=2
+PROBE exact CONTROL fromMatrix without Z                 | ADDED running product, up to 1000 factors      n=20000 nan=0 neq=20000 bitsDiffer=20000 max=3.02e-05
+PROBE exact rows, f32 calls, CFrame.new                  | ADDED a Part's CFrame                          n=5000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector calls, fromMatrix            | ADDED a Part's CFrame                          n=5000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector calls, fromMatrix, no native | ADDED a Part's CFrame                          n=5000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector write, CFrame.new            | ADDED a Part's CFrame                          n=5000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact rows, vector position                        | ADDED a Part's CFrame                          n=5000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact rows, vector calls                           | ADDED a Part's CFrame                          n=5000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact CONTROL columns read as rows                 | ADDED a Part's CFrame                          n=5000 nan=0 neq=5000 bitsDiffer=5000 max=2
+PROBE exact CONTROL fromMatrix without Z                 | ADDED a Part's CFrame                          n=5000 nan=0 neq=4758 bitsDiffer=4758 max=5.36e-07
+PROBE exact rows, f32 calls, CFrame.new                  | ADDED extreme positions                        n=3 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector calls, fromMatrix            | ADDED extreme positions                        n=3 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector calls, fromMatrix, no native | ADDED extreme positions                        n=3 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector write, CFrame.new            | ADDED extreme positions                        n=3 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact rows, vector position                        | ADDED extreme positions                        n=3 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact rows, vector calls                           | ADDED extreme positions                        n=3 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact CONTROL columns read as rows                 | ADDED extreme positions                        n=3 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact CONTROL fromMatrix without Z                 | ADDED extreme positions                        n=3 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact rows, f32 calls, CFrame.new                  | NEW scaled, uniform, 0.01 to 100               n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector calls, fromMatrix            | NEW scaled, uniform, 0.01 to 100               n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector calls, fromMatrix, no native | NEW scaled, uniform, 0.01 to 100               n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector write, CFrame.new            | NEW scaled, uniform, 0.01 to 100               n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact rows, vector position                        | NEW scaled, uniform, 0.01 to 100               n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact rows, vector calls                           | NEW scaled, uniform, 0.01 to 100               n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact CONTROL columns read as rows                 | NEW scaled, uniform, 0.01 to 100               n=50000 nan=0 neq=50000 bitsDiffer=50000 max=194
+PROBE exact CONTROL fromMatrix without Z                 | NEW scaled, uniform, 0.01 to 100               n=50000 nan=0 neq=50000 bitsDiffer=50000 max=98.8
+PROBE exact rows, f32 calls, CFrame.new                  | NEW scaled, each axis                          n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector calls, fromMatrix            | NEW scaled, each axis                          n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector calls, fromMatrix, no native | NEW scaled, each axis                          n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector write, CFrame.new            | NEW scaled, each axis                          n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact rows, vector position                        | NEW scaled, each axis                          n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact rows, vector calls                           | NEW scaled, each axis                          n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact CONTROL columns read as rows                 | NEW scaled, each axis                          n=50000 nan=0 neq=50000 bitsDiffer=50000 max=176
+PROBE exact CONTROL fromMatrix without Z                 | NEW scaled, each axis                          n=50000 nan=0 neq=50000 bitsDiffer=50000 max=98.9
+PROBE exact rows, f32 calls, CFrame.new                  | NEW mirrored, one axis                         n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector calls, fromMatrix            | NEW mirrored, one axis                         n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector calls, fromMatrix, no native | NEW mirrored, one axis                         n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector write, CFrame.new            | NEW mirrored, one axis                         n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact rows, vector position                        | NEW mirrored, one axis                         n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact rows, vector calls                           | NEW mirrored, one axis                         n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact CONTROL columns read as rows                 | NEW mirrored, one axis                         n=50000 nan=0 neq=50000 bitsDiffer=50000 max=2
+PROBE exact CONTROL fromMatrix without Z                 | NEW mirrored, one axis                         n=50000 nan=0 neq=50000 bitsDiffer=50000 max=2
+PROBE exact rows, f32 calls, CFrame.new                  | NEW sheared                                    n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector calls, fromMatrix            | NEW sheared                                    n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector calls, fromMatrix, no native | NEW sheared                                    n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector write, CFrame.new            | NEW sheared                                    n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact rows, vector position                        | NEW sheared                                    n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact rows, vector calls                           | NEW sheared                                    n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact CONTROL columns read as rows                 | NEW sheared                                    n=50000 nan=0 neq=50000 bitsDiffer=50000 max=3.21
+PROBE exact CONTROL fromMatrix without Z                 | NEW sheared                                    n=50000 nan=0 neq=48248 bitsDiffer=48248 max=7e-07
+PROBE exact rows, f32 calls, CFrame.new                  | NEW twelve special values                      n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector calls, fromMatrix            | NEW twelve special values                      n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector calls, fromMatrix, no native | NEW twelve special values                      n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector write, CFrame.new            | NEW twelve special values                      n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact rows, vector position                        | NEW twelve special values                      n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact rows, vector calls                           | NEW twelve special values                      n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact CONTROL columns read as rows                 | NEW twelve special values                      n=50000 nan=0 neq=49669 bitsDiffer=49906 max=6.8e+38
+PROBE exact CONTROL fromMatrix without Z                 | NEW twelve special values                      n=50000 nan=0 neq=48682 bitsDiffer=49834 max=inf
+PROBE exact rows, f32 calls, CFrame.new                  | NEW twelve random numbers                      n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector calls, fromMatrix            | NEW twelve random numbers                      n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector calls, fromMatrix, no native | NEW twelve random numbers                      n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector write, CFrame.new            | NEW twelve random numbers                      n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact rows, vector position                        | NEW twelve random numbers                      n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact rows, vector calls                           | NEW twelve random numbers                      n=50000 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact CONTROL columns read as rows                 | NEW twelve random numbers                      n=50000 nan=0 neq=50000 bitsDiffer=50000 max=5.98
+PROBE exact CONTROL fromMatrix without Z                 | NEW twelve random numbers                      n=50000 nan=0 neq=50000 bitsDiffer=50000 max=4
+PROBE exact rows, f32 calls, CFrame.new                  | NEW NaN and infinity                           n=2000 nan=1858 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector calls, fromMatrix            | NEW NaN and infinity                           n=2000 nan=1858 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector calls, fromMatrix, no native | NEW NaN and infinity                           n=2000 nan=1858 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector write, CFrame.new            | NEW NaN and infinity                           n=2000 nan=1858 neq=0 bitsDiffer=0 max=0
+PROBE exact rows, vector position                        | NEW NaN and infinity                           n=2000 nan=1858 neq=0 bitsDiffer=0 max=0
+PROBE exact rows, vector calls                           | NEW NaN and infinity                           n=2000 nan=1858 neq=0 bitsDiffer=0 max=0
+PROBE exact CONTROL columns read as rows                 | NEW NaN and infinity                           n=2000 nan=1858 neq=140 bitsDiffer=1984 max=inf
+PROBE exact CONTROL fromMatrix without Z                 | NEW NaN and infinity                           n=2000 nan=1858 neq=142 bitsDiffer=1988 max=inf
+PROBE exact rows, f32 calls, CFrame.new                  | NEW all zero                                   n=1 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector calls, fromMatrix            | NEW all zero                                   n=1 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector calls, fromMatrix, no native | NEW all zero                                   n=1 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact columns, vector write, CFrame.new            | NEW all zero                                   n=1 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact rows, vector position                        | NEW all zero                                   n=1 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact rows, vector calls                           | NEW all zero                                   n=1 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact CONTROL columns read as rows                 | NEW all zero                                   n=1 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE exact CONTROL fromMatrix without Z                 | NEW all zero                                   n=1 nan=0 neq=0 bitsDiffer=0 max=0
+PROBE bytes checked 1128052 rows differ 0 column words differ 0
+PROBE control one step unequal 1200 of 1200
+PROBE exact total n=1128052 gate=826051 seconds=9.7
+PROBE total done

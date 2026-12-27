@@ -1,7 +1,7 @@
 # Benchmark harness specification
 
 Status: current
-Applies to: commit `2c09a18` (no tagged release yet)
+Applies to: commit `d1572b5` (no tagged release yet)
 
 ## 1. Scope
 
@@ -30,7 +30,7 @@ results file records. How to run a tier and read a result is in
 
 ## 3. The catalog
 
-**3.1** The catalog is the 27 rows `CATALOG` in `tests/src/bench/catalog.ts`
+**3.1** The catalog is the 28 rows `CATALOG` in `tests/src/bench/catalog.ts`
 lists, and the size and speed tiers read it.
 
 **3.2** A row holds one sample value, built with the seeded `Rng` where it
@@ -380,6 +380,8 @@ version, since another compiler version can give another count.
 
 ## Changes
 
+- `d1572b5`: 3.1 adds the `CFrame` array in the axis-angle form, 4.5 has the
+  hand-written codec write the `CFrame` array as surge's default form does.
 - `2c09a18`: 4.4 states that `bench:definitions` sorts Zap's declarations
   by name.
 - `6742343`: 4.4 names the hand-written `zap/deferred.luau`; 4.6 places

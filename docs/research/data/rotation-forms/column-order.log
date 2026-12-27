@@ -1,0 +1,26 @@
+PROBE version 0.751.0.7511598
+PROBE loop native 0.3202 s
+PROBE loop plain 0.3195 s
+PROBE loop native 0.2788 s
+PROBE loop plain 0.2833 s
+PROBE loop native 0.2873 s
+PROBE loop plain 0.2895 s
+PROBE time native read columns              ns median=86.1 q1=81.6 q3=91.9 min=75.0 max=134.8 n=100
+PROBE time native read columns copy         ns median=87.1 q1=82.2 q3=94.7 min=74.7 max=130.8 n=100
+PROBE time native read rows                 ns median=86.0 q1=82.3 q3=92.1 min=75.3 max=131.4 n=100
+PROBE time native read rows copy            ns median=86.4 q1=81.1 q3=92.6 min=72.1 max=144.3 n=100
+PROBE time native write columns             ns median=98.0 q1=91.2 q3=103.4 min=83.0 max=132.8 n=100
+PROBE time native write columns by vector   ns median=95.7 q1=89.8 q3=100.6 min=82.1 max=134.8 n=100
+PROBE time native write columns copy        ns median=97.8 q1=91.7 q3=103.8 min=78.4 max=138.9 n=100
+PROBE time native write rows                ns median=98.4 q1=92.4 q3=103.1 min=81.6 max=134.6 n=100
+PROBE time native write rows copy           ns median=97.6 q1=92.4 q3=104.4 min=79.0 max=142.4 n=100
+PROBE time plain read columns               ns median=85.6 q1=81.3 q3=93.4 min=73.8 max=157.6 n=100
+PROBE time plain read columns copy          ns median=85.3 q1=81.6 q3=92.0 min=71.7 max=129.0 n=100
+PROBE time plain read rows                  ns median=86.3 q1=81.9 q3=94.2 min=73.3 max=138.6 n=100
+PROBE time plain read rows copy             ns median=85.3 q1=81.6 q3=93.0 min=74.9 max=133.2 n=100
+PROBE time plain write columns              ns median=97.0 q1=90.2 q3=103.3 min=82.5 max=139.0 n=100
+PROBE time plain write columns by vector    ns median=97.3 q1=93.4 q3=104.1 min=79.7 max=137.4 n=100
+PROBE time plain write columns copy         ns median=96.1 q1=89.5 q3=102.8 min=77.7 max=134.7 n=100
+PROBE time plain write rows                 ns median=99.0 q1=94.0 q3=104.3 min=82.8 max=153.3 n=100
+PROBE time plain write rows copy            ns median=98.3 q1=93.1 q3=102.6 min=81.3 max=154.7 n=100
+PROBE done

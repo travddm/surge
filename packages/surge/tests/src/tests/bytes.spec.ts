@@ -159,16 +159,21 @@ const rawSerializer = createCodec<buffer>();
 const sequencesSerializer = createCodec<{ colors: ColorSequence; numbers: NumberSequence }>();
 const mediumSerializer = createCodec<{ signed: DataType.i24; unsigned: DataType.u24 }>();
 const placementSerializer = createCodec<CFrame>();
+const axisAngleSerializer = createCodec<DataType.Transform<DataType.AxisAngle>>();
+const quantizedSerializer = createCodec<DataType.Transform<DataType.Quantized>>();
+const narrowQuantizedSerializer = createCodec<DataType.Transform<DataType.i16, DataType.Quantized>>();
 const packedOptionalsSerializer =
 	createCodec<DataType.Packed<{ count?: DataType.u8; flag: boolean; maybeFlag?: boolean; text: string }>>();
 const stampSerializer = createCodec<DateTime>();
 const packedPlacementSerializer = createCodec<DataType.Packed<CFrame>>();
+const packedAxisAngleSerializer = createCodec<DataType.Packed<DataType.Transform<DataType.AxisAngle>>>();
+const packedQuantizedSerializer = createCodec<DataType.Packed<DataType.Transform<DataType.Quantized>>>();
 const packedTagSerializer =
 	createCodec<DataType.Packed<{ first: { mode: "off" } | { mode: "on"; level: DataType.u8 }; flag: boolean }>>();
 
 // Per-component widths: `cell` stores a `Vector3`'s three components at a
 // width each, `screen` a `Vector2`'s two, and `placement` a `CFrame`'s
-// position, whose rotation stays an f32 triple.
+// position, whose rotation stays nine f32s.
 interface Narrowed {
 	cell: DataType.Vector3D<DataType.u8, DataType.i16, DataType.u24>;
 	placement: DataType.Transform<DataType.i16>;
@@ -196,11 +201,27 @@ interface Ranged {
 }
 const rangedSerializer = createCodec<Ranged>();
 
-const quantizedSerializer = createCodec<DataType.Quantized<CFrame>>();
-
 const tagsSerializer = createCodec<DataType.Packed<{ tags: Set<"c" | "a" | "b"> }>>();
 const lettersSerializer = createCodec<DataType.Packed<Set<"a" | "b" | "c" | "d" | "e" | "f" | "g" | "h" | "i">>>();
 const mixedSerializer = createCodec<DataType.Packed<Set<"x" | 2 | true>>>();
+
+// The nine f32s of the `Matrix` form, column by column: the X vector, the Y
+// vector, then the Z vector (Wire format 4.8 in docs/specs/wire-format.md).
+const F32_ONE = "0000803f";
+const F32_ZERO = "00000000";
+const IDENTITY = F32_ONE + string.rep(F32_ZERO, 3) + F32_ONE + string.rep(F32_ZERO, 3) + F32_ONE;
+// A rotation whose nine numbers all differ, so that no other order of them
+// writes the same bytes. Each is a whole number over 57.
+const TURNED =
+	"751653bf" +
+	"3f82fb3e" +
+	"24b88f3e" + // R00, R10, R20: -47, 28, 16
+	("24b88f3d" + "b498cebe" + "3a8b693f") + // R01, R11, R21: 4, -23, 52
+	("24b80f3f" + "319d453f" + "a6b3983e"); // R02, R12, R22: 32, 44, 17
+function turned(x: number, y: number, z: number): CFrame {
+	// The constructor takes the same numbers row by row.
+	return new CFrame(x, y, z, -47 / 57, 4 / 57, 32 / 57, 28 / 57, -23 / 57, 44 / 57, 16 / 57, 52 / 57, 17 / 57);
+}
 
 class BytesTest {
 	@Fact
@@ -485,33 +506,40 @@ class BytesTest {
 	}
 
 	@Fact
-	public pinsACFrameWithNoRotation(): void {
+	public pinsACFrame(): void {
+		// 3 x f32 position, then the rotation matrix, column by column, as 9 x f32.
+		const position = "0000803f" + "00000040" + "00004040";
+		Assert.equal(position + IDENTITY, hex(placementSerializer.serialize(new CFrame(1, 2, 3))));
+		Assert.equal(position + TURNED, hex(placementSerializer.serialize(turned(1, 2, 3))));
+	}
+
+	@Fact
+	public pinsAnAxisAngleWithNoRotation(): void {
 		// 3 x f32 position, then 3 x f32 axis * angle, which is zero with no
 		// rotation. A rotation is not pinned: its axis-angle form is not exact.
 		const position = "0000803f" + "00000040" + "00004040";
-		Assert.equal(position + string.rep("00", 12), hex(placementSerializer.serialize(new CFrame(1, 2, 3))));
+		Assert.equal(position + string.rep("00", 12), hex(axisAngleSerializer.serialize(new CFrame(1, 2, 3))));
 	}
 
 	@Fact
 	public pinsPerComponentWidths(): void {
 		// cell: u8 | i16 | u24, whose low u16 comes first | placement: 3 x i16
-		// position, then the rotation's 3 x f32, zero with no rotation |
-		// screen: i16 | u8.
+		// position, then the rotation's 9 x f32 | screen: i16 | u8.
 		const cell = "03" + "feff" + "030201";
 		const position = "0100" + "0200" + "0300";
 		const screen = "feff" + "c8";
 		const buffer = narrowedSerializer.serialize({
 			cell: new Vector3(3, -2, 0x010203),
-			placement: new CFrame(1, 2, 3),
+			placement: turned(1, 2, 3),
 			screen: new Vector2(-2, 200),
 		});
-		Assert.equal(cell + position + string.rep("00", 12) + screen, hex(buffer));
+		Assert.equal(cell + position + TURNED + screen, hex(buffer));
 	}
 
 	@Fact
 	public pinsThatDefaultedComponentWidthsMoveNoBytes(): void {
 		// The same values, and so the same bytes, `pinsFixedSizeDatatypes` and
-		// `pinsACFrameWithNoRotation` pin for the unbranded types.
+		// `pinsACFrame` pin for the unbranded types.
 		const cell = "0000003f" + "00000000" + "00000040";
 		const position = "0000803f" + "00000040" + "00004040";
 		const screen = "0000803f" + "000000c0";
@@ -520,7 +548,7 @@ class BytesTest {
 			placement: new CFrame(1, 2, 3),
 			screen: new Vector2(1, -2),
 		});
-		Assert.equal(cell + position + string.rep("00", 12) + screen, hex(buffer));
+		Assert.equal(cell + position + IDENTITY + screen, hex(buffer));
 	}
 
 	@Fact
@@ -542,6 +570,11 @@ class BytesTest {
 		// round: -24575.25, which rounds to -24575, 0xa001.
 		const folded = CFrame.fromAxisAngle(Vector3.yAxis, (math.pi * 5) / 4);
 		Assert.equal(string.rep("00", 12) + "0000" + "01a0" + "0000", hex(quantizedSerializer.serialize(folded)));
+		// A width before the form narrows the position, 3 x i16.
+		Assert.equal(
+			"0100" + "0200" + "0300" + "0020" + "0000" + "0000",
+			hex(narrowQuantizedSerializer.serialize(eighth)),
+		);
 	}
 
 	@Fact
@@ -585,6 +618,26 @@ class BytesTest {
 		Assert.equal("00" + "0000803f" + "00000040" + "00004040", header(new CFrame(1, 2, 3)));
 		// A half turn about Y: X along -X (code 1), Y along +Y (rank 0), so rotation 1 * 4 + 0.
 		Assert.equal("24", header(CFrame.Angles(0, math.pi, 0)));
+	}
+
+	@Fact
+	public pinsAPackedRotationInEachForm(): void {
+		// Rotation code 31, beside position code 1 and then 0, whose 3 x f32 come
+		// before the rotation. The rotation is in the form `Transform` gives it.
+		const position = "0000803f" + "00000040" + "00004040";
+		Assert.equal("3f" + TURNED, hex(packedPlacementSerializer.serialize(turned(0, 0, 0))));
+		Assert.equal("1f" + position + TURNED, hex(packedPlacementSerializer.serialize(turned(1, 2, 3))));
+		const eighth = CFrame.fromAxisAngle(Vector3.xAxis, math.pi / 4);
+		const quantized = "0020" + "0000" + "0000";
+		Assert.equal("3f" + quantized, hex(packedQuantizedSerializer.serialize(eighth)));
+		Assert.equal(
+			"1f" + position + quantized,
+			hex(packedQuantizedSerializer.serialize(eighth.add(new Vector3(1, 2, 3)))),
+		);
+		// The axis-angle's f32s are not exact, so only the bytes ahead of them are pinned.
+		const axisAngle = hex(packedAxisAngleSerializer.serialize(eighth.add(new Vector3(1, 2, 3))));
+		Assert.equal((1 + 12 + 12) * 2, axisAngle.size());
+		Assert.equal("1f" + position, axisAngle.sub(1, (1 + 12) * 2));
 	}
 
 	@Fact

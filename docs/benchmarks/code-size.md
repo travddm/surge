@@ -18,9 +18,10 @@ level 1; another compiler version can give another count.
 | ------------------------ | ----- | ------------ | ------------ | ------------ |
 | blink-benches (booleans) | 1319  | 648 (0.49×)  | 640 (0.49×)  | 2382 (1.81×) |
 | blink-benches (entities) | 1985  | 991 (0.50×)  | 986 (0.50×)  | 2933 (1.48×) |
-| cframes                  | 2264  | 637 (0.28×)  | 706 (0.31×)  | 3468 (1.53×) |
+| cframes                  | 2452  | 637 (0.26×)  | 706 (0.29×)  | 3468 (1.41×) |
+| cframes (axis-angle)     | 2378  | —            | —            | —            |
 | cframes (packed)         | 1511  | 677 (0.45×)  | 746 (0.49×)  | —            |
-| cframes (quantized)      | 2471  | —            | —            | —            |
+| cframes (quantized)      | 2526  | —            | —            | —            |
 | enum-heavy               | 2405  | 800 (0.33×)  | 795 (0.33×)  | 2901 (1.21×) |
 | guarded-union            | 2341  | 1115 (0.48×) | 1135 (0.48×) | 3875 (1.66×) |
 | id-set                   | 1608  | 631 (0.39×)  | 627 (0.39×)  | 2283 (1.42×) |
@@ -48,6 +49,6 @@ one module, so they have no cell above:
 
 | Column   | Module                                 | Bytes  |
 | -------- | -------------------------------------- | ------ |
-| baseline | `tests/src/bench/baseline/codecs.luau` | 23366  |
+| baseline | `tests/src/bench/baseline/codecs.luau` | 23686  |
 | blink    | `tests/src/bench/blink/server.luau`    | 111251 |
 | zap      | `tests/src/bench/zap/server.luau`      | 191861 |

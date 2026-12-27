@@ -1,6 +1,7 @@
 import type ts from "typescript";
 
 import { BrandComparison } from "./brand-comparison";
+import { componentWidths, reportRotationForm, transformField } from "./component-brands";
 import { isFixedDatatype } from "./datatypes";
 import type { GuardRecord, SurgeBrand } from "./detect";
 import {
@@ -15,10 +16,10 @@ import {
 	isGuardMarker,
 	isMapType,
 	isRobloxNominalType,
+	isRotationForm,
 	isSetType,
 } from "./detect";
 import type {
-	ComponentWidths,
 	ConstValue,
 	CountSpec,
 	Field,
@@ -27,9 +28,8 @@ import type {
 	NumWidth,
 	ObjectFieldEntry,
 	SetMember,
-	Vector2Widths,
 } from "./field";
-import { DEFAULT_COMPONENT_WIDTH, LENGTH_WIDTHS, WIDTH_LIMITS } from "./field";
+import { LENGTH_WIDTHS, WIDTH_LIMITS } from "./field";
 
 export interface WalkDiagnostic {
 	readonly message: string;
@@ -296,10 +296,11 @@ export class TypeWalker {
 				field = { kind: "blob" };
 				this.unwritten.add(field);
 			} else {
-				field =
-					inner && !this.addsProperties(type, inner.value)
-						? this.walkType(inner.value, node, packed)
-						: this.walkType(type, node, packed);
+				// `addsProperties` disregards what an intersection adds to a
+				// primitive, so a form of a rotation is looked for on its own.
+				const whole =
+					inner === undefined || isRotationForm(this.checker, type) || this.addsProperties(type, inner.value);
+				field = this.walkType(whole ? type : inner.value, node, packed);
 			}
 		} else {
 			field = this.walkType(type, node, packed);
@@ -442,9 +443,8 @@ export class TypeWalker {
 	 * over ({@link BrandComparison.reshapesBrand}). The brand would encode
 	 * `base` as it is, and a guard would be given a value that is not a `base`.
 	 * A brand that wraps its argument, and `Guarded`, take the mapped type
-	 * inside them, except `Quantized`, whose argument must be a `CFrame`. A
-	 * brand that fixes its value type, as `Vector3D` and `Range` do, has no
-	 * place for it.
+	 * inside them. A brand that fixes its value type, as `Vector3D` and
+	 * `Range` do, has no place for it.
 	 */
 	private reportReshapedBrand(type: ts.Type, brand: string, base: ts.Type, node: ts.Node): void {
 		const checker = this.checker;
@@ -534,6 +534,15 @@ export class TypeWalker {
 			return { kind: "blob" };
 		}
 
+		// A form of `Transform`'s rotation, before anything reads it as an object
+		// or as a brand: a union of forms is one with a tag, to the union rows.
+		if (isRotationForm(checker, type)) {
+			reportRotationForm(checker, type, (message) => this.report(message, node));
+			const blob: Field = { kind: "blob" };
+			this.unwritten.add(blob);
+			return blob;
+		}
+
 		// `DataType.*` brands are detected by alias identity (detect.ts),
 		// independent of the structural checks below, so they must be checked
 		// before anything else can misclassify them (a plain `number & {...}`
@@ -566,21 +575,20 @@ export class TypeWalker {
 			return this.walkGuarded(type, packed, () => this.walkExact(surgeBrand.args, node, packed));
 		}
 		if (surgeBrand?.name === "Vector2D") {
-			const components = this.componentWidths("Vector2D", 2, surgeBrand.args, node);
+			const components = componentWidths("Vector2D", 2, surgeBrand.args, (message) => this.report(message, node));
 			return components === undefined ? { kind: "vector2" } : { kind: "vector2", components };
 		}
 		if (surgeBrand?.name === "Vector3D") {
-			const components = this.componentWidths("Vector3D", 3, surgeBrand.args, node);
+			const components = componentWidths("Vector3D", 3, surgeBrand.args, (message) => this.report(message, node));
 			return components === undefined ? { kind: "vector3" } : { kind: "vector3", components };
 		}
 		if (surgeBrand?.name === "Transform") {
-			return this.walkTransform(surgeBrand.args, node, packed);
+			return transformField(this.typescript, checker, surgeBrand.args, packed, (message) =>
+				this.report(message, node),
+			);
 		}
 		if (surgeBrand?.name === "Range") {
 			return this.walkRange(surgeBrand.args, node);
-		}
-		if (surgeBrand?.name === "Quantized") {
-			return this.walkQuantized(surgeBrand.args, node, packed);
 		}
 		if (surgeBrand && NUM_BRAND_WIDTHS.has(surgeBrand.name)) {
 			return { kind: "num", width: surgeBrand.name as NumWidth };
@@ -1301,128 +1309,6 @@ export class TypeWalker {
 		}
 	}
 
-	// ---- DataType.Vector2D<X, Y> / Vector3D<X, Y, Z> / Transform<X, Y, Z> --
-
-	/**
-	 * The widths the `count` components of a `Vector2` or a `Vector3`, or of a
-	 * `CFrame`'s position, are stored at. An argument left off defaults to the
-	 * first one and the first to `f32`, exactly as the brands themselves
-	 * declare (`Y extends Width = X, Z extends Width = X`).
-	 *
-	 * All at the default is recorded as no widths at all rather than as
-	 * `f32`s, so a fully defaulted brand walks to the very same field the
-	 * unbranded type does -- rule 4 of DataType brands in
-	 * docs/coding-standards.md, checkable on the IR and not
-	 * only on the bytes. A bad width reports and is dropped, which leaves the
-	 * same field and the diagnostic to explain it. `f64` is a bad width here:
-	 * all three types hold `f32` components, so it would only add bytes.
-	 */
-	private componentWidths(
-		brand: string,
-		count: 2,
-		args: readonly ts.Type[],
-		node: ts.Node,
-	): Vector2Widths | undefined;
-	private componentWidths(
-		brand: string,
-		count: 3,
-		args: readonly ts.Type[],
-		node: ts.Node,
-	): ComponentWidths | undefined;
-	private componentWidths(
-		brand: string,
-		count: 2 | 3,
-		args: readonly ts.Type[],
-		node: ts.Node,
-	): readonly NumWidth[] | undefined {
-		const parsed: NumWidth[] = [];
-		for (let i = 0; i < count; i += 1) {
-			const argument = args[i];
-			if (argument === undefined) {
-				parsed.push(parsed[0] ?? DEFAULT_COMPONENT_WIDTH);
-				continue;
-			}
-			const width = getDataTypeBrand(argument);
-			if (width === undefined || !NUM_BRAND_WIDTHS.has(width)) {
-				this.report(
-					`"DataType.${brand}"'s component widths must each be one of the "DataType" number widths` +
-						`${width === undefined ? "" : `, not "DataType.${width}"`}.`,
-					node,
-				);
-				return undefined;
-			}
-			if (width === "f64") {
-				this.report(
-					`"DataType.f64" is not a component width of "DataType.${brand}": a Vector2, a Vector3 and a ` +
-						`CFrame hold f32 components, so an f64 one writes 4 bytes more and keeps nothing more -- use ` +
-						`"DataType.f32", or leave the width off.`,
-					node,
-				);
-				return undefined;
-			}
-			parsed.push(width as NumWidth);
-		}
-		return parsed.every((width) => width === DEFAULT_COMPONENT_WIDTH) ? undefined : parsed;
-	}
-
-	/**
-	 * `DataType.Transform<X, Y, Z>` sets the widths of a `CFrame`'s position.
-	 * The rotation is not its business: it stays an f32 axis-angle triple, as
-	 * Wire format 7.1 in docs/specs/wire-format.md states.
-	 *
-	 * Inside `Packed<T>` there is nothing to set. That `CFrame` goes through
-	 * `writePackedCFrame`, whose header decides whether a position is written
-	 * at all and writes it at one layout when it is, so a width other than the
-	 * default is reported rather than silently dropped.
-	 */
-	private walkTransform(args: readonly ts.Type[], node: ts.Node, packed: boolean): Field {
-		const position = this.componentWidths("Transform", 3, args, node);
-		if (position === undefined) {
-			return packed ? { kind: "cframe", packed: true } : { kind: "cframe" };
-		}
-		if (packed) {
-			this.report(
-				`"DataType.Transform" has nothing to set on a CFrame inside "DataType.Packed" -- the packed ` +
-					`form writes the position through a runtime function, at a layout of its own, and only when ` +
-					`its header does not already give it.`,
-				node,
-			);
-			return { kind: "cframe", packed: true };
-		}
-		return { kind: "cframe", position };
-	}
-
-	/**
-	 * `DataType.Quantized<T>` writes a `CFrame`'s rotation as three i16s
-	 * instead of three f32s, and leaves its position to `T`, which may be a
-	 * `Transform`. Inside `Packed<T>` the rotation goes through
-	 * `writePackedCFrame` instead, so there is nothing for it to set.
-	 */
-	private walkQuantized(args: readonly ts.Type[], node: ts.Node, packed: boolean): Field {
-		const [innerType] = args;
-		if (!innerType) {
-			return { kind: "blob" };
-		}
-		const field = this.walk(innerType, node, packed);
-		if (field.kind !== "cframe") {
-			if (this.unwritten.has(field)) {
-				return field;
-			}
-			this.report(`"DataType.Quantized" applies to a CFrame, and "${field.kind}" is not one.`, node);
-			return field;
-		}
-		if (field.packed) {
-			this.report(
-				`"DataType.Quantized" has nothing to set on a CFrame inside "DataType.Packed" -- the packed ` +
-					`form writes the rotation through a runtime function, and only when its header does not ` +
-					`already give it.`,
-				node,
-			);
-			return field;
-		}
-		return { ...field, quantized: true };
-	}
-
 	// ---- DataType.Range<Min, Max, W> --------------------------------------
 
 	/**
@@ -1823,7 +1709,11 @@ export class TypeWalker {
 		const objectLike = constituents.filter(
 			(t) => this.dataProperties(t).length > 0 && !this.checker.isTupleType(t) && !this.checker.isArrayType(t),
 		);
-		if (walked.length === 0 && objectLike.length === constituents.length) {
+		// `buildTaggedUnion` reads the variants' properties without walking the
+		// variants, so a union with a form of a rotation on one goes on to the
+		// walk of each constituent, which reports it.
+		const carriesForm = constituents.some((t) => isRotationForm(this.checker, t));
+		if (walked.length === 0 && objectLike.length === constituents.length && !carriesForm) {
 			const discriminant = this.findDiscriminant(objectLike, node);
 			if (discriminant) {
 				return this.buildTaggedUnion(objectLike, discriminant, node, packed, shared);

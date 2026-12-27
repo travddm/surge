@@ -67,13 +67,14 @@ have to invent an answer:
 1. A brand is `T & { readonly _surge_<name>?: ... }`. It erases to `T`, so an
    unbranded value still assigns to a branded field.
 2. Parameters are types, never values. A width is one of the width brands,
-   except that `Range`'s width may be `number`, for the narrowest one; a
+   except that `Range`'s width may be `number`, for the narrowest one; a form,
+   as `Transform`'s `R`, is a marker type, an object type that no value has; a
    count or a bound is a number literal type; and a name, as `Guarded`'s
    `K`, is one string literal type.
 3. The first parameter is the value type, and configuration follows it. A
    brand that fixes its own value type, as `Vector2D<X, Y>`,
-   `Vector3D<X, Y, Z>`, `Transform<X, Y, Z>` and `Range<Min, Max, W>` do, takes configuration
-   only, and so is never the outer brand of a composition.
+   `Vector3D<X, Y, Z>`, `Transform<X, Y, Z, R>` and `Range<Min, Max, W>` do,
+   takes configuration only, and so is never the outer brand of a composition.
 4. A configuration parameter has a default wherever one value encodes exactly
    what the unbranded type encodes, and a brand with all of its defaults
    encodes that. This keeps every buffer `bytes.spec.ts` pins unchanged as a

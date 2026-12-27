@@ -22,8 +22,11 @@ import { fbsPackedSerializer } from "../codecs/cframes/fbs-packed";
 import { flamework2Serializer } from "../codecs/cframes/flamework2";
 import { serioSerializer } from "../codecs/cframes/serio";
 import { serioPackedSerializer } from "../codecs/cframes/serio-packed";
-import type { QuantizedTransforms, Transforms } from "../codecs/cframes/shapes";
+import type { AxisAngleTransforms, QuantizedTransforms, Transforms } from "../codecs/cframes/shapes";
 import { serializer } from "../codecs/cframes/surge";
+import { axisAngleSerializer } from "../codecs/cframes/surge-axis-angle";
+import { checkedAxisAngleSerializer } from "../codecs/cframes/surge-axis-angle-checked";
+import { cursorAxisAngleSerializer } from "../codecs/cframes/surge-axis-angle-cursor";
 import { checkedSerializer } from "../codecs/cframes/surge-checked";
 import { cursorSerializer } from "../codecs/cframes/surge-cursor";
 import { packedSerializer } from "../codecs/cframes/surge-packed";
@@ -69,7 +72,7 @@ for (const _ of $range(1, COUNT)) {
 
 export const cframeArray: Fixture = {
 	name: "CFrame array",
-	note: `${COUNT} arbitrary rotations, unpacked: position plus axis-angle`,
+	note: `${COUNT} arbitrary rotations, unpacked: position plus rotation matrix`,
 	entries: [
 		defineEntry<Transforms>("surge", { list: arbitrary }, surgeAdapter(serializer)),
 		defineEntry<Transforms>("surge (cursor)", { list: arbitrary }, cursorAdapter(cursorSerializer)),
@@ -109,7 +112,7 @@ export const cframeArrayPackedAligned: Fixture = {
 
 export const cframeArrayPackedArbitrary: Fixture = {
 	name: "CFrame array (packed, arbitrary)",
-	note: `${COUNT} arbitrary rotations in \`Packed<T>\`: header byte, position, and axis-angle`,
+	note: `${COUNT} arbitrary rotations in \`Packed<T>\`: header byte, position, and rotation matrix`,
 	entries: [
 		defineEntry<DataType.Packed<Transforms>>("surge", { list: arbitrary }, surgeAdapter(packedSerializer)),
 		defineEntry<DataType.Packed<Transforms>>(
@@ -127,9 +130,29 @@ export const cframeArrayPackedArbitrary: Fixture = {
 	],
 };
 
+export const cframeArrayAxisAngle: Fixture = {
+	name: "CFrame array (axis-angle)",
+	note: `${COUNT} arbitrary rotations in \`Transform<AxisAngle>\`: position plus a rotation of three f32`,
+	entries: [
+		defineEntry<AxisAngleTransforms>("surge", { list: arbitrary }, surgeAdapter(axisAngleSerializer)),
+		defineEntry<AxisAngleTransforms>(
+			"surge (cursor)",
+			{ list: arbitrary },
+			cursorAdapter(cursorAxisAngleSerializer),
+		),
+		defineEntry<AxisAngleTransforms>(
+			"surge (readChecks)",
+			{ list: arbitrary },
+			surgeAdapter(checkedAxisAngleSerializer),
+		),
+		defineEntry<Transforms>("fbs", { list: arbitrary }, fbsAdapter(fbsSerializer)),
+		defineEntry<Transforms>("serio", { list: arbitrary }, serioAdapter(serioSerializer)),
+	],
+};
+
 export const cframeArrayQuantized: Fixture = {
 	name: "CFrame array (quantized)",
-	note: `${COUNT} arbitrary rotations in \`Quantized<CFrame>\`: position plus a rotation of three i16`,
+	note: `${COUNT} arbitrary rotations in \`Transform<Quantized>\`: position plus a rotation of three i16`,
 	entries: [
 		defineEntry<QuantizedTransforms>("surge", { list: arbitrary }, surgeAdapter(quantizedSerializer)),
 		defineEntry<QuantizedTransforms>(

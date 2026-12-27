@@ -58,7 +58,7 @@ between the two ways to enable it below, so its design pass chooses.
   emitter writes from, so two types that walk to the same tree write the same
   bytes, and its order is already deterministic (Wire format 10.1). Include
   every property that changes a byte: each kind, width, count width or exact
-  count, component width, the `packed` and `quantized` flags, literal values
+  count, component width, a `cframe`'s `rotation`, the `packed` flag, literal values
   in canonical order, enum names and member lists, property names and whether
   each key is numeric, union variants in order, and the tag key.
 - **Leave out what does not change a byte.** `helperName` is a generated

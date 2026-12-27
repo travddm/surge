@@ -108,18 +108,19 @@ This document holds what is still open.
 
 ## What
 
-**The per-call gap to hand-written Luau.** On the flat struct, the nested
-object and the `CFrame` array, surge's encode and decode are within the band
-that two runs of unchanged code disagree by
-([size-and-read-locals.md](../research/size-and-read-locals.md)), except the
-`CFrame` array's decode, where the hand-written codec is ahead
+**The per-call gap to hand-written Luau.** On the flat struct and the nested
+object, surge's encode and decode are within the band that two runs of
+unchanged code disagree by
+([size-and-read-locals.md](../research/size-and-read-locals.md)). On the
+`CFrame` array it is to be measured again: the runs cited here timed it in
+the `AxisAngle` form, and it writes `Matrix`. In the `AxisAngle` form its
+encode was within that band, and the hand-written codec was ahead on its
+decode
 ([baseline-cframe-read.md](../research/baseline-cframe-read.md)). The one
-difference left in that read is the `Vector3` surge reads the rotation
-into, where the hand-written codec holds three numbers; three numbers
-would take two more locals than 5.5 counts for a `cframe`. That read is
-today's axis-angle form, which [transform-rotation.md](transform-rotation.md)
-keeps as `AxisAngle`; its `Matrix` default reads no `Vector3`, so the
-row is measured again in that form. The gap had
+difference in that read is the `Vector3` surge reads the rotation into, where
+the hand-written codec held three numbers; three numbers would take two more
+locals than 5.5 counts for a `cframe` of that form. The `Matrix` form reads
+no `Vector3`. The gap had
 a part paid once per call and a part paid per element
 ([generated-code-against-hand-written.md](../research/generated-code-against-hand-written.md)
 and its correction), and the papers listed above measured each change that
@@ -217,6 +218,18 @@ byte order either way.
   tuples row, which has no rest; the tuples with a rest row is where this
   would be measured.
 
+**Buffer vector calls.** Roblox's `buffer.writevectorf32x3` and
+`buffer.readvectorf32x3` move three `f32`s in one call. Three encodings already
+hold such triples, so adopting the calls changes no byte: a `Vector3`, a
+`CFrame`'s position, and the three columns of a `CFrame`'s matrix, which
+`CFrame.fromMatrix` rebuilds. Each can adopt them on its own, inside
+`Packed<T>` too. A component of another width keeps its own call. In a probe
+interpreted by Studio they about halved the time of a `Vector3` and of a
+`CFrame` ([rotation-forms.md](../research/rotation-forms.md)). A `CFrame`'s
+write would also hold fewer locals than the thirteen Transformer 5.5 counts.
+Two things block it: `@rbxts/types` 1.0.966 does not declare the calls, and
+Lune 0.10.5, which runs the round-trip suite, does not have them.
+
 **Smaller items.** The scratch buffer only grows, so one large
 payload pins its memory for the module's lifetime. A change that shrinks it
 must leave it at least the 64 bytes it is created with: a reservation known
@@ -284,14 +297,14 @@ its own run against a reference taken in the same session, scoped as
 [testing.md](../testing.md#benchmarks) requires, and read against the
 untouched libraries in the same runs as controls. The
 per-call gap is closed on the flat struct, the nested object, the `CFrame`
-array's encode, the packed toggles, the leaderboard, the tree, the instance
+array's encode in the `AxisAngle` form, the packed toggles, the leaderboard, the tree, the instance
 references, the tagged union, the tuples and the nested arrays.
 Everything else is small, or has had a row to be measured on only since the
 catalog gained the tuples with a rest and the sequences (Benchmark harness
 3.1 in [specs/benchmark-harness.md](../specs/benchmark-harness.md)).
 
 The items with a row come after the planned changes to the bytes, which
-change the `CFrame` read and the paths a packed object takes, and before the
+change the paths a packed object takes, and before the
 first release, which records the speed tier on its code
 ([README.md](README.md)). No item changes a byte, so an item the release
 does not take stays open here for a later release.

@@ -43,10 +43,12 @@ and `mise run format:fix` also cover surge and the root files:
 
 - `src/walk.ts` turns a TypeScript type into a `Field` tree, and
   `src/field.ts` defines the tree. `src/brand-comparison.ts` compares a
-  mapped type over a brand with the brand's base. `src/emit/` turns the tree into
-  statements, one module per concern; `src/field.ts` lists every switch a new
-  kind needs. `src/index.ts` finds call sites and reads their options, and
-  `src/detect.ts` recognizes surge's factories and brands.
+  mapped type over a brand with the brand's base, and
+  `src/component-brands.ts` reads the arguments of `Vector2D`, `Vector3D` and
+  `Transform`. `src/emit/` turns the tree into statements, one module per
+  concern; `src/field.ts` lists every switch a new kind needs. `src/index.ts`
+  finds call sites and reads their options, and `src/detect.ts` recognizes
+  surge's factories and brands.
 - The Jest suites under `test/` compile their fixtures against surge's own
   declarations in `packages/surge/src/`, which `test/harness.ts` maps to
   `@rbxts/surge` and `@rbxts/surge/abi`. Only the tests read them: this

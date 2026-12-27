@@ -9,8 +9,10 @@ import {
 	COMPONENT_NAMES,
 	CURSOR,
 	DEFAULT_COMPONENTS,
+	ENGINE_ANGLE_MAX,
+	ENGINE_ANGLE_MIN,
 	LONG_COUNT_MARKER,
-	PACKED_CFRAME_MAX_BYTES,
+	MATRIX_COLUMNS,
 	QUANTIZED_ROTATION_SCALE,
 	U16_COUNT_MAX,
 	WIDTH_BYTES,
@@ -30,6 +32,8 @@ import {
 	isAllPackedBits,
 	joinedRunBytes,
 	packedBits,
+	packedCFrameMaxBytes,
+	rotationWidths,
 	runLocals,
 	tagKeyOf,
 	vectorComponents,
@@ -64,7 +68,7 @@ function writeKind(ctx: EmitContext, field: Field, value: ts.Expression, out: ts
 		case "color3":
 			return writeColor3(ctx, value, out);
 		case "cframe":
-			return field.packed ? writePackedCFrame(ctx, value, out) : writeCFrame(ctx, field, value, out);
+			return field.packed ? writePackedCFrame(ctx, field, value, out) : writeCFrame(ctx, field, value, out);
 		case "colorSequence":
 			return writeSequence(ctx, value, "ColorSequence", out);
 		case "numberSequence":
@@ -505,12 +509,17 @@ function writeVector(
 
 /**
  * The packed form branches on the value, so it is a runtime function
- * (cframe.ts in @rbxts/surge) and not inlined code. It writes 1, 13 or
- * 25 bytes: reserve the largest, then pull the cursor back to what it
- * actually used. Reserving first is what guarantees the room.
+ * (cframe.ts in @rbxts/surge) and not inlined code. Its size depends on the
+ * value: reserve the largest the field's form can take, then pull the cursor
+ * back to what it actually used. Reserving first is what guarantees the room.
  */
-function writePackedCFrame(ctx: EmitContext, value: ts.Expression, out: ts.Statement[]): void {
-	const { buf, pos, statements } = ctx.destructureAlloc("alloc", PACKED_CFRAME_MAX_BYTES);
+function writePackedCFrame(
+	ctx: EmitContext,
+	field: Extract<Field, { kind: "cframe" }>,
+	value: ts.Expression,
+	out: ts.Statement[],
+): void {
+	const { buf, pos, statements } = ctx.destructureAlloc("alloc", packedCFrameMaxBytes(field));
 	out.push(...statements);
 	out.push(
 		ctx.assign(
@@ -518,7 +527,7 @@ function writePackedCFrame(ctx: EmitContext, value: ts.Expression, out: ts.State
 			ctx.factory.createBinaryExpression(
 				pos,
 				ctx.ts_.SyntaxKind.PlusToken,
-				ctx.call("writePackedCFrame", [buf, pos, value]),
+				ctx.call(`writePacked${field.rotation ?? "Matrix"}`, [buf, pos, value]),
 			),
 		),
 	);
@@ -780,18 +789,40 @@ function writeComponents(
 	let offset = 0;
 	widths.forEach((width, i) => {
 		const component = COMPONENT_NAMES[i];
-		let read: ts.Expression = f.createPropertyAccessExpression(value, component);
-		// Under `writeChecks`, a component of an integer width is bound and
-		// compared with what the width holds, as a number is (Transformer 5.14).
-		const range = ctx.writeChecks ? widthRange(width) : undefined;
-		if (range !== undefined) {
-			const bound = bindLocal(ctx, component.toLowerCase(), read, out);
-			checkRange(ctx, range, bound, widthMessage("component", width), out);
-			read = bound;
-		}
-		out.push(...ctx.writeNumberAt(width, slot.buf, ctx.at(slot, offset), read));
+		const read = f.createPropertyAccessExpression(value, component);
+		// Under `writeChecks`, a component of an integer width is bound, so
+		// that the check and the write read it once.
+		const checked = ctx.writeChecks && widthRange(width) !== undefined;
+		writeComponent(
+			ctx,
+			checked ? bindLocal(ctx, component.toLowerCase(), read, out) : read,
+			width,
+			slot,
+			offset,
+			out,
+		);
 		offset += WIDTH_BYTES[width];
 	});
+}
+
+/**
+ * Writes one component `offset` bytes into `slot`. Under `writeChecks`, one
+ * of an integer width is compared with what the width holds first, as a
+ * number is (Transformer 5.14), so `read` is a local there.
+ */
+function writeComponent(
+	ctx: EmitContext,
+	read: ts.Expression,
+	width: NumWidth,
+	slot: Slot,
+	offset: number,
+	out: ts.Statement[],
+): void {
+	const range = ctx.writeChecks ? widthRange(width) : undefined;
+	if (range !== undefined) {
+		checkRange(ctx, range, read, widthMessage("component", width), out);
+	}
+	out.push(...ctx.writeNumberAt(width, slot.buf, ctx.at(slot, offset), read));
 }
 
 function writeColor3(ctx: EmitContext, color: ts.Expression, out: ts.Statement[]): void {
@@ -823,21 +854,73 @@ function writeColor3(ctx: EmitContext, color: ts.Expression, out: ts.Statement[]
 	});
 }
 
-function writeCFrame(
+// What `GetComponents` returns, in its order: the position, then the rotation
+// matrix row by row. The bytes hold the matrix column by column.
+const MATRIX_NAMES = ["x", "y", "z", "r00", "r01", "r02", "r10", "r11", "r12", "r20", "r21", "r22"];
+
+/**
+ * Writes a `CFrame` in the `Matrix` form: the twelve numbers of one
+ * `GetComponents` call, the first three at the position's widths, and the
+ * rotation's nine in the order of `MATRIX_COLUMNS`.
+ */
+function writeMatrix(
 	ctx: EmitContext,
 	field: Extract<Field, { kind: "cframe" }>,
 	value: ts.Expression,
 	out: ts.Statement[],
 ): void {
 	const f = ctx.factory;
+	const { buf, pos, statements } = ctx.destructureAlloc("alloc", cframeBytes(field));
+	out.push(...statements);
+	const numbers = MATRIX_NAMES.map((name) => ctx.fresh(name));
+	out.push(
+		f.createVariableStatement(
+			undefined,
+			f.createVariableDeclarationList(
+				[
+					f.createVariableDeclaration(
+						f.createArrayBindingPattern(
+							numbers.map((number) => f.createBindingElement(undefined, undefined, number)),
+						),
+						undefined,
+						undefined,
+						f.createCallExpression(f.createPropertyAccessExpression(value, "GetComponents"), undefined, []),
+					),
+				],
+				ctx.ts_.NodeFlags.Const,
+			),
+		),
+	);
+	const position = numbers.slice(0, 3);
+	const rotation = numbers.slice(3);
+	const written = [...position, ...MATRIX_COLUMNS.map((index) => rotation[index])];
+	let offset = 0;
+	[...componentsOf(field.position), ...rotationWidths(field)].forEach((width, i) => {
+		writeComponent(ctx, written[i], width, { buf, pos, offset: 0 }, offset, out);
+		offset += WIDTH_BYTES[width];
+	});
+}
+
+/** Writes a `CFrame` outside `Packed<T>`: its position, then its rotation in the field's form. */
+function writeCFrame(
+	ctx: EmitContext,
+	field: Extract<Field, { kind: "cframe" }>,
+	value: ts.Expression,
+	out: ts.Statement[],
+): void {
+	if (field.rotation === undefined) {
+		writeMatrix(ctx, field, value, out);
+		return;
+	}
+	const f = ctx.factory;
 	const widths = componentsOf(field.position);
 	const positionBytes = componentBytes(widths);
 	// One reservation for both halves. `ToAxisAngle` and `Vector3.mul`
 	// sit between the two writes, and neither can grow the scratch
 	// buffer, so `buf` is still the buffer `alloc` handed back when the
-	// rotation is written. Taking the rotation from `GetComponents` instead,
-	// and converting the matrix in Luau, wrote slower
-	// (docs/research/enum-and-cframe-rows.md).
+	// rotation is written. Taking every axis-angle from `GetComponents`, by
+	// converting the matrix in Luau, wrote slower
+	// (docs/research/enum-and-cframe-rows.md), so only the angles that need it do.
 	const { buf, pos, statements } = ctx.destructureAlloc("alloc", cframeBytes(field));
 	out.push(...statements);
 	// Read once rather than once per component: `Position` is a property of
@@ -868,37 +951,34 @@ function writeCFrame(
 	);
 	const rv = ctx.fresh("rv");
 	const rotationSlot = { buf, pos, offset: positionBytes };
-	if (!field.quantized) {
-		out.push(
-			ctx.constStatement(
-				rv,
-				f.createCallExpression(f.createPropertyAccessExpression(axis, "mul"), undefined, [angle]),
-			),
-		);
+	// The engine's axis times its angle, or the runtime's own near no turn and
+	// near a half turn, where the engine's is wrong. Either is at most pi long.
+	const syntax = ctx.ts_.SyntaxKind;
+	const vector = f.createConditionalExpression(
+		f.createLogicalAnd(
+			f.createBinaryExpression(angle, syntax.GreaterThanToken, ctx.num(ENGINE_ANGLE_MIN)),
+			f.createBinaryExpression(angle, syntax.LessThanToken, ctx.num(ENGINE_ANGLE_MAX)),
+		),
+		undefined,
+		f.createCallExpression(f.createPropertyAccessExpression(axis, "mul"), undefined, [angle]),
+		undefined,
+		ctx.call("rotationVector", [value]),
+	);
+	if (field.rotation === "AxisAngle") {
+		out.push(ctx.constStatement(rv, vector));
 		writeComponents(ctx, rv, DEFAULT_COMPONENTS, rotationSlot, out);
 		return;
 	}
-	// The angle is folded into [-pi, pi], which turns the same rotation the
-	// other way round the axis, so that no component is larger than pi and the
-	// scale maps each onto an i16. Rounded, not truncated, which halves the error.
-	const syntax = ctx.ts_.SyntaxKind;
-	const turn = f.createConditionalExpression(
-		f.createBinaryExpression(angle, syntax.GreaterThanToken, ctx.num(Math.PI)),
-		undefined,
-		f.createBinaryExpression(angle, syntax.MinusToken, ctx.num(2 * Math.PI)),
-		undefined,
-		angle,
-	);
+	// The scale maps a component onto an i16. Rounded, not truncated, which
+	// halves the error.
 	out.push(
 		ctx.constStatement(
 			rv,
-			f.createCallExpression(f.createPropertyAccessExpression(axis, "mul"), undefined, [
-				f.createBinaryExpression(
-					f.createParenthesizedExpression(turn),
-					syntax.AsteriskToken,
-					ctx.num(QUANTIZED_ROTATION_SCALE),
-				),
-			]),
+			f.createCallExpression(
+				f.createPropertyAccessExpression(f.createParenthesizedExpression(vector), "mul"),
+				undefined,
+				[ctx.num(QUANTIZED_ROTATION_SCALE)],
+			),
 		),
 	);
 	const rounded = (component: string) =>
