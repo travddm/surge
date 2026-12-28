@@ -13,9 +13,23 @@ a direct property of an object. A `bool`, an `optional` or a tag anywhere
 else, such as an array's element, keeps its byte.
 
 `Packed<T>` keeps the two encodings that are not always smaller than the form
-they replace: the packed `cframe` of 8.6 and the `bitSet` of 8.8. A shape
-inside `Packed<T>` writes the same bytes as before. A shape outside it
-changes wherever an object has one of the three kinds of property above.
+they replace: the packed `cframe` of 8.6 and the `bitSet` of 8.8.
+
+Two more kinds of property become bits, inside `Packed<T>` as well as
+outside it:
+
+- A `literal` of two values, such as `"left" | "right"`, is one bit, its
+  index. `flag?: true` is such a `literal`, of `true` and `undefined`.
+- An `optional` two-variant `taggedUnion`, such as `state?: A | B`, is two
+  bits, its presence and its tag. Today its tag is a byte after the bit.
+
+A two-item `enum` and a two-variant `guardedUnion` keep their byte. So does
+a `literal` or an `enum` of more values, which would take a field of several
+bits.
+
+A shape changes wherever an object has one of these properties and writes a
+byte for it today. The spare bits of a region stay unchecked under
+`readChecks`.
 
 ## Why
 
@@ -55,29 +69,38 @@ Not in this change:
 
 - An object with a packed region already keeps the exact size of Transformer
   5.20, and the shared reservation of Transformer 5.5 where the region holds
-  only `boolean`s ([specs/transformer.md](../specs/transformer.md)).
+  only `boolean`s ([specs/transformer.md](../specs/transformer.md)). An array
+  that a loop would size keeps the scratch buffer where its elements hold a
+  tag bit, since the loop measured slower there
+  ([research/tag-bits-sized-ahead.md](../research/tag-bits-sized-ahead.md)).
+  With a tag bit in every such object, those arrays leave the loop they take
+  today outside `Packed<T>`.
 - `packedBits` and `isAllPackedBits` in
   `packages/rbxts-transformer-surge/src/emit/layout.ts` take every direct
-  `bool`, `optional` and two-variant `taggedUnion` property, and the `packed`
+  `bool`, `optional`, two-variant `taggedUnion` and two-value `literal`
+  property, and the tag an `optional` holds, and the `packed`
   flag leaves those three kinds in `field.ts`. The walk's `packed` parameter
   remains for `cframe` and `bitSet`.
 - Every other read of that flag takes the bit from `packedBits` instead: the
   write of a property in `emit/write.ts`, and `minBytes` in `emit/layout.ts`,
   which must not count a byte that a bit replaces. `minBytes` leaves the
-  region out today, so with a region in every object, `readChecks` bounds
-  each object with a `bool` lower than it can until the region is counted.
-- Wire format 4.3, 5.1, 5.5, 8.1 to 8.5 and 9.3 state the region for every
-  object, and Transformer 4.1's `Packed<T>` row, 5.5, 5.20, 5.24 and 5.25,
-  and Runtime API 5.3, follow. [data-types.md](../data-types.md)'s Packing
+  region out today, so an array of objects that hold only bits is bounded by
+  the cap on elements that read no bytes, and a few hostile bytes make
+  `readChecks` create a table of up to 2^24 slots. With a region in every
+  object, `minBytes` must count it.
+- Wire format 4.3, 5.1, 5.5, 5.6, 8.1 to 8.5 and 9.3 state the region for
+  every object, and Transformer 4.1's `Packed<T>` row, 5.5, 5.19, 5.20, 5.23
+  to 5.25 and 5.32, and Runtime API 5.3, follow. [data-types.md](../data-types.md)'s Packing
   section keeps only the `cframe` and the `bitSet`,
   [supported-types.md](../supported-types.md)'s `boolean` and optional rows
-  drop "inside `Packed<T>`", and `Packed`'s JSDoc in `packages/surge/src/data-type.ts`
+  drop "inside `Packed<T>`", [performance.md](../performance.md) no longer
+  offers `Packed<T>` for them, and `Packed`'s JSDoc in `packages/surge/src/data-type.ts`
   follows.
 - `bytes.spec.ts` pins the region outside `Packed<T>`, `mise run bench:size`
   re-records the size table, and `mise run bench:code` the code-size table.
   In the catalog, surge's `toggles (unpacked)` row writes the packed bytes;
   the row stays for the other libraries' columns, and its description
   changes.
-- Open: a two-value `literal`, such as `"left" | "right"`, could be one bit
-  of the region as a two-variant tag is. A `literal` or `enum` of more values
-  would take a field of several bits, which is a wire-format rule of its own.
+- Open: an optional two-value `literal`, such as `side?: "left" | "right"`,
+  is a `literal` of three values today, `undefined` the last, and writes a
+  byte. It could be two bits, as an `optional` `bool` is.

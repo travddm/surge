@@ -779,6 +779,10 @@ describe("transform generated code", () => {
 		],
 		[
 			"unions whose tags are packed bits",
+			'type U = { k: "a" } | { k: "b"; text: string; at: DataType.i16 }; type T = DataType.Packed<{ one: U; two: U }>;',
+		],
+		[
+			"unions whose tags are packed bits, one in a list",
 			'type U = { k: "a" } | { k: "b"; text: string; at: DataType.i16 }; type T = DataType.Packed<{ one: U; two: U; list: { of: U }[] }>;',
 		],
 		[

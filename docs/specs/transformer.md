@@ -1,7 +1,7 @@
 # Transformer specification
 
 Status: current
-Applies to: commit `d4267e0` (no tagged release yet)
+Applies to: commit `2402c7e` (no tagged release yet)
 
 ## 1. Scope
 
@@ -616,6 +616,12 @@ and faster on an array of objects that hold a string
 ([research/object-array-loop-sizing.md](../research/object-array-loop-sizing.md))
 and on an array of arrays
 ([research/array-of-arrays-loop.md](../research/array-of-arrays-loop.md)).
+So does an `array` that takes the loop and whose elements hold, at any depth,
+an object with a `taggedUnion`'s tag as a bit of its packed region: the loop
+measured slower than the scratch buffer there too
+([research/tag-bits-sized-ahead.md](../research/tag-bits-sized-ahead.md)). An
+`array` whose elements are of a constant size takes no loop and is sized,
+whatever its elements hold.
 Ahead of the result, the size binds to locals, where it reads them, what the
 write binds outside a loop or a branch: an object's value (5.23), an `array`'s value, and its
 length where its count is variable-length, a tuple's value, a `str`'s or a
@@ -948,6 +954,8 @@ of `rbxts-transformer-surge`, cited by `describe` block. Source paths are in
 
 ## Changes
 
+- `2402c7e`: 5.20 keeps the scratch buffer for an `array` that would take a loop
+  over elements that hold a tag bit.
 - `d4267e0`: 5.5 takes an object whose packed region holds only `boolean`s as
   fixed-size, and counts the locals a region declares; 5.23 covers such an
   object in a run, and 5.24 reads its region from the shared reservation.
