@@ -474,11 +474,13 @@ export abstract class EmitContext {
 	 * Opens a `serialize()`: everything written last call is forgotten by
 	 * moving one number, or, writing locally, by starting a local cursor at
 	 * the head of the buffer the closure kept, or, writing exactly, the result
-	 * is created at its size and the cursor starts at its head.
+	 * is created at its size and the cursor starts at its head. A shape that
+	 * reserves nothing still binds the size's locals, which the writes of its
+	 * blobs read.
 	 */
 	public beginWriteStatements(): ts.Statement[] {
 		if (!this.usesWriteBytes) {
-			return [];
+			return [...this.writeSizeStatements];
 		}
 		const f = this.factory;
 		if (this.writeSize !== undefined) {

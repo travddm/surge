@@ -1,7 +1,7 @@
 # Runtime API specification
 
 Status: current
-Applies to: commit `248adc5` (no tagged release yet)
+Applies to: commit `a74c5de` (no tagged release yet)
 
 ## 1. Scope
 
@@ -330,7 +330,8 @@ type declares this state in `serialize` and `deserialize` themselves, so it
 belongs to a call (Transformer 5.9). Such a `serialize` creates its list at
 the most blobs its value appends, where Transformer 5.9 counts them, for
 which it reads the length of each `array` that holds a blob one more time,
-unless the size bound that length to a local (Transformer 5.20).
+unless the size bound that length to a local (Transformer 5.20), and, before
+it reads one inside an `optional`, the presence of that `optional`.
 Otherwise it creates the list empty. A value whose `__len`
 metamethod answers that read differently changes only the length the list is
 created at, unless `table.create` does not accept the answer, which raises.
@@ -443,7 +444,7 @@ A test file named `*.spec.ts` is under `tests/src/tests/`. A path starting
 | 5.2                         | `test/golden.test.mjs`: consecutive fixed-size fields share one reservation, inline, a deserialize that reaches no recursion helper holds its input and cursor in locals, and a serialize on the scratch path that reaches no recursion helper holds its state in locals; a cursor codec: `rbxts-transformer-surge` `test/transform.test.ts`, a cursor codec's generated code                                                                                                                                                                                                                                                   |
 | 5.3                         | `test/golden.test.mjs`: a packed region is written and read inline, with no per-bit helper                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | 5.4                         | Source only: `finishWriteExpression` and `writeStateDecls` in `emit/context.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| 5.5                         | `test/golden.test.mjs`: a blob is appended and read inline, with no call into the package, and a blob list is created at the most blobs its value appends; `rbxts-transformer-surge` `test/transform.test.ts`: a shape with a blob field, and a blob reachable only through a recursion helper                                                                                                                                                                                                                                                                                                                                  |
+| 5.5                         | `test/golden.test.mjs`: a blob is appended and read inline, with no call into the package, and a blob list is created at the most blobs its value appends; `rbxts-transformer-surge` `test/transform.test.ts`: a shape with a blob field, a blob reachable only through a recursion helper, and an optional that holds an array of blobs; `roblox.spec.ts`: `roundTripsOptionalListsOfBlobsThatAreAbsent`                                                                                                                                                                                                                       |
 | 5.6                         | Source only: `writeStateDecls` and `readStateDecls` in `emit/context.ts` declare the state once per closure where the serializer holds it, and `beginWriteStatements` and `beginReadStatements` reset it per call, or declare it where the call holds it, and `endWriteStatements` gives the closure back its scratch buffer; no test re-enters a serializer                                                                                                                                                                                                                                                                    |
 | 5.7                         | Source only: the emitter reads a value's properties, lengths and `for … in` iterations under `emit/`, and calls nothing else of the value's. Which metamethods may yield is Luau's: `luaD_call` and `luaD_performcally` in its `VM/src/ldo.cpp`. No test yields inside `serialize`, because Lune 0.10.5 bundles Luau 0.709                                                                                                                                                                                                                                                                                                      |
 | 5.8                         | `overlap.spec.ts`: `runsAnotherSerializerInsideAnIterator`, a call from inside an `__iter` iterator. A call while an iterator is suspended is not run, as the 5.7 row states                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
@@ -453,6 +454,8 @@ A test file named `*.spec.ts` is under `tests/src/tests/`. A path starting
 
 ## Changes
 
+- `a74c5de`: 5.5 reads the presence of an `optional` before the length of an
+  `array` of blobs inside it.
 - `248adc5`: 3.10 names a `Transform`'s position, which is all of it that
   `writeChecks` examines. 5.10 states the early return of `rotationVector` as
   one with the same result.
