@@ -10,7 +10,6 @@ import {
 	ALLOC_RUN_LOCALS,
 	DEFAULT_COMPONENTS,
 	DEFAULT_VECTOR2_COMPONENTS,
-	LOCALS_PER_BLOCK,
 	PACKED_POSITION_BYTES,
 	ROTATION_WIDTHS,
 	WIDTH_BYTES,
@@ -360,10 +359,12 @@ function kindLocals(field: Field, writeChecks: boolean): number {
  * How many locals the packed region of an object of `fields` declares in a
  * run: its position, and besides it, on the read side each byte that
  * `readPackedBytes` binds, and on the write side the object's value alone.
+ * The read stops binding bytes at `LOCALS_PER_BLOCK`, which this need not
+ * say: a region that long is past what a run holds either way.
  */
 function regionLocals(fields: ReadonlyArray<ObjectFieldEntry>): number {
 	const bytes = regionBytes(packedBits(fields));
-	return bytes === 0 ? 0 : 1 + Math.min(bytes, LOCALS_PER_BLOCK);
+	return bytes === 0 ? 0 : 1 + bytes;
 }
 
 /** The local the read binds a property's value to where the packed region holds all of it and it has guards. */
@@ -425,7 +426,7 @@ export function holdsBlob(field: Field): boolean {
 export function holdsTagBit(field: Field): boolean {
 	switch (field.kind) {
 		case "object":
-			return holdsTagBitIn(field.fields);
+			return field.helperName === undefined && holdsTagBitIn(field.fields);
 		case "array":
 			return holdsTagBit(field.element);
 		case "tuple":
@@ -436,7 +437,26 @@ export function holdsTagBit(field: Field): boolean {
 			return field.variants.some((variant) => holdsTagBitIn(variant.fields));
 		case "guardedUnion":
 			return field.variants.some(holdsTagBit);
-		default:
+		// A dictionary and a `recursiveRef`, which nothing sizes either, and the
+		// kinds that hold no other field.
+		case "dict":
+		case "num":
+		case "bool":
+		case "str":
+		case "vector2":
+		case "buffer":
+		case "datatype":
+		case "vector3":
+		case "cframe":
+		case "color3":
+		case "colorSequence":
+		case "numberSequence":
+		case "enum":
+		case "bitSet":
+		case "literalConst":
+		case "literal":
+		case "blob":
+		case "recursiveRef":
 			return false;
 	}
 }

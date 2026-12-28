@@ -101,6 +101,7 @@ Not in this change:
   In the catalog, surge's `toggles (unpacked)` row writes the packed bytes;
   the row stays for the other libraries' columns, and its description
   changes.
-- Open: an optional two-value `literal`, such as `side?: "left" | "right"`,
-  is a `literal` of three values today, `undefined` the last, and writes a
-  byte. It could be two bits, as an `optional` `bool` is.
+- An optional two-value `literal` as a property, such as
+  `side?: "left" | "right"`, becomes two bits, one for its presence and one for
+  its value, as an `optional` `bool` is. Today it is a `literal` of three
+  values, `undefined` the last, and writes a byte.

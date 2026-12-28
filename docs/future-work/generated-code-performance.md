@@ -173,7 +173,10 @@ varies, and of arrays, is sized by a loop ahead of the result (Transformer
 5.20); the loop paid on each
 ([exact-sizing-with-loops.md](../research/exact-sizing-with-loops.md),
 [object-array-loop-sizing.md](../research/object-array-loop-sizing.md) and
-[array-of-arrays-loop.md](../research/array-of-arrays-loop.md)). The
+[array-of-arrays-loop.md](../research/array-of-arrays-loop.md)). It did not
+where an object in the array holds a tagged union's tag as a bit, so such an
+array keeps the scratch buffer
+([tag-bits-sized-ahead.md](../research/tag-bits-sized-ahead.md)). The
 same loop measured slower than the scratch buffer over an array of strings,
 twice, and over a dictionary, then as no change
 ([string-and-dict-loops-again.md](../research/string-and-dict-loops-again.md)),

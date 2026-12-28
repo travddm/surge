@@ -1545,6 +1545,31 @@ describe("Emitter exact sizing", () => {
 			{ kind: "array", element: objectOf(tagBit([], []), { kind: "str" }) },
 		],
 		[
+			"a tuple of an array's element",
+			{ kind: "array", element: objectOf({ kind: "tuple", fixed: [tagBit([], text)], rest: undefined }) },
+		],
+		[
+			"a variant of an array of tagged unions",
+			{
+				kind: "array",
+				element: {
+					kind: "taggedUnion",
+					tagKey: "k",
+					variants: [
+						{ tagValue: "a", fields: [{ name: "of", field: tagBit([], text) }] },
+						{ tagValue: "b", fields: [] },
+					],
+				},
+			},
+		],
+		[
+			"an array of one-size elements, which takes no loop itself, in an array",
+			{
+				kind: "array",
+				element: { kind: "array", element: tagBit([{ name: "x", field: u8 }], [{ name: "y", field: u8 }]) },
+			},
+		],
+		[
 			"an array's element, beside an object outside the array",
 			objectOf(tagBit([], text), { kind: "array", element: tagBit([], text) }),
 		],
@@ -1894,7 +1919,8 @@ describe("Emitter local-register ceiling", () => {
 
 	/** The names the `const` and `let` statements of one side of `field` declare, each name of a destructuring counted. */
 	function declaredLocals(field: Field, side: "write" | "read", options: EmitOptions): number {
-		const emitter = new Emitter(ts, ts.factory, new Map(), options);
+		const guards = new Map([["g", ts.factory.createIdentifier("guard")]]);
+		const emitter = new Emitter(ts, ts.factory, new Map(), { guards, ...options });
 		const out: ts.Statement[] = [];
 		if (side === "write") {
 			emitter.writeField(field, ts.factory.createIdentifier("value"), out);
@@ -1972,6 +1998,13 @@ describe("Emitter local-register ceiling", () => {
 		[
 			"object of nine packed booleans and a field",
 			{ kind: "object", fields: [{ name: "x", field: u8 }, ...packedBooleans(9)] } as Field,
+		],
+		[
+			"object of guarded packed booleans",
+			{
+				kind: "object",
+				fields: packedBooleans(6).map(({ name, field }) => ({ name, field: { ...field, guards: ["g"] } })),
+			} as Field,
 		],
 	])("runLocals counts at least what one more %s declares in a run", (_label, field) => {
 		const object = (count: number): Field => ({

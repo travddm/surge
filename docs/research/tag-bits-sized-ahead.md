@@ -9,10 +9,12 @@ An object in `Packed<T>` whose region held a tagged union's tag kept the
 scratch buffer, and one whose region held only `boolean`s reserved on its own.
 This sizes the first ahead of its write and lets the second join its
 neighbors' reservation, with no byte changed. Encoding a list of flag objects
-is 1.073× in native code and 1.032× interpreted. Encoding one object with tags
-is 1.06× to 1.08× in native code and the same interpreted. Encoding a list whose
-elements hold a tag is slower, down to 0.832× and 0.821×, because the size takes a loop
-over the elements. Such a list keeps the scratch buffer, and the rest is kept.
+is 1.073× in native code and 1.032× interpreted; one object with tags moved in
+one of three native sets, by 1.067× and 1.072×, and not interpreted. Encoding a
+list whose elements hold a tag is slower, interpreted on all four shapes, down
+to 0.821×, and in native code on three, down to 0.832×, because the size takes
+a loop over the elements. Such a list keeps the scratch buffer, and the rest is
+kept.
 
 ## Background
 
@@ -140,9 +142,10 @@ this set.
 
 A sized write of one object saves a capacity check at each reservation and
 the final copy, and pays for the size's tests. For a list, the tests are a
-second visit to every element. That visit costs more than it saves on every
-list of objects with a tag timed here, by the most where the element is
-small, and least where long strings make the copy itself larger.
+second visit to every element. That visit costs more than it saves
+on `tag list`, `tag small` and `tag text` in both modes. It costs least on
+`tag wide`, whose long strings make the copy itself larger: that row moved
+interpreted, and not in native code.
 
 The same loop over the same elements outside `Packed<T>`, where the tag is a
 byte, is what 5.20 takes today. The three lists that hold a string encoded
