@@ -1297,7 +1297,7 @@ describe("Emitter exact sizing", () => {
 		emitter.writeLocally();
 		emitter.writeField(field, value, body);
 		return printNodes([
-			...emitter.beginWriteStatements(),
+			...emitter.beginWriteStatements(body),
 			...body,
 			...emitter.endWriteStatements(),
 			ts.factory.createReturnStatement(emitter.finishWriteExpression()),
@@ -1666,7 +1666,7 @@ describe("Emitter exact sizing", () => {
 		emitter.writeLocally();
 		emitter.writeField(strings, value, body);
 		const shared = printNodes([
-			...emitter.beginWriteStatements(),
+			...emitter.beginWriteStatements(body),
 			...emitter.endWriteStatements(),
 			...emitter.writeStateDecls(),
 		]);

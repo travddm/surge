@@ -240,6 +240,21 @@ describe("transform (end-to-end)", () => {
 		}
 	});
 
+	test("the count of an optional array of blobs reads the local that its size bound", () => {
+		const { printed, cleanup } = runTransform(
+			`import { createCodec, DataType } from "@rbxts/surge";
+			interface P { list?: DataType.Length<Array<Instance>, DataType.u8>; }
+			const s = createCodec<P>();`,
+		);
+		try {
+			const [, opt] = /const (opt\d+) = value\.list;/.exec(printed) ?? [];
+			expect(printed).toContain(`new Array<defined>(${opt} !== undefined ? ${opt}!.size() : 0);`);
+			expect(printed.match(/value\.list/g)).toHaveLength(1);
+		} finally {
+			cleanup();
+		}
+	});
+
 	test("a blob reachable only through a recursion helper still carries the blob channel", () => {
 		const { printed, cleanup } = runTransform(
 			`import { createCodec } from "@rbxts/surge";
@@ -562,8 +577,18 @@ describe("transform generated code", () => {
 			`import { DataType } from "@rbxts/surge";
 			type T = DataType.Packed<{ pair: { a: Instance; b: Instance } }>;`,
 		],
-	])("the generated code for %s that holds only blobs passes the type check", (_name, declarations) => {
-		for (const options of ["", "{ writeChecks: true }"]) {
+		[
+			"a tuple of constants beside a blob",
+			`import { DataType } from "@rbxts/surge";
+			interface T { x: DataType.Exact<["a", ...Array<7>], 1>; part: Instance }`,
+		],
+		[
+			"a nested object of constants beside a blob",
+			`import { DataType } from "@rbxts/surge";
+			interface T { p: { kind: "x"; x: DataType.Exact<["a", ...Array<7>], 1> }; part: Instance }`,
+		],
+	])("the generated code for %s that writes no bytes passes the type check", (_name, declarations) => {
+		for (const options of ["", "{ readChecks: true }", "{ writeChecks: true }"]) {
 			const errors = typeErrorsOfGeneratedCode(
 				`import { createCodec } from "@rbxts/surge";
 				${declarations}

@@ -426,12 +426,12 @@ export default function transform(program: ts.Program, _config: unknown, extras:
 				// Built only for a side the factory returns: assembling a side
 				// registers its imports, such as `finishWrite` for the write side.
 				const buildSerialize = (): ts.ArrowFunction => {
-					const writeBody: ts.Statement[] = [
-						...emitter.beginWriteStatements(),
+					const afterSize = [
 						...emitter.beginWriteBlobsStatements(),
 						...writeStatements,
 						...emitter.endWriteStatements(),
 					];
+					const writeBody = [...emitter.beginWriteStatements(afterSize), ...afterSize];
 					const bytes = emitter.finishWriteExpression();
 					let result: ts.Expression = bytes;
 					if (serializedCarriesBlobs) {

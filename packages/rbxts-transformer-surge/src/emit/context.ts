@@ -475,12 +475,12 @@ export abstract class EmitContext {
 	 * moving one number, or, writing locally, by starting a local cursor at
 	 * the head of the buffer the closure kept, or, writing exactly, the result
 	 * is created at its size and the cursor starts at its head. A shape that
-	 * reserves nothing still binds the size's locals, which the writes of its
-	 * blobs read.
+	 * reserves nothing creates no result, and binds only the size's locals that
+	 * `body`, the statements after these, reads.
 	 */
-	public beginWriteStatements(): ts.Statement[] {
+	public beginWriteStatements(body: ReadonlyArray<ts.Statement>): ts.Statement[] {
 		if (!this.usesWriteBytes) {
-			return [...this.writeSizeStatements];
+			return this.sizeLocalsReadBy(body);
 		}
 		const f = this.factory;
 		if (this.writeSize !== undefined) {
@@ -498,6 +498,25 @@ export abstract class EmitContext {
 			];
 		}
 		return [this.assign(CURSOR, this.num(0))];
+	}
+
+	/**
+	 * The size's statements whose local `body` reads, itself or through a later
+	 * one of them. A tuple of constants is bound and never read, and a local
+	 * left unread would fail a consumer's `noUnusedLocals`. The write reads a
+	 * bound local as the very node the size declared, so nodes are compared.
+	 */
+	private sizeLocalsReadBy(body: ReadonlyArray<ts.Statement>): ts.Statement[] {
+		const reads = (node: ts.Node, local: ts.Node): boolean =>
+			node === local || (this.ts_.forEachChild(node, (child) => reads(child, local) || undefined) ?? false);
+		const kept: ts.Statement[] = [];
+		for (const statement of [...this.writeSizeStatements].reverse()) {
+			const local = this.ts_.isVariableStatement(statement) && statement.declarationList.declarations[0].name;
+			if (!local || [...kept, ...body].some((later) => reads(later, local))) {
+				kept.unshift(statement);
+			}
+		}
+		return kept;
 	}
 
 	/**

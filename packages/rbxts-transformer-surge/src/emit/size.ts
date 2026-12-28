@@ -145,8 +145,10 @@ function countBlobs(ctx: EmitContext, field: Field, value: ts.Expression): Size 
 	switch (field.kind) {
 		case "blob":
 			return constant(1);
-		case "optional":
-			return countPresent(ctx, value, countBlobs(ctx, field.inner, f.createNonNullExpression(value)));
+		case "optional": {
+			const opt = ctx.boundBySize(value)?.value ?? value;
+			return countPresent(ctx, opt, countBlobs(ctx, field.inner, f.createNonNullExpression(opt)));
+		}
 		case "object": {
 			const obj = ctx.boundBySize(value)?.value ?? value;
 			let size = EMPTY;
