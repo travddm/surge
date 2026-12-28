@@ -46,9 +46,6 @@ Not in this change:
 
 ## Why deferred
 
-- Two emission paths are slower for an object with a packed region than for
-  the same object without one. Packing every object moves shapes that take
-  the fast paths today onto the slow ones, so those paths change first.
 - It changes the bytes of most shapes. The first release freezes them for a
   game that persists surge bytes
   ([schema-fingerprint.md](schema-fingerprint.md)), so it lands before that
@@ -56,24 +53,14 @@ Not in this change:
 
 ## How, briefly
 
-- First, in `packages/rbxts-transformer-surge/src/emit/`, so that a region costs a
-  shape none of its fast paths. Each is worth having for a `Packed<T>` shape
-  on its own, and is measured with scoped speed runs
-  ([testing.md](../testing.md#benchmarks)) before the default changes:
-    - `measureObject` in `size.ts` returns `undefined` for an object whose
-      region holds a tag bit, so the `serialize` loses the exact size of
-      Transformer 5.20 and grows its buffer
-      ([specs/transformer.md](../specs/transformer.md)). It sizes the variant
-      the tag selects, as an unpacked `taggedUnion`'s size does.
-    - `fixedBytes` in `layout.ts` returns `undefined` for an object with a
-      packed region, so the object leaves the shared reservation of
-      Transformer 5.5. A region of `bool` bits alone is a fixed size, which
-      `constantSize` in `size.ts` already counts, so such an object can join
-      the run.
-- Then the bits. `packedBits` and `isAllPackedBits` in `emit/layout.ts` take
-  every direct `bool`, `optional` and two-variant `taggedUnion` property, and
-  the `packed` flag leaves those three kinds in `field.ts`. The walk's
-  `packed` parameter remains for `cframe` and `bitSet`.
+- An object with a packed region already keeps the exact size of Transformer
+  5.20, and the shared reservation of Transformer 5.5 where the region holds
+  only `boolean`s ([specs/transformer.md](../specs/transformer.md)).
+- `packedBits` and `isAllPackedBits` in
+  `packages/rbxts-transformer-surge/src/emit/layout.ts` take every direct
+  `bool`, `optional` and two-variant `taggedUnion` property, and the `packed`
+  flag leaves those three kinds in `field.ts`. The walk's `packed` parameter
+  remains for `cframe` and `bitSet`.
 - Every other read of that flag takes the bit from `packedBits` instead: the
   write of a property in `emit/write.ts`, and `minBytes` in `emit/layout.ts`,
   which must not count a byte that a bit replaces. `minBytes` leaves the

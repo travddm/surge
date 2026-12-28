@@ -179,6 +179,24 @@ interface TaggedTree {
 	top: Payload;
 }
 const packedTagsSerializer = createCodec<DataType.Packed<TaggedTree>>();
+// Objects whose region holds only booleans, among fixed-size properties, in
+// an array and in a tuple. `many` has a region of two bytes.
+interface Lamp {
+	at: DataType.u16;
+	dim?: boolean;
+	on: boolean;
+}
+interface Lamps {
+	head: DataType.u8;
+	lamp: Lamp;
+	list: Lamp[];
+	many: { [K in "a" | "b" | "c" | "d" | "e" | "f" | "g" | "h" | "i"]: boolean };
+	nested: { deep: Lamp; last: DataType.u8 };
+	pair: [Lamp, DataType.u8];
+	tail: DataType.u8;
+}
+const lampsSerializer = createCodec<DataType.Packed<Lamps>>();
+const checkedLampsSerializer = createCodec<DataType.Packed<Lamps>>({ readChecks: true, writeChecks: true });
 
 // Per-component widths: `cell` stores a `Vector3`'s three components at a
 // width each, `screen` a `Vector2`'s two, and `placement` a `CFrame`'s
@@ -656,6 +674,39 @@ class BytesTest {
 		Assert.equal("01" + "07", hex(on));
 		const off = packedTagSerializer.serialize({ first: { mode: "off" }, flag: true });
 		Assert.equal("02", hex(off));
+	}
+
+	@Fact
+	public pinsPackedBooleansAmongFixedSizeProperties(): void {
+		const value: Lamps = {
+			head: 1,
+			lamp: { at: 2, dim: true, on: false },
+			list: [
+				{ at: 3, on: true },
+				{ at: 4, dim: false, on: true },
+			],
+			many: { a: true, b: false, c: false, d: false, e: false, f: false, g: false, h: true, i: true },
+			nested: { deep: { at: 5, dim: true, on: true }, last: 6 },
+			pair: [{ at: 7, on: false }, 8],
+			tail: 9,
+		};
+		// Each lamp is its region, then `at`. The bits in name order: `dim`
+		// present, `dim`'s value, `on`. The root has no region.
+		const bytes =
+			"01" +
+			("03" + "0200") +
+			"02" +
+			("04" + "0300") +
+			("05" + "0400") +
+			"8101" +
+			("07" + "0500" + "06") +
+			("00" + "0700" + "08") +
+			"09";
+		for (const serializer of [lampsSerializer, checkedLampsSerializer]) {
+			const buffer = serializer.serialize(value);
+			Assert.equal(bytes, hex(buffer));
+			Assert.equal(undefined, difference(value, serializer.deserialize(buffer)));
+		}
 	}
 
 	@Fact

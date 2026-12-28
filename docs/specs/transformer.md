@@ -1,7 +1,7 @@
 # Transformer specification
 
 Status: current
-Applies to: commit `a74c5de` (no tagged release yet)
+Applies to: commit `d4267e0` (no tagged release yet)
 
 ## 1. Scope
 
@@ -414,29 +414,30 @@ shape reserves none, such as a shape of only `blob` fields, returns
 `buffer.create(0)` and calls no `finishWrite`.
 
 **5.5** A run of consecutive fixed-size properties of one object shares one
-reservation. A fixed-size property is a `num`, `vector2`, `vector3`,
-`color3`, `datatype`, `enum`, `literal`, `literalConst` or `bitSet`, a `bool`
-outside the packed region, a `cframe` outside a packed subtree, an `object`
-that has no packed region, is not emitted as a recursion helper (5.2), and has
-only fixed-size properties, or a tuple with no rest whose elements are all
-fixed-size. Such an object's properties, and such a tuple's elements, take
-their bytes from the run; the tuple binds nothing there, and is read into one
-table constructor. A run ends before its properties would declare more than 31 locals
-in the Luau roblox-ts compiles, counted on the side that declares more, under
-the call site's `writeChecks`. A property declares one, and one more where
-it has guards (5.32), whatever the flags; a `cframe` thirteen in the
-`Matrix` form and five in the other two;
-an `enum`, a `literal`, a `vector2`, a `vector3`, a
-`color3`, and a `datatype` of more than one component two (5.26); a `bitSet`
-two, and one more for each of its bytes; and, under `writeChecks: true`, a
-`num` with a range or of an integer width two, and a `vector2`, a `vector3`, or the
-position of a `cframe` in the `AxisAngle` or `Quantized` form, one more for
-each component of an integer width (5.14).
-A nested object declares
-what its properties declare, at any depth, and a tuple what its elements
-declare. A tuple's consecutive fixed-size elements share a reservation, as an
-object's properties do. A run next to a `str` or a `buffer` with a count
-shares that one's reservation (5.19).
+reservation. A fixed-size property is a `num`, `vector2`, `vector3`, `color3`,
+`datatype`, `enum`, `literal`, `literalConst` or `bitSet`, a `bool` outside
+the packed region, a `cframe` outside a packed subtree, an `object` that is
+not emitted as a recursion helper (5.2), whose packed region, if it has one,
+holds only `boolean`s, optional or not, and whose other properties are all
+fixed-size, or a tuple with no rest whose elements are all fixed-size. Such an
+object's packed region and then its other properties, and such a tuple's
+elements, take their bytes from the run; the tuple binds nothing there, and is
+read into one table constructor. A run ends before its properties would
+declare more than 31 locals in the Luau roblox-ts compiles, counted on the
+side that declares more, under the call site's `writeChecks`. A property
+declares one, and one more where it has guards (5.32), whatever the flags; a
+`cframe` thirteen in the `Matrix` form and five in the other two; an `enum`, a
+`literal`, a `vector2`, a `vector3`, a `color3`, and a `datatype` of more than
+one component two (5.26); a `bitSet` two, and one more for each of its bytes;
+and, under `writeChecks: true`, a `num` with a range or of an integer width
+two, and a `vector2`, a `vector3`, or the position of a `cframe` in the
+`AxisAngle` or `Quantized` form, one more for each component of an integer
+width (5.14). A nested object declares what its properties outside its packed
+region declare, at any depth, and a tuple what its elements declare. A packed
+region declares one, one more for each of its first 32 bytes, and one for each
+property it holds that has guards. A tuple's consecutive fixed-size elements
+share a reservation, as an object's properties do. A run next to a `str` or a
+`buffer` with a count shares that one's reservation (5.19).
 
 **5.6** A `dict`'s count is reserved before its entries, the entries are
 counted as they are written, and the count is written back once known. A
@@ -650,16 +651,17 @@ that sizes the table comes before the table is created.
 under `Exact<T, N>` or in a tuple's rest, is cast to the element's type, so the
 generated code type-checks under a consumer's `noUncheckedIndexedAccess`.
 
-**5.23** An `object` of more than one property, written outside a run of 5.5,
-whose value is not a local, reads its value once into a local and writes
-its properties from that local. A property of a nested object is then one
-property read from its object's local, not a read of the whole path from the
-value `serialize` was given.
+**5.23** An `object` of more than one property, written outside a run of 5.5
+or with a packed region, whose value is not a local, reads its value once into
+a local and writes its properties from that local. A property of a nested
+object is then one property read from its object's local, not a read of the
+whole path from the value `serialize` was given.
 
-**5.24** A `Packed<T>` region is read with one reservation of its bytes. Each
-of its first 32 bytes is then read into a local once, and each bit is
-`bit32.btest` of its byte and the bit's mask. A byte past the first 32 is read
-in place for each of its bits. The read calls no function of the package.
+**5.24** A `Packed<T>` region is read with one reservation of its bytes, or
+from the reservation its object shares with its neighbors (5.5). Each of its
+first 32 bytes is then read into a local once, and each bit is `bit32.btest`
+of its byte and the bit's mask. A byte past the first 32 is read in place for
+each of its bits. The read calls no function of the package.
 
 **5.25** A union's write tests its variants once, in their order: a
 `taggedUnion` reads its tag into a local once, or reads the local the size of
@@ -906,7 +908,7 @@ of `rbxts-transformer-surge`, cited by `describe` block. Source paths are in
 | 5.2       | `emit`: `Emitter per-kind write/read snapshots`; `test/golden.test.mjs`: a non-recursive shape never calls a helper. Source only for the closure the helpers are declared in: `buildReplacement` in `src/index.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | 5.3       | `emit`: `Emitter read-side checks` (the read state), `Emitter read state`, `Emitter exact sizing` (the write state); `test/golden.test.mjs`: a deserialize that reaches no recursion helper holds its input and cursor in locals, a serialize on the scratch path that reaches no recursion helper holds its state in locals, a recursion helper's write takes the write cursor and returns it; `transform`: `transform injected imports` (the scratch buffer). Source only for the state a side with no bytes omits: `writeStateDecls` and `readStateDecls` in `src/emit/context.ts`; a cursor codec: `transform`: `transform generated code` (a cursor codec's generated code passes the type check, and takes its state from the cursor), `test/golden.test.mjs`: a cursor codec writes into the caller's buffer and gives its state back, `tests/src/tests/cursor.spec.ts`                                                                                                                                                                                                                                                                                                                                   |
 | 5.4       | `emit`: `Emitter per-kind write/read snapshots` (the inline reservation); `test/golden.test.mjs`: a reservation past the capacity grows the buffer and takes its capacity in one assignment; `transform`: `transform (end-to-end)` (the `finishWrite` import). Source only for the `buffer.create(0)` return: `finishWriteExpression` in `src/emit/context.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| 5.5       | `emit`: `Emitter shared reservations`, `Emitter local-register ceiling` (the bound on a run's locals, and each kind's count against what the emitter declares), and `Emitter bit sets` for a `bitSet`; `tests/src/tests/coverage.spec.ts`: `roundTripsRunsOfCFramesNextToBoundStrings`; `test/golden.test.mjs`: consecutive fixed-size fields share one reservation, and a nested object of fixed-size fields shares the reservation around it; `tests/src/tests/bytes.spec.ts`: `pinsANestedObjectInNameOrder`; `tests/src/tests/basic.spec.ts`: `roundTripsANestedObjectOfFixedSizeFields`; tuples: `emit`: `Emitter element reservations` (a tuple's fixed-size elements share a reservation), `test/golden.test.mjs`: a tuple of fixed-size elements shares the reservation around it, and is read into one table, `tests/src/tests/collections.spec.ts`: `roundTripsTuplesOfFixedSizeElementsInARunAndInAnArray`                                                                                                                                                                                                                                                                                            |
+| 5.5       | `emit`: `Emitter shared reservations`, `Emitter local-register ceiling` (the bound on a run's locals, and each kind's count against what the emitter declares), and `Emitter bit sets` for a `bitSet`; `tests/src/tests/coverage.spec.ts`: `roundTripsRunsOfCFramesNextToBoundStrings`; `test/golden.test.mjs`: consecutive fixed-size fields share one reservation, and a nested object of fixed-size fields shares the reservation around it; `tests/src/tests/bytes.spec.ts`: `pinsANestedObjectInNameOrder`, `pinsPackedBooleansAmongFixedSizeProperties`; `tests/src/tests/basic.spec.ts`: `roundTripsANestedObjectOfFixedSizeFields`; tuples: `emit`: `Emitter element reservations` (a tuple's fixed-size elements share a reservation), `test/golden.test.mjs`: a tuple of fixed-size elements shares the reservation around it, and is read into one table, `tests/src/tests/collections.spec.ts`: `roundTripsTuplesOfFixedSizeElementsInARunAndInAnArray`                                                                                                                                                                                                                                              |
 | 5.6       | `tests/src/tests/bytes.spec.ts`: `pinsContainers` (each count ahead of its contents). The `dict` count written back, and widened to a long form: `tests/src/tests/bytes.spec.ts`: `pinsTheLongFormsOfACount`; `tests/src/tests/counts.spec.ts`: `roundTripsEachKindAtTheEdgesOfTheLongForms`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | 5.7       | `test/golden.test.mjs`: a count-driven read is a numeric for loop                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | 5.8       | `emit`: `Emitter local-register ceiling`; `transform`: `transform generated code` (runs through nested objects, past the local budget); `tests/src/tests/coverage.spec.ts`: `roundTripsAnObjectWiderThanTheLocalRegisterLimit`, `roundTripsNestedObjectsWiderThanTheLocalRegisterLimit`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
@@ -946,6 +948,9 @@ of `rbxts-transformer-surge`, cited by `describe` block. Source paths are in
 
 ## Changes
 
+- `d4267e0`: 5.5 takes an object whose packed region holds only `boolean`s as
+  fixed-size, and counts the locals a region declares; 5.23 covers such an
+  object in a run, and 5.24 reads its region from the shared reservation.
 - `a74c5de`: 5.20 sizes a `taggedUnion` whose tag is a bit of a packed region,
   by the variant its tag selects and with no index.
 - `a91f974`: 7.2 reports a form of a rotation that a tagged union's variant or

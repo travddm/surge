@@ -744,7 +744,63 @@ describe("Emitter shared reservations", () => {
 		expect(output).toMatch(/at: \{\s+x: buffer\.readi16\(__surge_input, pos\d+\),\s+inner: \{\s+y: /);
 	});
 
-	test("a nested object with a variable-size property or a packed region ends the run", () => {
+	const bit: Field = { kind: "bool", packed: true };
+	/** An object of `inner`, a nested object, between two `u8`s. */
+	const between = (inner: ObjectFieldEntry[]): Field => ({
+		kind: "object",
+		fields: [
+			{ name: "a", field: u8 },
+			{ name: "inner", field: { kind: "object", fields: inner } },
+			{ name: "z", field: u8 },
+		],
+	});
+
+	test("a nested object whose packed region holds only booleans joins the run, region first", () => {
+		const output = emitSnapshot(
+			between([
+				{ name: "m", field: u8 },
+				{ name: "maybe", field: { kind: "optional", inner: bit, packed: true } },
+				{ name: "on", field: bit },
+			]),
+		);
+		expect(output).toMatchSnapshot();
+		// 1 + (1 + 1) + 1, reserved once on each side.
+		expect(reservations(output, "write")).toEqual([4]);
+		expect(reservations(output, "read")).toEqual([4]);
+		// The region is ahead of `m`, which comes before both booleans by name.
+		const [write, read] = output.split("// read");
+		expect(write.indexOf("? 1 : 0")).toBeLessThan(write.indexOf(".m)"));
+		expect(read.indexOf("const bits")).toBeLessThan(read.indexOf("m: "));
+		// The object is read once, not once for each bit.
+		expect(write.match(/value\.inner/g)).toHaveLength(1);
+	});
+
+	test("a nested object whose packed region holds a presence or a tag ends the run", () => {
+		const presence = emitSnapshot(between([{ name: "n", field: { kind: "optional", inner: u8, packed: true } }]));
+		// The region, then the value where it is present.
+		expect(reservations(presence, "write")).toEqual([1, 1, 1, 1]);
+		expect(reservations(presence, "read")).toEqual([1, 1, 1, 1]);
+		const tag = emitSnapshot(
+			between([
+				{
+					name: "t",
+					field: {
+						kind: "taggedUnion",
+						tagKey: "kind",
+						packed: true,
+						variants: [
+							{ tagValue: "a", fields: [] },
+							{ tagValue: "b", fields: [] },
+						],
+					},
+				},
+			]),
+		);
+		expect(reservations(tag, "write")).toEqual([1, 1, 1]);
+		expect(reservations(tag, "read")).toEqual([1, 1, 1]);
+	});
+
+	test("a nested object with a variable-size property ends the run", () => {
 		const withString = emitSnapshot({
 			kind: "object",
 			fields: [
@@ -756,26 +812,6 @@ describe("Emitter shared reservations", () => {
 		// Between the two is the string's reservation, whose size is known only at run time.
 		expect(reservations(withString, "write")).toEqual([1, 1]);
 		expect(reservations(withString, "read")).toEqual([1, 1]);
-		const withPackedRegion = emitSnapshot({
-			kind: "object",
-			fields: [
-				{ name: "a", field: u8 },
-				{
-					name: "inner",
-					field: {
-						kind: "object",
-						fields: [
-							{ name: "on", field: { kind: "bool", packed: true } },
-							{ name: "n", field: u8 },
-						],
-					},
-				},
-				{ name: "b", field: u8 },
-			],
-		});
-		// The nested object's packed region, then its own field.
-		expect(reservations(withPackedRegion, "write")).toEqual([1, 1, 1, 1]);
-		expect(reservations(withPackedRegion, "read")).toEqual([1, 1, 1, 1]);
 	});
 
 	test("a nested object counts as the fields it holds toward the bound on a run", () => {
@@ -819,6 +855,24 @@ describe("Emitter element reservations", () => {
 			expect(body).not.toContain("__surge_cursor");
 			expect(body).not.toContain("__surge_readCursor");
 			expect(body).toMatch(/element\d+ \+= 2;/);
+		}
+	});
+
+	test("an array of objects whose packed region holds only booleans reserves every element once", () => {
+		const output = emitSnapshot({
+			kind: "array",
+			element: {
+				kind: "object",
+				fields: [
+					{ name: "id", field: { kind: "num", width: "u16" } },
+					{ name: "on", field: { kind: "bool", packed: true } },
+				],
+			},
+		});
+		expect(output).toMatch(/__surge_cursor = pos\d+ \+ count\d+ \* 3;/);
+		expect(output).toMatch(/__surge_readCursor = pos\d+ \+ count\d+ \* 3;/);
+		for (const section of ["write", "read"] as const) {
+			expect(loopBody(output, section)).not.toMatch(/__surge_(readC|c)ursor/);
 		}
 	});
 
@@ -1814,6 +1868,24 @@ describe("Emitter local-register ceiling", () => {
 	}
 
 	const u8: Field = { kind: "num", width: "u8" };
+	const packedBooleans = (count: number): ObjectFieldEntry[] =>
+		Array.from({ length: count }, (_, i) => ({ name: `b${i}`, field: { kind: "bool", packed: true } }));
+
+	test("a run of objects with packed booleans ends before its locals would pass 31", () => {
+		// Two locals an object, its region's position and a byte or its value,
+		// where the 80 bits themselves declare none.
+		const output = emitSnapshot({
+			kind: "object",
+			fields: Array.from({ length: 40 }, (_, i) => ({
+				name: `o${i}`,
+				field: { kind: "object", fields: packedBooleans(2) } as Field,
+			})),
+		});
+		expect(reservations(output, "write")).toEqual([15, 15, 10]);
+		expect(reservations(output, "read")).toEqual([15, 15, 10]);
+		expect(maxLocalsInOneScope(output)).toBeLessThanOrEqual(40);
+	});
+
 	// What the emitter declares, which is what this can see. roblox-ts hoists a
 	// local of its own out of an enum's write; the round trips in `packages/surge/tests` compile shapes at the
 	// bound through roblox-ts.
@@ -1850,6 +1922,12 @@ describe("Emitter local-register ceiling", () => {
 					{ name: "at", field: { kind: "cframe", rotation: "AxisAngle" } },
 				],
 			} as Field,
+		],
+		// A region of one byte, and of two, which the read binds one local for each of.
+		["object of packed booleans", { kind: "object", fields: packedBooleans(3) } as Field],
+		[
+			"object of nine packed booleans and a field",
+			{ kind: "object", fields: [{ name: "x", field: u8 }, ...packedBooleans(9)] } as Field,
 		],
 	])("runLocals counts at least what one more %s declares in a run", (_label, field) => {
 		const object = (count: number): Field => ({

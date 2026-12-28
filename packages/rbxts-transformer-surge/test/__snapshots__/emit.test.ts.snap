@@ -1584,6 +1584,40 @@ return {
 };"
 `;
 
+exports[`Emitter shared reservations a nested object whose packed region holds only booleans joins the run, region first 1`] = `
+"// write
+const pos1 = __surge_cursor;
+__surge_cursor = pos1 + 4;
+if (__surge_cursor > __surge_capacity) {
+    [__surge_scratch, __surge_capacity] = __surge_grow(__surge_scratch, pos1, __surge_cursor);
+}
+buffer.writeu8(__surge_scratch, pos1, value.a);
+const obj2 = value.inner;
+const pos3 = pos1 + 1;
+buffer.writeu8(__surge_scratch, pos3, (obj2.maybe !== undefined ? 1 : 0) + (obj2.maybe === true ? 2 : 0) + (obj2.on ? 4 : 0));
+const pos4 = pos1 + 2;
+buffer.writeu8(__surge_scratch, pos4, obj2.m);
+const pos5 = pos1 + 3;
+buffer.writeu8(__surge_scratch, pos5, value.z);
+
+// read
+const pos6 = __surge_readCursor;
+__surge_readCursor = pos6 + 4;
+const pos7 = pos6 + 1;
+const bits8 = buffer.readu8(__surge_input, pos7);
+const pos9 = pos6 + 2;
+const pos10 = pos6 + 3;
+return {
+    a: buffer.readu8(__surge_input, pos6),
+    inner: {
+        m: buffer.readu8(__surge_input, pos9),
+        maybe: bit32.btest(bits8, 1) ? bit32.btest(bits8, 2) : undefined,
+        on: bit32.btest(bits8, 4)
+    },
+    z: buffer.readu8(__surge_input, pos10)
+};"
+`;
+
 exports[`Emitter shared reservations consecutive fixed-size fields share one alloc, at their own offsets 1`] = `
 "// write
 const pos1 = __surge_cursor;

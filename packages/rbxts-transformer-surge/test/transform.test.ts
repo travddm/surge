@@ -781,6 +781,10 @@ describe("transform generated code", () => {
 			"unions whose tags are packed bits",
 			'type U = { k: "a" } | { k: "b"; text: string; at: DataType.i16 }; type T = DataType.Packed<{ one: U; two: U; list: { of: U }[] }>;',
 		],
+		[
+			"objects of packed booleans in a run and in an array",
+			"interface F { a: boolean; b?: boolean; n: DataType.u8 } type T = DataType.Packed<{ id: DataType.u8; f: F; g: { on: boolean }; list: F[] }>;",
+		],
 		["an array of strings, on the scratch buffer", "interface T { id: DataType.u32; names: string[]; }"],
 	])("the generated code for %s passes the type check under a consumer's noUnusedLocals", (_name, declarations) => {
 		for (const options of ["", "{ readChecks: true }"]) {
@@ -1260,6 +1264,12 @@ describe("transform guards option", () => {
 					count?: DataType.Guarded<DataType.u8, "count">;
 					pick: DataType.Guarded<{ kind: "a" } | { kind: "b"; n: number }, "pick">;
 				}>;
+				first: DataType.u8;
+				inRun: DataType.Packed<{
+					lit: DataType.Guarded<boolean, "lit">;
+					dim?: DataType.Guarded<boolean, "dim">;
+				}>;
+				last: DataType.u8;
 				tree: Node;
 			}
 			const s = createCodec<P>({
@@ -1274,6 +1284,8 @@ describe("transform guards option", () => {
 					outer: (value) => value !== "x",
 					on: (value) => value,
 					flag: (value) => value,
+					lit: (value) => value,
+					dim: (value) => value,
 					count: (value) => value > 0,
 					pick: (value) => value.kind === "a",
 				},
@@ -1281,7 +1293,20 @@ describe("transform guards option", () => {
 		expect(typeErrorsOfGeneratedCode(source)).toEqual([]);
 		const { printed, cleanup } = runTransform(source);
 		try {
-			for (const key of ["name", "byte", "point", "list", "inner", "outer", "on", "flag", "count", "pick"]) {
+			for (const key of [
+				"name",
+				"byte",
+				"point",
+				"list",
+				"inner",
+				"outer",
+				"on",
+				"flag",
+				"lit",
+				"dim",
+				"count",
+				"pick",
+			]) {
 				expect(printed).toContain(`deserialize read a value its \\"${key}\\" guard rejects`);
 				expect(printed).toContain(`serialize given a value its \\"${key}\\" guard rejects`);
 			}

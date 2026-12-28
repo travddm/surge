@@ -29,6 +29,7 @@ import {
 	joinedRunBytes,
 	minBytes,
 	packedBits,
+	regionBytes,
 	rotationWidths,
 	tagKeyOf,
 	vectorComponents,
@@ -1043,6 +1044,54 @@ function readPackedBytes(
 	return bytes;
 }
 
+/** What the bits of a packed region say of one property, each an expression that tests its bit. */
+interface BitExprs {
+	present?: ts.Expression;
+	value?: ts.Expression;
+	tag?: ts.Expression;
+}
+
+/** Reads the packed region of an object of `fields`, and returns what it holds of each property that has a bit there. */
+function readPackedRegion(
+	ctx: EmitContext,
+	fields: ReadonlyArray<ObjectFieldEntry>,
+	out: ts.Statement[],
+): ReadonlyMap<ObjectFieldEntry, BitExprs> {
+	const f = ctx.factory;
+	const bitExprs = new Map<ObjectFieldEntry, BitExprs>();
+	const bits = packedBits(fields);
+	if (bits.length === 0) {
+		return bitExprs;
+	}
+	const count = regionBytes(bits);
+	const { buf, pos, statements } = ctx.destructureAlloc("readAlloc", count);
+	out.push(...statements);
+	const bytes = readPackedBytes(ctx, buf, pos, count, out);
+	bits.forEach(({ entry, role }, i) => {
+		const exprs = bitExprs.get(entry) ?? {};
+		exprs[role] = f.createCallExpression(
+			f.createPropertyAccessExpression(f.createIdentifier("bit32"), "btest"),
+			undefined,
+			[bytes[Math.floor(i / 8)], ctx.num(2 ** (i % 8))],
+		);
+		bitExprs.set(entry, exprs);
+	});
+	return bitExprs;
+}
+
+/** The `boolean`, optional or not, that a packed region holds all of, or `undefined` where a value follows the bits. */
+function readBitsAlone(ctx: EmitContext, bits: BitExprs | undefined): ts.Expression | undefined {
+	return bits?.present !== undefined && bits.value !== undefined
+		? ctx.factory.createConditionalExpression(
+				bits.present,
+				undefined,
+				bits.value,
+				undefined,
+				ctx.factory.createIdentifier("undefined"),
+			)
+		: bits?.value;
+}
+
 export function readObjectInline(
 	ctx: EmitContext,
 	fields: ReadonlyArray<ObjectFieldEntry>,
@@ -1054,37 +1103,28 @@ export function readObjectInline(
 	tag?: { readonly key: FieldKey; readonly value: string | number | boolean },
 ): ts.Expression {
 	const f = ctx.factory;
-	// `fixedBytes` admitted this object into the enclosing run, so it has no
-	// packed region and each property reads the run's next bytes. The reads
-	// are at positions the run declared, so they may wait for the literal.
+	// The packed region is read first and outside the scoped items: every
+	// item that follows, in any block, can need one of its bits.
+	const bitExprs = readPackedRegion(ctx, fields, out);
+	// `fixedBytes` admitted this object into the enclosing run, so its packed
+	// region holds only `boolean`s, and each other property reads the run's
+	// next bytes. The reads are at positions the run declared, so they may
+	// wait for the literal.
 	if (ctx.inAllocRun()) {
 		return objectLiteral(
 			ctx,
-			fields.map((entry) => ({ entry, expr: readField(ctx, entry.field, out) })),
+			fields.map((entry) => {
+				const bit = readBitsAlone(ctx, bitExprs.get(entry));
+				return {
+					entry,
+					expr:
+						bit === undefined
+							? readField(ctx, entry.field, out)
+							: guardPackedRead(ctx, entry.field, bit, out),
+				};
+			}),
 			tag,
 		);
-	}
-	// The packed region is read first and outside the scoped items: every
-	// item that follows, in any block, can need one of its bits.
-	const bits = packedBits(fields);
-	const bitExprs = new Map<
-		ObjectFieldEntry,
-		{ present?: ts.Expression; value?: ts.Expression; tag?: ts.Expression }
-	>();
-	if (bits.length > 0) {
-		const regionBytes = Math.ceil(bits.length / 8);
-		const { buf, pos, statements } = ctx.destructureAlloc("readAlloc", regionBytes);
-		out.push(...statements);
-		const bytes = readPackedBytes(ctx, buf, pos, regionBytes, out);
-		bits.forEach(({ entry, role }, i) => {
-			const exprs = bitExprs.get(entry) ?? {};
-			exprs[role] = f.createCallExpression(
-				f.createPropertyAccessExpression(f.createIdentifier("bit32"), "btest"),
-				undefined,
-				[bytes[Math.floor(i / 8)], ctx.num(2 ** (i % 8))],
-			);
-			bitExprs.set(entry, exprs);
-		});
 	}
 	// Each item's expressions refer to the locals its statements declare.
 	const items: Array<ScopedItem & { readonly props: Array<{ entry: ObjectFieldEntry; expr: ts.Expression }> }> = [];
@@ -1158,20 +1198,10 @@ export function readObjectInline(
 		const item = ctx.measure((itemOut) => {
 			if (entryBits?.tag && field.kind === "taggedUnion") {
 				expr = readTaggedUnion(ctx, field, itemOut, entryBits.tag);
-			} else if (entryBits?.present && entryBits.value) {
-				expr = f.createConditionalExpression(
-					entryBits.present,
-					undefined,
-					entryBits.value,
-					undefined,
-					f.createIdentifier("undefined"),
-				);
-			} else if (entryBits?.value) {
-				expr = entryBits.value;
-			} else if (entryBits?.present && field.kind === "optional") {
+			} else if (entryBits?.present && !entryBits.value && field.kind === "optional") {
 				expr = readOptional(ctx, field, itemOut, entryBits.present);
 			} else {
-				expr = readField(ctx, field, itemOut);
+				expr = readBitsAlone(ctx, entryBits) ?? readField(ctx, field, itemOut);
 			}
 			if (entryBits !== undefined) {
 				expr = guardPackedRead(ctx, field, expr, itemOut);

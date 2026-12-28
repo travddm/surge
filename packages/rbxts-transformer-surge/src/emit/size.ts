@@ -18,7 +18,16 @@ import type ts from "typescript";
 import type { CountSpec, Field, ObjectFieldEntry } from "../field";
 import { LOCALS_PER_BLOCK, TERMS_PER_SUM, WIDTH_BYTES } from "./constants";
 import type { EmitContext, SizeBinding } from "./context";
-import { countWidth, exactCount, fixedBytes, holdsBlob, isAllPackedBits, packedBits, tagKeyOf } from "./layout";
+import {
+	countWidth,
+	exactCount,
+	fixedBytes,
+	holdsBlob,
+	isAllPackedBits,
+	packedBits,
+	regionBytes,
+	tagKeyOf,
+} from "./layout";
 import { fieldToTypeNode, objectShapeTypeNode } from "./types";
 import { guardFor, isLocal, literalCheck, severalEnums } from "./write";
 
@@ -111,8 +120,7 @@ export function exactSize(ctx: EmitContext, field: Field, value: ts.Expression):
 /**
  * The bytes every value of `field` writes, where that does not depend on the
  * value, and `undefined` otherwise: the exact size when it reads nothing of
- * the value. A cursor codec's `size` (Runtime API 3). It
- * counts a packed region of `boolean`s, which `fixedBytes` leaves out. The
+ * the value. A cursor codec's `size` (Runtime API 3). The
  * names and locals the measure takes are given back either way.
  */
 export function constantSize(ctx: EmitContext, field: Field): number | undefined {
@@ -346,10 +354,10 @@ function measureTaggedUnion(
 }
 
 /**
- * The `index` bytes of a union's index, and the bytes of the variant the
- * write picks: the write's own tests, in its order, each choosing its
- * variant's size, and the last variant's size when none passes. The tests are a tag's comparisons or a
- * guarded union's guards, which the write evaluates again.
+ * The `index` bytes of a union's index, and the bytes of the variant the write
+ * picks: the write's own tests, in its order, each choosing its variant's
+ * size, and the last variant's size when none passes. The tests are a tag's
+ * comparisons or a guarded union's guards, which the write evaluates again.
  */
 function measureUnion(
 	ctx: EmitContext,
@@ -497,7 +505,7 @@ function measureObject(
 		value = bind(ctx, bindings, "obj", value)?.value ?? value;
 	}
 	const bits = packedBits(fields);
-	let size = constant(Math.ceil(bits.length / 8));
+	let size = constant(regionBytes(bits));
 	for (const entry of fields) {
 		if (isAllPackedBits(entry.field)) {
 			continue;

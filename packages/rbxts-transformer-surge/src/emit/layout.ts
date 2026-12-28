@@ -10,6 +10,7 @@ import {
 	ALLOC_RUN_LOCALS,
 	DEFAULT_COMPONENTS,
 	DEFAULT_VECTOR2_COMPONENTS,
+	LOCALS_PER_BLOCK,
 	PACKED_POSITION_BYTES,
 	ROTATION_WIDTHS,
 	WIDTH_BYTES,
@@ -146,8 +147,8 @@ export function minBytes(field: Field): number {
 			// The packed region is left out rather than counted: it is bytes a
 			// valid value does read, so leaving it out only lowers the bound.
 			// An object whose fields are all packed therefore bounds at zero and
-			// falls to the cap, which rejects the same payloads a byte at a time
-			// later. Counting the region would be tighter and is not worth the
+			// falls to the cap, and the bytes its elements read reject the same
+			// payloads after it. Counting the region would be tighter and is not worth the
 			// risk of counting it differently from the emitter.
 			return field.fields.reduce((total, entry) => total + minBytes(entry.field), 0);
 		case "taggedUnion":
@@ -185,8 +186,10 @@ export function minBytes(field: Field): number {
  * (`optional`, `array`, `dict`, the sequences, both unions), one made
  * inside a runtime function (a packed `cframe`) or a generated helper
  * (an `object` with a `helperName`, `recursiveRef`), or a side-table
- * entry (`blob`). An inline `object` with no packed region, whose
- * properties are all fixed-size, is the sum of them: inside a run, each
+ * entry (`blob`). An inline `object` is the sum of its packed region and
+ * its other properties, where those are all fixed-size and the region holds
+ * only `boolean`s, optional or not: a presence or a tag there is ahead of a
+ * value that varies in size. Inside a run, the region and then each property
  * takes its bytes from the run in turn.
  *
  * Only the fields this admits may share a reservation with their
@@ -221,11 +224,18 @@ export function fixedBytes(field: Field): number | undefined {
 		case "literalConst":
 			return 0;
 		case "object": {
-			if (field.helperName !== undefined || packedBits(field.fields).length > 0) {
+			if (field.helperName !== undefined) {
 				return undefined;
 			}
-			let total = 0;
+			const bits = packedBits(field.fields);
+			if (bits.some((bit) => !isAllPackedBits(bit.entry.field))) {
+				return undefined;
+			}
+			let total = regionBytes(bits);
 			for (const entry of field.fields) {
+				if (isAllPackedBits(entry.field)) {
+					continue;
+				}
 				const bytes = fixedBytes(entry.field);
 				if (bytes === undefined) {
 					return undefined;
@@ -275,9 +285,10 @@ export function fixedBytes(field: Field): number | undefined {
  * compiles it to, on whichever side declares more, under the call site's
  * `writeChecks`: the position it takes from the run, and what its write or
  * read binds besides. A nested object declares what the properties it holds
- * at any depth declare. A field with guards counts one more, the value the
- * read binds to call them on, whatever the flags: the read side's are not
- * passed here, and a run that ends early writes the same bytes.
+ * at any depth declare, and what its packed region does (`regionLocals`). A
+ * field with guards counts one more, the value the read binds to call them
+ * on, whatever the flags: the read side's are not passed here, and a run that
+ * ends early writes the same bytes.
  */
 export function runLocals(field: Field, writeChecks: boolean): number {
 	return kindLocals(field, writeChecks) + (field.guards === undefined ? 0 : 1);
@@ -286,7 +297,12 @@ export function runLocals(field: Field, writeChecks: boolean): number {
 function kindLocals(field: Field, writeChecks: boolean): number {
 	switch (field.kind) {
 		case "object":
-			return field.fields.reduce((total, entry) => total + runLocals(entry.field, writeChecks), 0);
+			return field.fields.reduce(
+				(total, entry) =>
+					total +
+					(isAllPackedBits(entry.field) ? bitGuardLocals(entry.field) : runLocals(entry.field, writeChecks)),
+				regionLocals(field.fields),
+			);
 		case "tuple":
 			// What its elements declare: inside a run, a tuple binds nothing and
 			// is read into one table constructor.
@@ -338,6 +354,21 @@ function kindLocals(field: Field, writeChecks: boolean): number {
 		case "recursiveRef":
 			return 1;
 	}
+}
+
+/**
+ * How many locals the packed region of an object of `fields` declares in a
+ * run: its position, and besides it, on the read side each byte that
+ * `readPackedBytes` binds, and on the write side the object's value alone.
+ */
+function regionLocals(fields: ReadonlyArray<ObjectFieldEntry>): number {
+	const bytes = regionBytes(packedBits(fields));
+	return bytes === 0 ? 0 : 1 + Math.min(bytes, LOCALS_PER_BLOCK);
+}
+
+/** The local the read binds a property's value to where the packed region holds all of it and it has guards. */
+function bitGuardLocals(field: Field): number {
+	return field.guards !== undefined || (field.kind === "optional" && field.inner.guards !== undefined) ? 1 : 0;
 }
 
 /**
@@ -493,6 +524,11 @@ export function packedBits(fields: ReadonlyArray<ObjectFieldEntry>): PackedBit[]
 		}
 	}
 	return bits;
+}
+
+/** The bytes of a packed region that holds `bits`: none where it holds no bit. */
+export function regionBytes(bits: ReadonlyArray<PackedBit>): number {
+	return Math.ceil(bits.length / 8);
 }
 
 /** Whether the packed region holds all of this field, so it writes nothing in the field sequence. */
