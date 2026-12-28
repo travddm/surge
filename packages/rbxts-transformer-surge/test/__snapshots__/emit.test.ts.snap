@@ -1007,7 +1007,7 @@ buffer.writeu8(__surge_scratch, pos1, value === "a" ? 0 : value === "b" ? 1 : 2)
 const pos2 = __surge_readCursor;
 __surge_readCursor = pos2 + 1;
 const idx3 = buffer.readu8(__surge_input, pos2);
-return idx3 === 0 ? "a" : idx3 === 1 ? "b" : "c";"
+return idx3 === 0 ? "a" as "a" : idx3 === 1 ? "b" as "b" : "c" as "c";"
 `;
 
 exports[`Emitter per-kind write/read snapshots literalConst 1`] = `
@@ -1015,7 +1015,7 @@ exports[`Emitter per-kind write/read snapshots literalConst 1`] = `
 
 
 // read
-return "fixed";"
+return "fixed" as "fixed";"
 `;
 
 exports[`Emitter per-kind write/read snapshots num 1`] = `

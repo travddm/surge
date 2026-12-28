@@ -106,7 +106,9 @@ function readKind(ctx: EmitContext, field: Field, out: ts.Statement[]): ts.Expre
 		case "optional":
 			return readOptional(ctx, field, out, undefined);
 		case "literalConst":
-			return ctx.literalValueExpr(field.value);
+			return typeof field.value === "object"
+				? ctx.literalValueExpr(field.value)
+				: ownTypeLiteral(ctx, field.value);
 		case "literal":
 			return readLiteral(ctx, field, out);
 		case "taggedUnion":
@@ -508,6 +510,23 @@ function readLiteral(ctx: EmitContext, field: Extract<Field, { kind: "literal" }
 	return literalFromIndexExpr(ctx, field.values, idx);
 }
 
+/**
+ * The literal `value`, asserted to be of its own type. TypeScript widens a
+ * bare `"left"` to `string` as soon as a local holds it, alone or inside an
+ * object literal, and the local then fits neither a guard's parameter nor the
+ * property it is read for. Each branch of a conditional is asserted, not the
+ * whole: roblox-ts keeps the parentheses that would need.
+ */
+function ownTypeLiteral(ctx: EmitContext, value: string | number | boolean | undefined): ts.Expression {
+	if (value === undefined) {
+		return ctx.factory.createIdentifier("undefined");
+	}
+	return ctx.factory.createAsExpression(
+		ctx.literalValueExpr(value),
+		fieldToTypeNode(ctx, { kind: "literalConst", value }),
+	);
+}
+
 function readBlob(ctx: EmitContext, out: ts.Statement[]): ts.Expression {
 	return ctx.nextBlob(out);
 }
@@ -854,15 +873,12 @@ function literalFromIndexExpr(
 	idx: ts.Expression,
 ): ts.Expression {
 	const f = ctx.factory;
-	const last = values[values.length - 1];
-	let expr: ts.Expression = last === undefined ? f.createIdentifier("undefined") : ctx.literalValueExpr(last);
+	let expr = ownTypeLiteral(ctx, values[values.length - 1]);
 	for (let i = values.length - 2; i >= 0; i--) {
-		const v = values[i];
-		const branchExpr = v === undefined ? f.createIdentifier("undefined") : ctx.literalValueExpr(v);
 		expr = f.createConditionalExpression(
 			f.createBinaryExpression(idx, ctx.ts_.SyntaxKind.EqualsEqualsEqualsToken, ctx.num(i)),
 			undefined,
-			branchExpr,
+			ownTypeLiteral(ctx, values[i]),
 			undefined,
 			expr,
 		);

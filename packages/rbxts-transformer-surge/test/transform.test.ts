@@ -691,6 +691,57 @@ describe("transform generated code", () => {
 		}
 	});
 
+	const strings = (count: number) => Array.from({ length: count }, (_, i) => `s${i}: string;`).join(" ");
+
+	// A guard's read puts the value in a local, and so does the read of an object
+	// too wide for one block. A literal in it must not have widened to `string`.
+	test.each([
+		...[0, 3, 60].flatMap((count): Array<[string, string]> => [
+			[
+				`a packed object beside ${count} strings`,
+				`{ ${strings(count)} x: DataType.Guarded<DataType.Packed<{ on: boolean; side: Side }>, "g"> }`,
+			],
+			[
+				`a plain object beside ${count} strings`,
+				`{ ${strings(count)} x: DataType.Guarded<{ a: DataType.u8; side: Side }, "g"> }`,
+			],
+			[
+				`an unguarded packed object beside ${count} strings`,
+				`{ ${strings(count)} x: DataType.Packed<{ on: boolean; side: Side }> }`,
+			],
+		]),
+		["the root", 'DataType.Guarded<{ a: DataType.u8; side: Side }, "g">'],
+		["literals of each type", '{ x: DataType.Guarded<{ a: 1 | -2; b: true; c: 5; d: "one"; side?: Side }, "g"> }'],
+		["a nested object", '{ x: DataType.Guarded<{ inner: { side: Side; deeper: { n: 1 | 2 } } }, "g"> }'],
+		["a tuple", '{ x: DataType.Guarded<[Side, DataType.u8, ...Side[]], "g"> }'],
+		["an array", '{ x: DataType.Guarded<{ side: Side }[], "g"> }'],
+		["an array's element", '{ x: DataType.Guarded<{ side: Side }, "g">[] }'],
+		["a map's value", '{ x: Map<string, DataType.Guarded<{ side: Side }, "g">> }'],
+		["a tagged union", '{ x: DataType.Guarded<{ k: "a"; side: Side } | { k: "b" }, "g"> }'],
+		["a guarded union", '{ x: DataType.Guarded<number | { side: Side }, "g"> }'],
+		["a variant's object", '{ x: { k: "a"; o: DataType.Guarded<{ side: Side }, "g"> } | { k: "b" } }'],
+		["a variant's optional object", '{ x: { k: "a"; o?: DataType.Guarded<{ side: Side }, "g"> } | { k: "b" } }'],
+		["a variant's optional literal", '{ x: { k: "a"; o?: DataType.Guarded<"l" | "r" | "m", "g"> } | { k: "b" } }'],
+		["a variant's optional true", '{ x: { k: "a"; o?: DataType.Guarded<true, "g"> } | { k: "b" } }'],
+		["an optional object", '{ x?: DataType.Guarded<{ side: Side }, "g"> }'],
+		["enums", '{ x: DataType.Guarded<{ e: Enum.SortOrder; m: [Enum.Material]; i: Enum.SortOrder.Name }, "g"> }'],
+		[
+			"an unguarded optional object of a wide shape",
+			`{ ${strings(60)} x: { p: boolean; x?: { b: DataType.u8; z: Side } } }`,
+		],
+	])("a literal read into a local keeps its type: %s", (_name, type) => {
+		const guards = type.includes("Guarded") ? ", guards: { g: () => true }" : "";
+		for (const checks of ["readChecks: true", "readChecks: true, writeChecks: true"]) {
+			const errors = typeErrorsOfGeneratedCode(
+				`import { DataType, createCodec } from "@rbxts/surge";
+				type Side = "l" | "r";
+				type T = ${type};
+				export const s = createCodec<T>({ ${checks}${guards} });`,
+			);
+			expect(errors).toEqual([]);
+		}
+	});
+
 	test("the generated code for packed optionals passes the type check", () => {
 		const errors = typeErrorsOfGeneratedCode(
 			`import { DataType, createCodec } from "@rbxts/surge";
