@@ -23,6 +23,7 @@ import {
 	exactCount,
 	fixedBytes,
 	holdsBlob,
+	holdsTagBit,
 	isAllPackedBits,
 	packedBits,
 	regionBytes,
@@ -435,7 +436,9 @@ function readTag(
  * slower than the scratch buffer for an array of strings (docs/research/
  * exact-sizing-with-loops.md), so an array of any other
  * element that varies in size is not sized, and neither is the exact form,
- * whose write reads by index up to its length rather than iterating.
+ * whose write reads by index up to its length rather than iterating. Nor is
+ * an array that takes a loop and holds a tag bit in its elements at any
+ * depth: its loop measured slower than the scratch buffer too.
  */
 function measureArray(
 	ctx: EmitContext,
@@ -472,10 +475,11 @@ function measureArray(
 		return elements(ctx, bindings, field.length, count, element.constant);
 	}
 	if (
-		field.element.kind !== "taggedUnion" &&
-		field.element.kind !== "guardedUnion" &&
-		field.element.kind !== "object" &&
-		field.element.kind !== "array"
+		(field.element.kind !== "taggedUnion" &&
+			field.element.kind !== "guardedUnion" &&
+			field.element.kind !== "object" &&
+			field.element.kind !== "array") ||
+		holdsTagBit(field.element)
 	) {
 		return undefined;
 	}

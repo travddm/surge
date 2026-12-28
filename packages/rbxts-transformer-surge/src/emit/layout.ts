@@ -417,6 +417,34 @@ export function holdsBlob(field: Field): boolean {
 	}
 }
 
+/**
+ * Whether an object in `field`, at any depth, holds a tagged union's tag as a
+ * bit of its packed region. A recursion helper's fields and a `recursiveRef`
+ * are not followed: nothing sizes a shape that holds one.
+ */
+export function holdsTagBit(field: Field): boolean {
+	switch (field.kind) {
+		case "object":
+			return holdsTagBitIn(field.fields);
+		case "array":
+			return holdsTagBit(field.element);
+		case "tuple":
+			return field.fixed.some(holdsTagBit) || (field.rest !== undefined && holdsTagBit(field.rest));
+		case "optional":
+			return holdsTagBit(field.inner);
+		case "taggedUnion":
+			return field.variants.some((variant) => holdsTagBitIn(variant.fields));
+		case "guardedUnion":
+			return field.variants.some(holdsTagBit);
+		default:
+			return false;
+	}
+}
+
+function holdsTagBitIn(fields: ReadonlyArray<ObjectFieldEntry>): boolean {
+	return packedBits(fields).some((bit) => bit.role === "tag") || fields.some((entry) => holdsTagBit(entry.field));
+}
+
 /** How many components of `widths` are of an integer width, which `writeChecks` binds to check. */
 function checkedComponents(widths: readonly NumWidth[] | undefined): number {
 	return widths === undefined ? 0 : widths.filter((width) => widthRange(width) !== undefined).length;

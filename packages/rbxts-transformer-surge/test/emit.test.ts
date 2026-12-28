@@ -1518,12 +1518,56 @@ describe("Emitter exact sizing", () => {
 		expect(sameSize).toMatch(/^const __surge_scratch = buffer\.create\(2\);/);
 	});
 
-	test("an array of objects whose region holds a tag bit is sized by a loop, which adds the region once for all", () => {
-		const output = serializeBody({ kind: "array", element: tagBit([], [{ name: "n", field: u8 }]) });
+	const text: ObjectFieldEntry[] = [{ name: "s", field: { kind: "str" } }];
+	/** An object of `fields`, each under a name of its own. */
+	const objectOf = (...fields: Field[]): Field => ({
+		kind: "object",
+		fields: fields.map((field, i) => ({ name: `p${i}`, field })),
+	});
+
+	test.each<[string, Field]>([
+		["an array's element", { kind: "array", element: tagBit([], text) }],
+		["an object an array's element nests", { kind: "array", element: objectOf(tagBit([], text), u8) }],
+		["an array's element of an array", { kind: "array", element: { kind: "array", element: tagBit([], text) } }],
+		[
+			"a variant of an array of unions",
+			{ kind: "array", element: { kind: "guardedUnion", variants: [u8, tagBit([], text)] } },
+		],
+		[
+			"an optional property of an array's element",
+			{
+				kind: "array",
+				element: objectOf({ kind: "optional", inner: tagBit([], text), packed: false }),
+			},
+		],
+		[
+			"an element whose own size is constant, in a loop another property takes",
+			{ kind: "array", element: objectOf(tagBit([], []), { kind: "str" }) },
+		],
+		[
+			"an array's element, beside an object outside the array",
+			objectOf(tagBit([], text), { kind: "array", element: tagBit([], text) }),
+		],
+	])("a tag bit in %s keeps the scratch buffer", (_label, field) => {
+		const output = serializeBody(field);
+		expect(output).toContain("__surge_capacity");
+		expect(output).not.toMatch(/\bsize\d+ \+=/);
+	});
+
+	test("a tag bit beside an array that takes a loop of its own does not stop the size", () => {
+		const output = serializeBody(objectOf(tagBit([], text), { kind: "array", element: objectOf({ kind: "str" }) }));
+		expect(output).not.toContain("__surge_capacity");
+		expect(output).toMatch(/\bsize\d+ \+=/);
+	});
+
+	test("an array of objects of one size is their count times it, a tag bit in them or not", () => {
+		const output = serializeBody({
+			kind: "array",
+			element: tagBit([{ name: "x", field: u8 }], [{ name: "y", field: u8 }]),
+		});
 		expect(output).toMatch(
 			new RegExp(
-				String.raw`^const (arr\d+) = value;\nconst (len\d+) = \1\.size\(\);\nlet (size\d+) = ${countBytes(String.raw`\2`)} \+ \2;\n` +
-					String.raw`for \(const (item\d+) of \1\) \{\n\s+\3 \+= \(\4\.event\.kind === "a" \? 0 : 1\);`,
+				String.raw`^const (arr\d+) = value;\nconst (len\d+) = \1\.size\(\);\nconst __surge_scratch = buffer\.create\(${countBytes(String.raw`\2`)} \+ \2 \* 2\);`,
 			),
 		);
 	});
