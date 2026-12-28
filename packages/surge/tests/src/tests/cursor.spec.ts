@@ -44,6 +44,8 @@ interface Fixed {
 }
 const fixed = createCursorCodec<Fixed>();
 const fixedCodec = createCodec<Fixed>();
+// The tag is a bit of the packed region, and both variants write one byte.
+const steps = createCursorCodec<DataType.Packed<{ step: { by: "x"; n: DataType.u8 } | { by: "y"; m: DataType.u8 } }>>();
 
 interface Counted {
 	list: DataType.u8[];
@@ -199,6 +201,7 @@ class CursorTest {
 		const value: Fixed = { id: 4_000_000_000, flags: { a: true, b: false, c: true } };
 		Assert.equal(buffer.len(fixedCodec.serialize(value)), fixed.size);
 		Assert.equal(5, fixed.size);
+		Assert.equal(2, steps.size);
 		Assert.equal(undefined, chat.size);
 	}
 

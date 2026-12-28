@@ -777,6 +777,10 @@ describe("transform generated code", () => {
 			"an optional of fixed size whose presence is a packed bit",
 			"type T = DataType.Packed<{ on: boolean; offset?: DataType.i16 }>;",
 		],
+		[
+			"unions whose tags are packed bits",
+			'type U = { k: "a" } | { k: "b"; text: string; at: DataType.i16 }; type T = DataType.Packed<{ one: U; two: U; list: { of: U }[] }>;',
+		],
 		["an array of strings, on the scratch buffer", "interface T { id: DataType.u32; names: string[]; }"],
 	])("the generated code for %s passes the type check under a consumer's noUnusedLocals", (_name, declarations) => {
 		for (const options of ["", "{ readChecks: true }"]) {

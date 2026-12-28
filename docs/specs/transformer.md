@@ -1,7 +1,7 @@
 # Transformer specification
 
 Status: current
-Applies to: commit `a91f974` (no tagged release yet)
+Applies to: commit `a74c5de` (no tagged release yet)
 
 ## 1. Scope
 
@@ -586,22 +586,20 @@ write cursor are locals of `serialize`, no reservation checks the capacity or
 calls `grow`, and it returns that buffer and calls no `finishWrite`. Such a
 shape is built only of the fixed-size kinds of 5.5, `str`, `buffer`, `blob`,
 `optional`, an `object` that is not emitted as a recursion helper, a
-`guardedUnion`, and a `taggedUnion` whose tag is not a bit of a packed region,
-whose variants are such shapes, an `array` whose element is of a constant
-size or, outside `Exact<T, N>`, such a union, such an `object` or such an
-`array`, and a
-tuple whose rest
-element, if it has one, is of a constant size. An element of a constant size
-is fixed-size, or is such a shape whose size reads nothing of its value, such
-as an `object` that holds a `blob` and fixed-size properties: a `blob` is not
-fixed-size, so the object is not either. Such an `array` is sized by its count
-times that size. Each count adds the bytes it takes: its width's, or, for a
-variable-length count, what 5.28 computes from it. An `array` of unions, of
-objects whose size varies, or of arrays, is sized by a loop over its elements
-ahead of the result, which iterates them as the write does. The bytes every
-element writes, such as a union's index, are
-added once for all of them, ahead of the loop, which adds only what varies. A union
-adds its index and the size of the variant its write picks, chosen by the
+`guardedUnion` and a `taggedUnion`, whose variants are such shapes, an `array`
+whose element is of a constant size or, outside `Exact<T, N>`, such a union,
+such an `object` or such an `array`, and a tuple whose rest element, if it has
+one, is of a constant size. An element of a constant size is fixed-size, or is
+such a shape whose size reads nothing of its value, such as an `object` that
+holds a `blob` and fixed-size properties: a `blob` is not fixed-size, so the
+object is not either. Such an `array` is sized by its count times that size.
+Each count adds the bytes it takes: its width's, or, for a variable-length
+count, what 5.28 computes from it. An `array` of unions, of objects whose size
+varies, or of arrays, is sized by a loop over its elements ahead of the result,
+which iterates them as the write does. The bytes every element writes, such as
+a union's index, are added once for all of them, ahead of the loop, which adds
+only what varies. A union adds its index, unless a packed region holds its tag
+as a bit, and the size of the variant its write picks, chosen by the
 write's own tests in the write's order: a tag's comparisons or a guarded
 union's guards. A size that compares a `taggedUnion`'s tag more than once
 reads it into a local once: one of the locals below outside a loop or a
@@ -948,6 +946,8 @@ of `rbxts-transformer-surge`, cited by `describe` block. Source paths are in
 
 ## Changes
 
+- `a74c5de`: 5.20 sizes a `taggedUnion` whose tag is a bit of a packed region,
+  by the variant its tag selects and with no index.
 - `a91f974`: 7.2 reports a form of a rotation that a tagged union's variant or
   a guarded primitive carries, where the first became a field of the variant
   and the second was dropped.

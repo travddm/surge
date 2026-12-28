@@ -170,6 +170,15 @@ const packedAxisAngleSerializer = createCodec<DataType.Packed<DataType.Transform
 const packedQuantizedSerializer = createCodec<DataType.Packed<DataType.Transform<DataType.Quantized>>>();
 const packedTagSerializer =
 	createCodec<DataType.Packed<{ first: { mode: "off" } | { mode: "on"; level: DataType.u8 }; flag: boolean }>>();
+// Tag bits of an object, of an object it nests and of an array's elements,
+// ahead of variants whose sizes differ.
+type Payload = { kind: "id"; id: DataType.u16 } | { kind: "text"; text: string };
+interface TaggedTree {
+	child: { item: Payload; on: boolean };
+	list: Array<{ item: Payload }>;
+	top: Payload;
+}
+const packedTagsSerializer = createCodec<DataType.Packed<TaggedTree>>();
 
 // Per-component widths: `cell` stores a `Vector3`'s three components at a
 // width each, `screen` a `Vector2`'s two, and `placement` a `CFrame`'s
@@ -647,6 +656,21 @@ class BytesTest {
 		Assert.equal("01" + "07", hex(on));
 		const off = packedTagSerializer.serialize({ first: { mode: "off" }, flag: true });
 		Assert.equal("02", hex(off));
+	}
+
+	@Fact
+	public pinsPackedTagBitsAtEveryDepth(): void {
+		const value: TaggedTree = {
+			child: { item: { kind: "text", text: "ab" }, on: true },
+			list: [{ item: { kind: "id", id: 258 } }, { item: { kind: "text", text: "" } }],
+			top: { kind: "id", id: 3 },
+		};
+		const buffer = packedTagsSerializer.serialize(value);
+		// The region of the root: the tag of `top`. `child`: its region, the tag
+		// of `item` and `on`, then the text. `list`: its count, then each
+		// element's region and variant. Then `top`'s id.
+		Assert.equal("00" + ("03" + "026162") + ("02" + ("00" + "0201") + ("01" + "00")) + "0300", hex(buffer));
+		Assert.equal(undefined, difference(value, packedTagsSerializer.deserialize(buffer)));
 	}
 	@Fact
 	public roundTripsAHeadWiderThanTheScratchBufferStartsAt(): void {

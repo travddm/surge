@@ -282,27 +282,8 @@ function measure(
 			);
 			return add(size, elements(ctx, bindings, field.length, count, bytes));
 		}
-		case "taggedUnion": {
-			const sizes = field.variants.map((variant) =>
-				measureObject(
-					ctx,
-					variant.fields,
-					ctx.castTo(value, objectShapeTypeNode(ctx, variant.fields)),
-					total,
-					branchOf(bindings),
-				),
-			);
-			const tag = readTag(ctx, bindings, ctx.propertyAccess(value, tagKeyOf(field)), sizes);
-			const union = measureUnion(
-				ctx,
-				field.variants.map((variant, i) => ({
-					check: () => literalCheck(ctx, tag.value, variant.tagValue),
-					size: sizes[i],
-				})),
-				total,
-			);
-			return union === undefined ? undefined : add(tag.size, union);
-		}
+		case "taggedUnion":
+			return measureTaggedUnion(ctx, field, value, total, bindings, indexBytes(field.variants.length));
 		case "guardedUnion":
 			return measureUnion(
 				ctx,
@@ -317,22 +298,64 @@ function measure(
 					),
 				})),
 				total,
+				indexBytes(field.variants.length),
 			);
 		default:
 			return undefined;
 	}
 }
 
+/** The bytes a union of `count` variants writes its index in. */
+function indexBytes(count: number): number {
+	return count <= 256 ? 1 : 2;
+}
+
 /**
- * A union's index, and the bytes of the variant the write picks: the write's
- * own tests, in its order, each choosing its variant's size, and the last
- * variant's size when none passes. The tests are a tag's comparisons or a
+ * A tagged union's size, its variants chosen by its tag. `index` is the
+ * bytes of its index, which are none where the enclosing object's packed
+ * region holds the tag as one bit.
+ */
+function measureTaggedUnion(
+	ctx: EmitContext,
+	field: Extract<Field, { kind: "taggedUnion" }>,
+	value: ts.Expression,
+	total: Total,
+	bindings: Scope,
+	index: number,
+): Size | undefined {
+	const sizes = field.variants.map((variant) =>
+		measureObject(
+			ctx,
+			variant.fields,
+			ctx.castTo(value, objectShapeTypeNode(ctx, variant.fields)),
+			total,
+			branchOf(bindings),
+		),
+	);
+	const tag = readTag(ctx, bindings, ctx.propertyAccess(value, tagKeyOf(field)), sizes);
+	const union = measureUnion(
+		ctx,
+		field.variants.map((variant, i) => ({
+			check: () => literalCheck(ctx, tag.value, variant.tagValue),
+			size: sizes[i],
+		})),
+		total,
+		index,
+	);
+	return union === undefined ? undefined : add(tag.size, union);
+}
+
+/**
+ * The `index` bytes of a union's index, and the bytes of the variant the
+ * write picks: the write's own tests, in its order, each choosing its
+ * variant's size, and the last variant's size when none passes. The tests are a tag's comparisons or a
  * guarded union's guards, which the write evaluates again.
  */
 function measureUnion(
 	ctx: EmitContext,
 	variants: ReadonlyArray<{ readonly check: () => ts.Expression; readonly size: Size | undefined }>,
 	total: Total,
+	index: number,
 ): Size | undefined {
 	const f = ctx.factory;
 	const sizes: Size[] = [];
@@ -342,9 +365,8 @@ function measureUnion(
 		}
 		sizes.push(variant.size);
 	}
-	const index = constant(variants.length <= 256 ? 1 : 2);
 	if (oneConstant(sizes)) {
-		return add(index, constant(sizes[0].constant));
+		return add(constant(index), constant(sizes[0].constant));
 	}
 	const last = sizes.length - 1;
 	if (sizes.every((size) => size.loops.length === 0)) {
@@ -358,13 +380,13 @@ function measureUnion(
 				chosen,
 			);
 		}
-		return add(index, { constant: 0, terms: [f.createParenthesizedExpression(chosen)], loops: [] });
+		return add(constant(index), { constant: 0, terms: [f.createParenthesizedExpression(chosen)], loops: [] });
 	}
 	let chain: ts.Statement = f.createBlock(addTo(ctx, total, sizes[last]), true);
 	for (let i = last - 1; i >= 0; i--) {
 		chain = f.createIfStatement(variants[i].check(), f.createBlock(addTo(ctx, total, sizes[i]), true), chain);
 	}
-	return add(index, { constant: 0, terms: [], loops: [chain] });
+	return add(constant(index), { constant: 0, terms: [], loops: [chain] });
 }
 
 /** Whether every one of `sizes` is the same constant, so a union of them tests nothing. */
@@ -460,10 +482,9 @@ function measureArray(
 
 /**
  * An object's packed region, then each property that writes bytes of its own.
- * A packed optional's presence is a bit of the region, so its value adds no
- * flag byte. A packed tagged union is not sized: its variants differ. The
- * object is read through the local its write binds (Transformer 5.23), under
- * the write's own condition.
+ * A packed optional's presence and a packed tagged union's tag are bits of the
+ * region, so neither adds a byte of its own. The object is read through the
+ * local its write binds (Transformer 5.23), under the write's own condition.
  */
 function measureObject(
 	ctx: EmitContext,
@@ -484,8 +505,8 @@ function measureObject(
 		const property = ctx.propertyAccess(value, entry);
 		const roles = bits.filter((bit) => bit.entry === entry).map((bit) => bit.role);
 		let one: Size | undefined;
-		if (roles.includes("tag")) {
-			return undefined;
+		if (roles.includes("tag") && entry.field.kind === "taggedUnion") {
+			one = measureTaggedUnion(ctx, entry.field, property, total, bindings, 0);
 		} else if (roles.includes("present") && entry.field.kind === "optional") {
 			one = whenPresent(ctx, entry.field.inner, property, total, bindings);
 		} else {

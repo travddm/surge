@@ -5,7 +5,7 @@ import { Emitter } from "../src/emit";
 import { TERMS_PER_SUM } from "../src/emit/constants";
 import type { EmitOptions } from "../src/emit/context";
 import { runLocals } from "../src/emit/layout";
-import type { Field } from "../src/field";
+import type { Field, ObjectFieldEntry } from "../src/field";
 import { printNodes } from "./harness";
 
 /** Runs `field` through `Emitter.writeField`/`readField` and prints the resulting statements, for snapshotting. */
@@ -1433,6 +1433,47 @@ describe("Emitter exact sizing", () => {
 		expect(output.match(/value\.n\b/g)).toHaveLength(1);
 	});
 
+	/** An object of one property, a packed tagged union of `a` and `b`, whose tag is a bit of the object's region. */
+	const tagBit = (a: ObjectFieldEntry[], b: ObjectFieldEntry[]): Field => ({
+		kind: "object",
+		fields: [
+			{
+				name: "event",
+				field: {
+					kind: "taggedUnion",
+					tagKey: "kind",
+					packed: true,
+					variants: [
+						{ tagValue: "a", fields: a },
+						{ tagValue: "b", fields: b },
+					],
+				},
+			},
+		],
+	});
+
+	test("a tagged union whose tag is a packed bit is sized by the variant its tag selects, with no index byte", () => {
+		const varied = serializeBody(tagBit([], [{ name: "s", field: { kind: "str" } }]));
+		// The constant is the region's byte alone.
+		expect(varied).toMatch(
+			/^const __surge_scratch = buffer\.create\(\(value\.event\.kind === "a" \? 0 : [^]*?\) \+ 1\);\nlet __surge_cursor = 0;/,
+		);
+		expect(varied).not.toContain("__surge_capacity");
+		expect(varied).toContain("return __surge_scratch;");
+		const sameSize = serializeBody(tagBit([{ name: "x", field: u8 }], [{ name: "y", field: u8 }]));
+		expect(sameSize).toMatch(/^const __surge_scratch = buffer\.create\(2\);/);
+	});
+
+	test("an array of objects whose region holds a tag bit is sized by a loop, which adds the region once for all", () => {
+		const output = serializeBody({ kind: "array", element: tagBit([], [{ name: "n", field: u8 }]) });
+		expect(output).toMatch(
+			new RegExp(
+				String.raw`^const (arr\d+) = value;\nconst (len\d+) = \1\.size\(\);\nlet (size\d+) = ${countBytes(String.raw`\2`)} \+ \2;\n` +
+					String.raw`for \(const (item\d+) of \1\) \{\n\s+\3 \+= \(\4\.event\.kind === "a" \? 0 : 1\);`,
+			),
+		);
+	});
+
 	const either: Field = { kind: "guardedUnion", variants: [{ kind: "num", width: "f64" }, { kind: "str" }] };
 
 	test("an array of unions is sized by a loop over them, ahead of the result", () => {
@@ -1617,26 +1658,6 @@ describe("Emitter exact sizing", () => {
 		],
 		["a dict", { kind: "dict", key: { kind: "str" }, value: u8, source: "map" } as Field],
 		["an exact array of unions", { kind: "array", element: either, length: 3 } as Field],
-		[
-			"a tagged union whose tag is a packed bit",
-			{
-				kind: "object",
-				fields: [
-					{
-						name: "event",
-						field: {
-							kind: "taggedUnion",
-							tagKey: "kind",
-							packed: true,
-							variants: [
-								{ tagValue: "a", fields: [] },
-								{ tagValue: "b", fields: [{ name: "n", field: u8 }] },
-							],
-						},
-					},
-				],
-			} as Field,
-		],
 		["a packed CFrame", { kind: "cframe", packed: true } as Field],
 	])("%s keeps the scratch buffer", (_label, field) => {
 		const output = serializeBody(field);
