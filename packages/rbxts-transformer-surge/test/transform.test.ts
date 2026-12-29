@@ -223,6 +223,38 @@ describe("transform (end-to-end)", () => {
 		}
 	});
 
+	test("an optional that holds an array of blobs counts them only where it is there", () => {
+		const { printed, cleanup } = runTransform(
+			`import { createCodec } from "@rbxts/surge";
+			interface P { inner?: { part: Instance; parts: Instance[] }; list?: Instance[]; one?: Instance; }
+			const s = createCodec<P>();`,
+		);
+		try {
+			// `one` reads nothing of the value to be counted, so it counts as present.
+			expect(printed).toContain(
+				"new Array<defined>((value.inner !== undefined ? value.inner!.parts.size() + 1 : 0) + " +
+					"(value.list !== undefined ? value.list!.size() : 0) + 1);",
+			);
+		} finally {
+			cleanup();
+		}
+	});
+
+	test("the count of an optional array of blobs reads the local that its size bound", () => {
+		const { printed, cleanup } = runTransform(
+			`import { createCodec, DataType } from "@rbxts/surge";
+			interface P { list?: DataType.Length<Array<Instance>, DataType.u8>; }
+			const s = createCodec<P>();`,
+		);
+		try {
+			const [, opt] = /const (opt\d+) = value\.list;/.exec(printed) ?? [];
+			expect(printed).toContain(`new Array<defined>(${opt} !== undefined ? ${opt}!.size() : 0);`);
+			expect(printed.match(/value\.list/g)).toHaveLength(1);
+		} finally {
+			cleanup();
+		}
+	});
+
 	test("a blob reachable only through a recursion helper still carries the blob channel", () => {
 		const { printed, cleanup } = runTransform(
 			`import { createCodec } from "@rbxts/surge";
@@ -524,6 +556,48 @@ describe("transform generated code", () => {
 			export const s = createCodec<T>();`,
 		);
 		expect(errors).toEqual([]);
+	});
+
+	// No byte is written, so there is no result to size, but the writes of the
+	// blobs still read the locals the size binds. `noUnusedLocals` fails where
+	// one is bound and not read.
+	test.each([
+		["a nested object", `interface T { pair: { a: Instance; b: Instance }; }`],
+		["objects two deep", `interface T { outer: { pair: { a: Instance; b: Instance }; c: Instance }; }`],
+		["a nested object beside a constant", `interface T { pair: { kind: "x"; part: Instance }; }`],
+		["a tuple", `type T = [Instance, Instance];`],
+		["a tuple of objects", `interface T { slots: [{ a: Instance; b: Instance }, Instance]; }`],
+		[
+			"an exact array of objects",
+			`import { DataType } from "@rbxts/surge";
+			interface T { p: { a: Instance; list: DataType.Exact<Array<{ a: Instance; b: Instance }>, 2> }; }`,
+		],
+		[
+			"a packed nested object",
+			`import { DataType } from "@rbxts/surge";
+			type T = DataType.Packed<{ pair: { a: Instance; b: Instance } }>;`,
+		],
+		[
+			"a tuple of constants beside a blob",
+			`import { DataType } from "@rbxts/surge";
+			interface T { x: DataType.Exact<["a", ...Array<7>], 1>; part: Instance }`,
+		],
+		[
+			"a nested object of constants beside a blob",
+			`import { DataType } from "@rbxts/surge";
+			interface T { p: { kind: "x"; x: DataType.Exact<["a", ...Array<7>], 1> }; part: Instance }`,
+		],
+	])("the generated code for %s that writes no bytes passes the type check", (_name, declarations) => {
+		for (const options of ["", "{ readChecks: true }", "{ writeChecks: true }"]) {
+			const errors = typeErrorsOfGeneratedCode(
+				`import { createCodec } from "@rbxts/surge";
+				${declarations}
+				export const s = createCodec<T>(${options});
+				export { createCodec };`,
+				{ noUnusedLocals: true },
+			);
+			expect(errors).toEqual([]);
+		}
 	});
 
 	// Checked after the transform, a variable holds the generated code's own

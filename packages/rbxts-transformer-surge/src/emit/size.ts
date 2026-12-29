@@ -138,8 +138,8 @@ export function constantSize(ctx: EmitContext, field: Field): number | undefined
  * At most how many blobs `field` appends from `value`, for the list
  * `serialize` returns to be created at that length; or `undefined` where only
  * a loop could say. It reads the value through the locals the size bound. An
- * optional counts as present, so the list may be created longer than it ends:
- * `table.insert` appends nothing for `nil` either way.
+ * optional whose count is a constant counts as present, so the list may be
+ * created longer than it ends: a `nil` is not stored either way.
  */
 export function blobCount(ctx: EmitContext, field: Field, value: ts.Expression): ts.Expression | undefined {
 	const count = countBlobs(ctx, field, value);
@@ -154,8 +154,10 @@ function countBlobs(ctx: EmitContext, field: Field, value: ts.Expression): Size 
 	switch (field.kind) {
 		case "blob":
 			return constant(1);
-		case "optional":
-			return countBlobs(ctx, field.inner, f.createNonNullExpression(value));
+		case "optional": {
+			const opt = ctx.boundBySize(value)?.value ?? value;
+			return countPresent(ctx, opt, countBlobs(ctx, field.inner, f.createNonNullExpression(opt)));
+		}
 		case "object": {
 			const obj = ctx.boundBySize(value)?.value ?? value;
 			let size = EMPTY;
@@ -194,6 +196,24 @@ function countBlobs(ctx: EmitContext, field: Field, value: ts.Expression): Size 
 		default:
 			return undefined;
 	}
+}
+
+/** The blobs of an optional's value: `count`, behind a test that `value` is there where `count` reads it. */
+function countPresent(ctx: EmitContext, value: ts.Expression, count: Size | undefined): Size | undefined {
+	if (count === undefined || !readsValue(count)) {
+		return count;
+	}
+	const f = ctx.factory;
+	const isPresent = f.createBinaryExpression(
+		value,
+		ctx.ts_.SyntaxKind.ExclamationEqualsEqualsToken,
+		f.createIdentifier("undefined"),
+	);
+	return {
+		constant: 0,
+		terms: [f.createConditionalExpression(isPresent, undefined, sum(ctx, count), undefined, ctx.num(0))],
+		loops: [],
+	};
 }
 
 /**

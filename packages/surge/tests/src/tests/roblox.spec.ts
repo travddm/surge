@@ -49,6 +49,42 @@ interface WithBlobArray {
 }
 const blobArraySerializer = createCodec<WithBlobArray>();
 
+// Nothing here writes a byte, so `serialize` has no result to size, but it
+// still reads the nested values through locals (Transformer 5.4 in
+// docs/specs/transformer.md).
+interface WithOnlyBlobs {
+	pair: { a: Instance; b: Instance };
+	slots: [Instance, { c: Instance; d: Instance }];
+}
+const onlyBlobsSerializer = createCodec<WithOnlyBlobs>();
+const checkedOnlyBlobsSerializer = createCodec<WithOnlyBlobs>({ writeChecks: true });
+const blobTupleSerializer = createCodec<[Instance, Instance]>();
+
+// The blob list is created at the most blobs the value appends, which must not
+// read an array that is not there (Transformer 5.9 in
+// docs/specs/transformer.md).
+interface WithOptionalBlobLists {
+	list?: Instance[];
+	inner?: { part: Instance; parts?: Instance[] };
+}
+const optionalBlobListsSerializer = createCodec<WithOptionalBlobLists>();
+const packedOptionalBlobListsSerializer = createCodec<DataType.Packed<WithOptionalBlobLists>>();
+
+// Blobs beside six bits: both booleans, `hidden`'s two, and the presence of
+// `label` and `parts`.
+interface WithBlobsAndBits {
+	active: boolean;
+	hidden?: boolean;
+	label?: string;
+	pair: { a: Instance; b: Instance };
+	part: Instance;
+	parts?: Instance[];
+	solid: boolean;
+}
+const blobsAndBitsSerializer = createCodec<DataType.Packed<WithBlobsAndBits>>();
+const listOfBlobsAndBitsSerializer = createCodec<DataType.Packed<WithBlobsAndBits[]>>();
+const optionalBlobListSerializer = createCodec<Instance[] | undefined>();
+
 // A recursive type keeps its blob list and that list's count in the closure,
 // which each call resets (Transformer 5.9 in docs/specs/transformer.md).
 interface PartTree {
@@ -260,6 +296,80 @@ class RobloxTest {
 		Assert.equal(folder, result.entries[1].model);
 		Assert.equal(1, result.entries[0].health);
 		Assert.equal(65535, result.entries[1].health);
+	}
+
+	@Fact
+	public roundTripsNestedObjectsAndTuplesThatHoldOnlyBlobs(): void {
+		const [a, b] = [new Instance("Part"), new Instance("Folder")];
+		const [first, c, d] = [new Instance("Part"), new Instance("Folder"), new Instance("Part")];
+		const value: WithOnlyBlobs = { pair: { a, b }, slots: [first, { c, d }] };
+		for (const serializer of [onlyBlobsSerializer, checkedOnlyBlobsSerializer]) {
+			const { buffer: buf, blobs } = serializer.serialize(value);
+			Assert.equal(0, buffer.len(buf));
+			Assert.undefined(difference([a, b, first, c, d], blobs));
+			Assert.undefined(difference(value, serializer.deserialize({ buffer: buf, blobs })));
+		}
+
+		const tuple = blobTupleSerializer.serialize([a, b]);
+		Assert.equal(0, buffer.len(tuple.buffer));
+		Assert.undefined(difference([a, b], tuple.blobs));
+		Assert.undefined(difference([a, b], blobTupleSerializer.deserialize(tuple)));
+	}
+
+	@Fact
+	public roundTripsOptionalListsOfBlobsThatAreAbsent(): void {
+		const [a, b] = [new Instance("Part"), new Instance("Folder")];
+		const absent: WithOptionalBlobLists = {};
+		const partly: WithOptionalBlobLists = { inner: { part: a } };
+		const present: WithOptionalBlobLists = { list: [a, b], inner: { part: b, parts: [a] } };
+		for (const serializer of [optionalBlobListsSerializer, packedOptionalBlobListsSerializer]) {
+			for (const [value, count] of [
+				[absent, 0],
+				[partly, 1],
+				[present, 4],
+			] as Array<[WithOptionalBlobLists, number]>) {
+				const { buffer: buf, blobs } = serializer.serialize(value);
+				Assert.equal(count, blobs.size());
+				Assert.undefined(difference(value, serializer.deserialize({ buffer: buf, blobs })));
+			}
+		}
+
+		const nothing = optionalBlobListSerializer.serialize(undefined);
+		Assert.equal(0, nothing.blobs.size());
+		Assert.undefined(optionalBlobListSerializer.deserialize(nothing));
+		const list = optionalBlobListSerializer.serialize([a, b]);
+		Assert.undefined(difference([a, b], optionalBlobListSerializer.deserialize(list)));
+	}
+
+	@Fact
+	public roundTripsPackedObjectsThatHoldBlobsAndBits(): void {
+		const [a, b, part] = [new Instance("Part"), new Instance("Folder"), new Instance("Part")];
+		const [c, d] = [new Instance("Folder"), new Instance("Part")];
+		const bare: WithBlobsAndBits = { active: false, pair: { a, b }, part, solid: true };
+		const full: WithBlobsAndBits = {
+			active: true,
+			hidden: false,
+			label: "ab",
+			pair: { a: b, b: a },
+			part: c,
+			parts: [d, part],
+			solid: false,
+		};
+		// The byte of bits, then the count and bytes of `label` and the count of `parts`.
+		for (const [value, bytes, held] of [
+			[bare, 1, [a, b, part]],
+			[full, 5, [b, a, c, d, part]],
+		] as Array<[WithBlobsAndBits, number, Instance[]]>) {
+			const { buffer: buf, blobs } = blobsAndBitsSerializer.serialize(value);
+			Assert.equal(bytes, buffer.len(buf));
+			Assert.undefined(difference(held, blobs));
+			Assert.undefined(difference(value, blobsAndBitsSerializer.deserialize({ buffer: buf, blobs })));
+		}
+
+		const list = listOfBlobsAndBitsSerializer.serialize([full, bare]);
+		Assert.equal(7, buffer.len(list.buffer));
+		Assert.undefined(difference([b, a, c, d, part, a, b, part], list.blobs));
+		Assert.undefined(difference([full, bare], listOfBlobsAndBitsSerializer.deserialize(list)));
 	}
 
 	@Fact
