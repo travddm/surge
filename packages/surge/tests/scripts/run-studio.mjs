@@ -24,6 +24,18 @@ const POLL_MILLISECONDS = 250;
  * that shows a sign-in or an update prompt instead never does, and would be waited on for good.
  */
 const START_SECONDS = 180;
+/**
+ * How long the output may stay as it is before Studio counts as hung. A suite that prints as it
+ * goes is silent for as long as it takes to fill a block. The speed suite's longest such silence
+ * over the whole catalog is 77 seconds, computed from the lengths and the rates of the rows in
+ * docs/benchmarks/speed-trials.tsv; this is about four times that.
+ */
+const SILENT_SECONDS = 300;
+/**
+ * The same limit once the caller has all it waits for. Studio took about six seconds to close
+ * after its last write; this is ten times that.
+ */
+const CLOSE_SECONDS = 60;
 
 /** Raised where the run cannot start or be read; its message is for the terminal as it stands. */
 export class StudioError extends Error {}
@@ -65,11 +77,18 @@ export function findStudio() {
  * Runs `script` in `place` and passes the output to `onOutput` as text, as it arrives. Resolves
  * with Studio's exit code once Studio has closed and all of the output has been passed on.
  * `output` is where Studio writes, and must end in `.log`. Studio is closed with this process.
+ *
+ * `onOutput` returns whether the output is complete. A Studio that hangs after that is closed and
+ * the run counts as ended, with code 0; one that hangs before it is closed and fails the run.
  */
 export function runInStudio({ studio, place, script, output, onOutput }) {
 	const outputPath = resolve(output);
 	// A file of the run before would be read as this run's.
-	rmSync(outputPath, { force: true });
+	try {
+		rmSync(outputPath, { force: true });
+	} catch (error) {
+		throw new StudioError(`${outputPath} cannot be replaced; another run may hold it: ${error.message}`);
+	}
 
 	return new Promise((resolvePromise, reject) => {
 		const child = spawn(
@@ -97,27 +116,40 @@ export function runInStudio({ studio, place, script, output, onOutput }) {
 		const decoder = new StringDecoder("utf8");
 		const block = Buffer.alloc(65536);
 		let file;
+		let lastChange = Date.now();
+		let complete = false;
+		/** Why this closed Studio, or `undefined` while it has not. */
+		let hung;
 		const read = () => {
 			if (file === undefined) {
 				if (!existsSync(outputPath)) return;
 				file = openSync(outputPath, "r");
+				lastChange = Date.now();
 			}
 			let length;
 			while ((length = readSync(file, block, 0, block.length, null)) > 0) {
-				onOutput(decoder.write(block.subarray(0, length)));
+				lastChange = Date.now();
+				complete = onOutput(decoder.write(block.subarray(0, length)));
 			}
 		};
 
-		let late = false;
-		const poll = setInterval(read, POLL_MILLISECONDS);
-		const limit = setTimeout(() => {
-			if (file !== undefined) return;
-			late = true;
+		const poll = setInterval(() => {
+			read();
+			if (hung !== undefined) return;
+
+			const seconds = file === undefined ? START_SECONDS : complete ? CLOSE_SECONDS : SILENT_SECONDS;
+			if (Date.now() - lastChange <= seconds * 1000) return;
+			if (file === undefined) {
+				hung = `Studio did not start the script within ${seconds} seconds. Open ${studio} by hand: it may be waiting on a sign-in or an update.`;
+			} else if (complete) {
+				hung = `Studio did not close within ${seconds} seconds of the end of its output, so it was closed.`;
+			} else {
+				hung = `Studio wrote nothing for ${seconds} seconds and had not finished, so it was closed.`;
+			}
 			child.kill();
-		}, START_SECONDS * 1000);
+		}, POLL_MILLISECONDS);
 		const stop = () => {
 			clearInterval(poll);
-			clearTimeout(limit);
 			process.off("exit", close);
 			process.off("SIGINT", interrupt);
 		};
@@ -128,17 +160,16 @@ export function runInStudio({ studio, place, script, output, onOutput }) {
 		});
 		child.on("close", (code) => {
 			stop();
-			if (late) {
-				reject(
-					new StudioError(
-						`Studio did not start the script within ${START_SECONDS} seconds. Open ${studio} by hand: it may be waiting on a sign-in or an update.`,
-					),
-				);
-				return;
-			}
 			read();
 			if (file !== undefined) closeSync(file);
-			resolvePromise(code);
+			if (hung === undefined) {
+				resolvePromise(code);
+			} else if (complete) {
+				console.error(`\n${hung}`);
+				resolvePromise(0);
+			} else {
+				reject(new StudioError(hung));
+			}
 		});
 	});
 }

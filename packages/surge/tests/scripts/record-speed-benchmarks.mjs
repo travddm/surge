@@ -51,7 +51,7 @@
 // from, so a change to how this file summarizes or lays out a table is read without twenty minutes
 // of Studio, and the table and the trials cannot drift apart.
 import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { cpus, platform, release } from "node:os";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 
@@ -100,11 +100,15 @@ const NOISY = 0.1;
 const RUNS = 2;
 
 const PLACE_PATH = "dist/tests.rbxl";
-/** Where Studio writes what a run printed. */
-const STUDIO_OUTPUT_PATH = "dist/speed-output.log";
 const ENTRY_PATH = "scripts/studio-speed-runner.luau";
-/** Where a scoped run's copy of the entry script goes; `npm run build` has just made dist/. */
-const SCOPED_ENTRY_PATH = "dist/scoped-benchmarks.luau";
+/**
+ * The folder of an invocation's own files, less the letters that make its name unique: a second
+ * invocation in the same checkout must not write over the script or the output of the first.
+ */
+const WORK_PREFIX = "dist/speed-";
+/** What Studio writes a run's output as, and a scoped run's copy of the entry script, in that folder. */
+const STUDIO_OUTPUT_NAME = "output.log";
+const SCOPED_ENTRY_NAME = "scoped-benchmarks.luau";
 /** The line of the entry script a scoped run rewrites, which that file documents as fixed. */
 const SCOPE_MARKER = "local scope = {}";
 /** What `out=` writes a scoped run's tables and trials as, in the directory it names. */
@@ -347,7 +351,7 @@ function splitOnce(text, separator) {
  * The script to run in Studio. A scoped run gets a copy of the entry script with its scope
  * substituted into the one line that file reserves for it, as the `Scope` src/bench/selection.ts reads.
  */
-function entryScript() {
+function entryScript(workDirectory) {
 	if (!scoped) {
 		return ENTRY_PATH;
 	}
@@ -363,9 +367,14 @@ function entryScript() {
 	const fields = [`fixtures = ${list(patterns)}`, `halves = ${list(halves)}`];
 	if (columns !== undefined) fields.push(`columns = ${list(columns)}`);
 	if (options.has("code")) fields.push(`code = "${code}"`);
-	mkdirSync(dirname(SCOPED_ENTRY_PATH), { recursive: true });
-	writeFileSync(SCOPED_ENTRY_PATH, source.replace(SCOPE_MARKER, `local scope = { ${fields.join(", ")} }`), "utf8");
-	return SCOPED_ENTRY_PATH;
+	const path = join(workDirectory, SCOPED_ENTRY_NAME);
+	// A function, because `replace` expands `$&` and its kin in a string, and a pattern may hold one.
+	writeFileSync(
+		path,
+		source.replace(SCOPE_MARKER, () => `local scope = { ${fields.join(", ")} }`),
+		"utf8",
+	);
+	return path;
 }
 
 /** Prints `message` and ends the invocation with nothing recorded. */
@@ -375,7 +384,7 @@ function stop(message, exitCode = 1) {
 }
 
 /** One Studio process, from its start to the checks its output has to pass. */
-async function runOnce(studio, script) {
+async function runOnce(studio, script, workDirectory) {
 	result = undefined;
 	buffered = "";
 	environment.delete("code");
@@ -383,8 +392,11 @@ async function runOnce(studio, script) {
 		studio,
 		place: PLACE_PATH,
 		script,
-		output: STUDIO_OUTPUT_PATH,
-		onOutput: forward,
+		output: join(workDirectory, STUDIO_OUTPUT_NAME),
+		onOutput: (text) => {
+			forward(text);
+			return result !== undefined;
+		},
 	});
 
 	const ran = environment.get("code");
@@ -453,13 +465,22 @@ if (rendering) {
 	requireEveryCell();
 	write(facts);
 } else {
-	const script = entryScript();
+	mkdirSync(dirname(WORK_PREFIX), { recursive: true });
+	const workDirectory = mkdtempSync(WORK_PREFIX);
+	process.once("exit", () => {
+		try {
+			rmSync(workDirectory, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+		} catch {
+			// A Studio closed a moment ago can still hold its output. dist/ is not checked in.
+		}
+	});
+	const script = entryScript(workDirectory);
 	try {
 		const studio = findStudio();
 		console.log(`Studio: ${studio}`);
 		for (run = 0; run < runs; run += 1) {
 			if (runs > 1) console.log(`\nrun ${run + 1} of ${runs}`);
-			await runOnce(studio, script);
+			await runOnce(studio, script, workDirectory);
 		}
 	} catch (error) {
 		if (!(error instanceof StudioError)) throw error;
@@ -794,6 +815,13 @@ function wrap(sentence, width = 72) {
 	return lines;
 }
 
+/** The facts of a run as a Markdown list, folded to the repository's line length of 100. */
+function factList(facts) {
+	return facts.flatMap(([label, value]) =>
+		wrap(`- ${label}: ${value}`, 98).map((line, index) => (index === 0 ? line : `  ${line}`)),
+	);
+}
+
 function halfSection(cells, half) {
 	const title = half === "encode" ? "Encode" : "Decode";
 	return [
@@ -858,7 +886,7 @@ function report(facts) {
 		"",
 		"The run:",
 		"",
-		...facts.map(([label, value]) => `- ${label}: ${value}`),
+		...factList(facts),
 		"",
 		...sections,
 		"",
@@ -949,7 +977,7 @@ function write(facts) {
 		"",
 		"The run:",
 		"",
-		...facts.map(([label, value]) => `- ${label}: ${value}`),
+		...factList(facts),
 		"",
 		...halfSection(cells, "encode"),
 		"",
