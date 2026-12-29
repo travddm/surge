@@ -30,8 +30,9 @@ export class StudioError extends Error {}
 
 /**
  * The Studio executable to run: the one in the folder `SURGE_STUDIO_FOLDER` names, or the most
- * recently installed one. An update installs a version into a folder of its own, named by a hash,
- * and can leave the previous folder in place, so the executables' dates decide.
+ * recently installed one. Studio is installed in `Roblox Studio`, or in a folder per version under
+ * `Roblox/Versions`, named by a hash. A machine can hold both, and an update can leave an older
+ * version's folder in place, so the executables' dates decide.
  */
 export function findStudio() {
 	const folder = process.env[STUDIO_VARIABLE];
@@ -42,15 +43,19 @@ export function findStudio() {
 		return named;
 	}
 
-	const versions = join(process.env.LOCALAPPDATA ?? "", "Roblox", "Versions");
-	const installed = (existsSync(versions) ? readdirSync(versions) : [])
+	const local = process.env.LOCALAPPDATA ?? "";
+	const single = join(local, "Roblox Studio");
+	const versions = join(local, "Roblox", "Versions");
+	const perVersion = (existsSync(versions) ? readdirSync(versions) : [])
 		.filter((name) => name.startsWith("version-"))
-		.map((name) => join(versions, name, EXECUTABLE))
+		.map((name) => join(versions, name));
+	const installed = [single, ...perVersion]
+		.map((directory) => join(directory, EXECUTABLE))
 		.filter((path) => existsSync(path))
 		.sort((left, right) => statSync(right).mtimeMs - statSync(left).mtimeMs);
 	if (installed.length === 0) {
 		throw new StudioError(
-			`No Roblox Studio was found under ${versions}. Install it, or name its folder in ${STUDIO_VARIABLE}.`,
+			`No Roblox Studio was found in ${single} or under ${versions}. Install it, or name its folder in ${STUDIO_VARIABLE}.`,
 		);
 	}
 	return installed[0];

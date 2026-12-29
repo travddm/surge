@@ -152,15 +152,17 @@ under [research/](research/README.md).
   quick. The speed tier's options, such as `out=` for a paper's data, are
   [specs/benchmark-harness.md](specs/benchmark-harness.md) section 9.
 
-The speed tier starts the most recently installed Studio itself, or the one
-in the folder the environment variable `SURGE_STUDIO_FOLDER` names. Before
-its first row it checks that `--!native` modules run as native code, and
+The speed tier starts Studio itself: the one in the folder the environment
+variable `SURGE_STUDIO_FOLDER` names, or else the most recently installed one,
+by the date of its `RobloxStudioBeta.exe`, in `%LOCALAPPDATA%/Roblox Studio/`
+and `%LOCALAPPDATA%/Roblox/Versions/version-*/`. It prints the path it chose.
+Before its first row it checks that `--!native` modules run as native code, and
 stops with nothing recorded where they are interpreted.
 `mise run bench:speed:only` with `code=interpreted` measures interpreted
 code instead.
 
 Studio 0.751 has native code off by default. To turn it on, copy the
-installed `version-*` folder, put `{"FFlagLuauCodegen": "True"}` in
+folder of the installed Studio, put `{"FFlagLuauCodegen": "True"}` in
 `ClientSettings/ClientAppSettings.json` in the copy, and set
 `SURGE_STUDIO_FOLDER` to the copy's absolute path. Two things to know about
 the copy:

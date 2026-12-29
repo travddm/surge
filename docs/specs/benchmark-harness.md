@@ -238,11 +238,12 @@ unless a scoped run has `code=interpreted` (9.2).
 
 **6.8** The Studio that runs is the one whose folder the environment variable
 `SURGE_STUDIO_FOLDER` names. Without it, it is the
-`RobloxStudioBeta.exe` with the latest modification time under
-`%LOCALAPPDATA%/Roblox/Versions/version-*/`. An invocation stops with exit
-code 127 where there is none, where it does not start, or where it has not
-started the script within 180 seconds. Studio is closed if the invocation ends
-before it does.
+`RobloxStudioBeta.exe` with the latest modification time in
+`%LOCALAPPDATA%/Roblox Studio/` and
+`%LOCALAPPDATA%/Roblox/Versions/version-*/`. An invocation prints the path it
+chose, and stops with exit code 127 where there is none, where Studio does not
+start, or where it has not started the script within 180 seconds. Studio is
+closed if the invocation ends before it does.
 
 ## 7. Sentinel lines
 
