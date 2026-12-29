@@ -170,6 +170,33 @@ const packedAxisAngleSerializer = createCodec<DataType.Packed<DataType.Transform
 const packedQuantizedSerializer = createCodec<DataType.Packed<DataType.Transform<DataType.Quantized>>>();
 const packedTagSerializer =
 	createCodec<DataType.Packed<{ first: { mode: "off" } | { mode: "on"; level: DataType.u8 }; flag: boolean }>>();
+// Tag bits of an object, of an object it nests and of an array's elements,
+// ahead of variants whose sizes differ.
+type Payload = { kind: "id"; id: DataType.u16 } | { kind: "text"; text: string };
+interface TaggedTree {
+	child: { item: Payload; on: boolean };
+	list: Array<{ item: Payload }>;
+	top: Payload;
+}
+const packedTagsSerializer = createCodec<DataType.Packed<TaggedTree>>();
+// Objects whose region holds only booleans, among fixed-size properties, in
+// an array and in a tuple. `many` has a region of two bytes.
+interface Lamp {
+	at: DataType.u16;
+	dim?: boolean;
+	on: boolean;
+}
+interface Lamps {
+	head: DataType.u8;
+	lamp: Lamp;
+	list: Lamp[];
+	many: { [K in "a" | "b" | "c" | "d" | "e" | "f" | "g" | "h" | "i"]: boolean };
+	nested: { deep: Lamp; last: DataType.u8 };
+	pair: [Lamp, DataType.u8];
+	tail: DataType.u8;
+}
+const lampsSerializer = createCodec<DataType.Packed<Lamps>>();
+const checkedLampsSerializer = createCodec<DataType.Packed<Lamps>>({ readChecks: true, writeChecks: true });
 
 // Per-component widths: `cell` stores a `Vector3`'s three components at a
 // width each, `screen` a `Vector2`'s two, and `placement` a `CFrame`'s
@@ -647,6 +674,54 @@ class BytesTest {
 		Assert.equal("01" + "07", hex(on));
 		const off = packedTagSerializer.serialize({ first: { mode: "off" }, flag: true });
 		Assert.equal("02", hex(off));
+	}
+
+	@Fact
+	public pinsPackedBooleansAmongFixedSizeProperties(): void {
+		const value: Lamps = {
+			head: 1,
+			lamp: { at: 2, dim: true, on: false },
+			list: [
+				{ at: 3, on: true },
+				{ at: 4, dim: false, on: true },
+			],
+			many: { a: true, b: false, c: false, d: false, e: false, f: false, g: false, h: true, i: true },
+			nested: { deep: { at: 5, dim: true, on: true }, last: 6 },
+			pair: [{ at: 7, on: false }, 8],
+			tail: 9,
+		};
+		// Each lamp is its region, then `at`. The bits in name order: `dim`
+		// present, `dim`'s value, `on`. The root has no region.
+		const bytes =
+			"01" +
+			("03" + "0200") +
+			"02" +
+			("04" + "0300") +
+			("05" + "0400") +
+			"8101" +
+			("07" + "0500" + "06") +
+			("00" + "0700" + "08") +
+			"09";
+		for (const serializer of [lampsSerializer, checkedLampsSerializer]) {
+			const buffer = serializer.serialize(value);
+			Assert.equal(bytes, hex(buffer));
+			Assert.equal(undefined, difference(value, serializer.deserialize(buffer)));
+		}
+	}
+
+	@Fact
+	public pinsPackedTagBitsAtEveryDepth(): void {
+		const value: TaggedTree = {
+			child: { item: { kind: "text", text: "ab" }, on: true },
+			list: [{ item: { kind: "id", id: 258 } }, { item: { kind: "text", text: "" } }],
+			top: { kind: "id", id: 3 },
+		};
+		const buffer = packedTagsSerializer.serialize(value);
+		// The region of the root: the tag of `top`. `child`: its region, the tag
+		// of `item` and `on`, then the text. `list`: its count, then each
+		// element's region and variant. Then `top`'s id.
+		Assert.equal("00" + ("03" + "026162") + ("02" + ("00" + "0201") + ("01" + "00")) + "0300", hex(buffer));
+		Assert.equal(undefined, difference(value, packedTagsSerializer.deserialize(buffer)));
 	}
 	@Fact
 	public roundTripsAHeadWiderThanTheScratchBufferStartsAt(): void {

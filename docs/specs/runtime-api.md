@@ -1,7 +1,7 @@
 # Runtime API specification
 
 Status: current
-Applies to: commit `a74c5de` (no tagged release yet)
+Applies to: commit `9241ece` (no tagged release yet)
 
 ## 1. Scope
 
@@ -189,8 +189,7 @@ the cursor itself, which the caller builds.
 **3.18** `size` is the number of bytes every value of `T` writes, where that
 does not depend on the value, and `undefined` otherwise: the size of
 Transformer 5.20 where it reads nothing of the value. A `T` that 5.20 does
-not size has none, such as an object whose packed region holds a tag bit,
-even where every value writes the same bytes.
+not size has none.
 
 **3.19** `createCursor(bytes?: buffer, blobs?: Array<defined>): Cursor`
 returns a new cursor whose `buffer` is `bytes`, whose `blobs` is `blobs`, and
@@ -454,8 +453,10 @@ A test file named `*.spec.ts` is under `tests/src/tests/`. A path starting
 
 ## Changes
 
-- `a74c5de`: 5.5 reads the presence of an `optional` before the length of an
+- `9241ece`: 5.5 reads the presence of an `optional` before the length of an
   `array` of blobs inside it.
+- `a74c5de`: 3.18 no longer names an object whose packed region holds a tag
+  bit as one with no size, since Transformer 5.20 sizes it.
 - `248adc5`: 3.10 names a `Transform`'s position, which is all of it that
   `writeChecks` examines. 5.10 states the early return of `rotationVector` as
   one with the same result.
