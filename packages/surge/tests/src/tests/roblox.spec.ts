@@ -69,6 +69,20 @@ interface WithOptionalBlobLists {
 }
 const optionalBlobListsSerializer = createCodec<WithOptionalBlobLists>();
 const packedOptionalBlobListsSerializer = createCodec<DataType.Packed<WithOptionalBlobLists>>();
+
+// Blobs beside six bits: both booleans, `hidden`'s two, and the presence of
+// `label` and `parts`.
+interface WithBlobsAndBits {
+	active: boolean;
+	hidden?: boolean;
+	label?: string;
+	pair: { a: Instance; b: Instance };
+	part: Instance;
+	parts?: Instance[];
+	solid: boolean;
+}
+const blobsAndBitsSerializer = createCodec<DataType.Packed<WithBlobsAndBits>>();
+const listOfBlobsAndBitsSerializer = createCodec<DataType.Packed<WithBlobsAndBits[]>>();
 const optionalBlobListSerializer = createCodec<Instance[] | undefined>();
 
 // A recursive type keeps its blob list and that list's count in the closure,
@@ -325,6 +339,37 @@ class RobloxTest {
 		Assert.undefined(optionalBlobListSerializer.deserialize(nothing));
 		const list = optionalBlobListSerializer.serialize([a, b]);
 		Assert.undefined(difference([a, b], optionalBlobListSerializer.deserialize(list)));
+	}
+
+	@Fact
+	public roundTripsPackedObjectsThatHoldBlobsAndBits(): void {
+		const [a, b, part] = [new Instance("Part"), new Instance("Folder"), new Instance("Part")];
+		const [c, d] = [new Instance("Folder"), new Instance("Part")];
+		const bare: WithBlobsAndBits = { active: false, pair: { a, b }, part, solid: true };
+		const full: WithBlobsAndBits = {
+			active: true,
+			hidden: false,
+			label: "ab",
+			pair: { a: b, b: a },
+			part: c,
+			parts: [d, part],
+			solid: false,
+		};
+		// The byte of bits, then the count and bytes of `label` and the count of `parts`.
+		for (const [value, bytes, held] of [
+			[bare, 1, [a, b, part]],
+			[full, 5, [b, a, c, d, part]],
+		] as Array<[WithBlobsAndBits, number, Instance[]]>) {
+			const { buffer: buf, blobs } = blobsAndBitsSerializer.serialize(value);
+			Assert.equal(bytes, buffer.len(buf));
+			Assert.undefined(difference(held, blobs));
+			Assert.undefined(difference(value, blobsAndBitsSerializer.deserialize({ buffer: buf, blobs })));
+		}
+
+		const list = listOfBlobsAndBitsSerializer.serialize([full, bare]);
+		Assert.equal(7, buffer.len(list.buffer));
+		Assert.undefined(difference([b, a, c, d, part, a, b, part], list.blobs));
+		Assert.undefined(difference([full, bare], listOfBlobsAndBitsSerializer.deserialize(list)));
 	}
 
 	@Fact
