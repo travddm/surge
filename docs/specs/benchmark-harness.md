@@ -197,8 +197,8 @@ or commit, so that the file changes only when an encoding does.
 
 **6.1** `mise run bench:speed` builds the tests place and runs the speed
 suite, `tests/src/bench/speed.spec.ts`, twice back to back, each run in its
-own Roblox Studio process, through `run-in-roblox` and the injected script
-`tests/scripts/run-in-roblox-benchmarks.luau`. It never runs under Lune.
+own Roblox Studio process, which `tests/scripts/run-studio.mjs` starts with
+the script `tests/scripts/studio-speed-runner.luau`. It never runs under Lune.
 
 **6.2** The suite times every selected row's encode half, then every row's
 decode half. Before a half of a row, each of its libraries is warmed up with
@@ -217,8 +217,8 @@ passed since it last yielded, and never inside a timed chunk. It yields three
 idle frames between one row and the next.
 
 **6.5** The suite runs the encode and decode halves as one fact, and
-`runBenchmarks` returns only after runit's verdict, because `run-in-roblox`
-ends the run when the injected script returns.
+`runBenchmarks` returns only after runit's verdict, because Studio closes when
+the script it was started with returns.
 
 **6.6** Before any warm-up, the suite decodes each cell's buffer once and
 compares the result with the row's sample value, as the size tier does
@@ -227,7 +227,27 @@ compares the result with the row's sample value, as the size tier does
 exact must round-trip exactly, and a difference no number describes passes
 only where the size table records one.
 
+**6.7** Before the checks of 6.6, the suite measures which kind of code the
+process runs a `--!native` module as. It times one arithmetic loop in a module
+with `--!native` and in one without, nine times each in turn, and takes the
+fastest time of each. The code is native if the loop ran at least 1.5 times as
+fast in the module with the directive, and interpreted otherwise. The engine's
+`LuauCodegen` flag is reported and does not decide. The suite stops without
+timing a row where the code is not of the kind the run asked for: native,
+unless a scoped run has `code=interpreted` (9.2).
+
+**6.8** The Studio that runs is the one whose folder the environment variable
+`SURGE_STUDIO_FOLDER` names. Without it, it is the
+`RobloxStudioBeta.exe` with the latest modification time under
+`%LOCALAPPDATA%/Roblox/Versions/version-*/`. An invocation stops with exit
+code 127 where there is none, where it does not start, or where it has not
+started the script within 180 seconds. Studio is closed if the invocation ends
+before it does.
+
 ## 7. Sentinel lines
+
+A sentinel line starts with its prefix. Studio's output also holds a copy of
+the script it ran, where no line does.
 
 **7.1** The speed suite prints one `BENCH_ENV: method=…` line describing its
 method as its module loads, one `BENCH_CHECK:` line per row and library with
@@ -236,24 +256,32 @@ carrying every trial's rate.
 
 **7.2** `runBenchmarks` prints one `BENCH_RESULT:` line with runit's verdict:
 `PASSED`, `FAILED`, or `ERROR (<reason>)` when the report cannot be parsed,
-no test ran, or the runner throws.
+no test ran, or the runner throws. `studio-speed-runner.luau` prints the
+`ERROR` line where `runBenchmarks` cannot be loaded or raises.
 
 **7.3** `runBenchmarks` prints one `BENCH_ENV: engine=…` line, with the
 engine version, before the suite runs.
 
+**7.4** The suite prints what 6.7 measured on three `BENCH_ENV:` lines:
+`code=`, `native` or `interpreted`; `codeRatio=`, how many times as fast the
+loop ran with `--!native`; and `codegenFlag=`, the flag's value, or `unknown`
+where the process may not read it.
+
 ## 8. The speed results files
 
-**8.1** `tests/scripts/record-speed-benchmarks.mjs` wraps `run-in-roblox`,
-forwards every line, and writes `docs/benchmarks/speed.md` and
+**8.1** `tests/scripts/record-speed-benchmarks.mjs` runs each Studio process,
+forwards every line it writes, and writes `docs/benchmarks/speed.md` and
 `docs/benchmarks/speed-trials.tsv` only if every run printed
 `BENCH_RESULT: PASSED` and returned at least one row, returned in every run
 each half that a row returned for every column timed in that half on any
-row, and surge's cell in each half its row returned, and passed the
-round-trip check of 6.6 on every cell. An interrupted invocation leaves both
+row, and surge's cell in each half its row returned, passed the
+round-trip check of 6.6 on every cell, and ran the kind of code asked for
+(6.7). An interrupted invocation leaves both
 files as they were.
 
 **8.2** Both files record the date, the machine, the engine version the
-process reports, and the commit or version of everything measured. A
+process reports, the kind of code that ran with each run's `codeRatio` and the
+last run's `codegenFlag` (7.4), and the commit or version of everything measured. A
 repository with uncommitted changes or untracked files is marked as having
 uncommitted changes.
 
@@ -304,6 +332,8 @@ form `<name>=<value>`:
 - `runs=`: how many runs, two by default, as a full invocation runs (6.1).
 - `out=`: a directory outside `docs/benchmarks/` to write the run's tables
   and trials into. A relative path is read from the repository root.
+- `code=`: `native`, the default, or `interpreted`: the kind of code every run
+  must be of (6.7).
 
 **9.3** A scoped speed run keeps surge's column and the baseline's on every
 row it selects. It stops without measuring where the columns it keeps leave a
@@ -320,7 +350,8 @@ a change to surge leaves as it is.
 row, or a column name that names no column the speed suite times on any row
 of the catalog, stops without measuring. So does, with exit code 2, an
 option it does not know, an empty `columns=` or `out=`, a `halves=` that
-names no half, or a `runs=` that is not a whole number of at least 1. A pattern narrows both
+names no half, a `code=` that names no kind, or a `runs=` that is not a whole
+number of at least 1. A pattern narrows both
 tiers; `columns=`, and `halves=` naming one half, narrow the speed tier.
 
 ## 10. Rebuilding before a run

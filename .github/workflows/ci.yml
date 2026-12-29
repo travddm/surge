@@ -34,7 +34,7 @@ jobs:
               uses: actions/checkout@v7
 
             # From packages/surge/, mise reads surge's mise.toml and the root's, so this installs and caches
-            # every tool: Node, and surge's Rojo, Lune, run-in-roblox, Blink and Zap.
+            # every tool: Node, and surge's Rojo, Lune, Blink and Zap.
             - name: Set up mise
               uses: jdx/mise-action@v5
               with:

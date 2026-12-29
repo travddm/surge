@@ -1,6 +1,7 @@
 //!optimize 2
 import type { Entry, Fixture, Library } from "./adapter";
 import { CONTROLS } from "./adapter";
+import type { CodeKind } from "./code-kind";
 
 /**
  * Which fixtures a run measures, for `mise run bench:size:only` and
@@ -81,6 +82,8 @@ export interface Scope {
 	readonly columns?: ReadonlyArray<string>;
 	/** The halves to time. */
 	readonly halves?: ReadonlyArray<Half>;
+	/** The kind of code the run must be of; native where omitted. */
+	readonly code?: CodeKind;
 }
 
 /** The columns a scoped run keeps on every row it selects. */
@@ -156,4 +159,9 @@ export function scopedColumns(): ReadonlyArray<string> | undefined {
 /** The halves `scopeTo` was last given, or both. */
 export function scopedHalves(): ReadonlyArray<Half> {
 	return scoped.halves ?? ["encode", "decode"];
+}
+
+/** The kind of code `scopeTo` was last given, or native, which is what the tables are about. */
+export function scopedCode(): CodeKind {
+	return scoped.code ?? "native";
 }

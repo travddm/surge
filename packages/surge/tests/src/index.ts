@@ -62,8 +62,8 @@ export function main(): void {
 }
 
 /**
- * Runs the speed suite (`src/bench/speed.spec.ts`) -- Roblox Studio or
- * `run-in-roblox` only (`mise run bench:speed`), never the Lune test runner,
+ * Runs the speed suite (`src/bench/speed.spec.ts`) -- Roblox Studio only
+ * (`mise run bench:speed`), never the Lune test runner,
  * because only the real engine's timings count (Benchmark harness 6.1 in
  * docs/specs/benchmark-harness.md). The size
  * tier is not here: `scripts/lune-size-runner.luau` requires
@@ -80,8 +80,8 @@ export function main(): void {
  *
  * `scope` narrows the run to the rows, columns and halves it names (see
  * bench/selection.ts), and is how a scoped run reaches the suite: a Roblox
- * process takes no arguments, so `scripts/run-in-roblox-benchmarks.luau`
- * carries the scope instead. Omitted, the whole catalog runs, which is what
+ * process takes no arguments, so `scripts/studio-speed-runner.luau` carries
+ * the scope instead. Omitted, the whole catalog runs, which is what
  * the `MainBenchmarks` Script in default.project.json does. Importing
  * `scopeTo` costs this file nothing it must not depend on -- that module
  * holds the patterns rather than the fixtures, so the catalog is still
@@ -89,10 +89,8 @@ export function main(): void {
  *
  * Returns only once the verdict has been printed, unlike `main`: the speed
  * suite yields between its timed chunks (see bench/speed.spec.ts), and
- * `run-in-roblox` treats the injected script's return as the end of the
- * run, so returning on the first yield would close Studio with most of the
- * catalog unmeasured. Waiting here is itself a yield, which is what keeps
- * the plugin thread responsive while the suite runs.
+ * Studio closes when the script it was started with returns, so returning on
+ * the first yield would leave most of the catalog unmeasured.
  */
 export function runBenchmarks(scope?: Scope): void {
 	scopeTo(scope ?? {});

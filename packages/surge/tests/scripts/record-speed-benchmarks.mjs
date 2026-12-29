@@ -4,12 +4,11 @@
 // A Roblox process cannot write a file, so src/bench/speed.spec.ts prints one `BENCH_ROW:` line
 // per fixture, library, and half, carrying every trial's rate, and src/index.ts closes with
 // `BENCH_RESULT:`. This forwards every line it is handed and turns the rows into the results
-// table. The rows arrive as they are measured, because the suite yields between its timed chunks
-// and the run-in-roblox plugin flushes what was printed on every Heartbeat; forwarding them is
-// also what leaves the rows of a run that ended early in the terminal, since a partial run writes
-// no file. It is the speed tier's counterpart to scripts/lune-size-runner.luau, which writes
-// size.md from a Lune run, and the prose of the generated file lives here for the same reason it
-// lives there.
+// table. The rows arrive while the run goes on, a few at a time (scripts/run-studio.mjs);
+// forwarding them is also what leaves the rows of a run that ended early in the terminal, since a
+// partial run writes no file. It is the speed tier's counterpart to
+// scripts/lune-size-runner.luau, which writes size.md from a Lune run, and the prose of the
+// generated file lives here for the same reason it lives there.
 //
 // A full run is `RUNS` Studio processes back to back, and a cell is summarized over the trials of
 // all of them. The `±` a cell carries is spread within a run; what a reader needs to tell a real
@@ -23,17 +22,21 @@
 // every run passed and every row came back in both halves of every run: a partial table would
 // read like a result.
 //
-// `--only <pattern>... [columns=<name>,...] [halves=encode|decode] [runs=<n>] [out=<directory>]`
-// measures just the rows those patterns select, the columns named beside surge's and the
-// baseline's, and the halves named (see src/bench/selection.ts), and prints the tables instead of
-// writing the file, which is how one change is read without spending a full run
-// (`mise run bench:speed:only`). It runs `RUNS` times, as a full run does, unless `runs=` says
-// otherwise, and with `out=` it writes its tables and its trials into that directory, for a paper
-// to be read from. An option is a word with `=` in it: a row pattern matches on letters and digits
-// alone, and a mise task passes on no flag it does not declare. This runs `run-in-roblox` itself
-// rather than taking the command as arguments, because a Studio process has no argument channel
-// of its own: the scope can only reach the suite through the script that is injected, so a scoped
-// run injects a copy of scripts/run-in-roblox-benchmarks.luau that carries it.
+// `--only <pattern>... [columns=<name>,...] [halves=encode|decode] [runs=<n>] [out=<directory>]
+// [code=native|interpreted]` measures just the rows those patterns select, the columns named
+// beside surge's and the baseline's, and the halves named (see src/bench/selection.ts), and
+// prints the tables instead of writing the file, which is how one change is read without spending
+// a full run (`mise run bench:speed:only`). It runs `RUNS` times, as a full run does, unless
+// `runs=` says otherwise, and with `out=` it writes its tables and its trials into that
+// directory, for a paper to be read from. An option is a word with `=` in it: a row pattern
+// matches on letters and digits alone, and a mise task passes on no flag it does not declare. A
+// script Studio runs takes no arguments, so a scoped run runs a copy of
+// scripts/studio-speed-runner.luau that carries the scope.
+//
+// Native code can be off in a Studio, which then ignores `--!native` without a warning. Before its
+// first row, the suite measures which kind of code its process runs and prints it, and stops where
+// the run asked for the other kind: native, unless a scoped run says `code=interpreted`. Every
+// run of an invocation is held to that, so no table pools the two.
 //
 // Before its trials, the suite decodes every cell once and prints its round trip on a
 // `BENCH_CHECK:` line. This compares each with the round trip the size table records for the
@@ -47,10 +50,12 @@
 // bench:speed:render`). The trials file carries every trial and every fact of the run it came
 // from, so a change to how this file summarizes or lays out a table is read without twenty minutes
 // of Studio, and the table and the trials cannot drift apart.
-import { execFileSync, spawn } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { cpus, platform, release } from "node:os";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
+
+import { STUDIO_VARIABLE, StudioError, findStudio, runInStudio } from "./run-studio.mjs";
 
 const ENVIRONMENT_PREFIX = "BENCH_ENV:";
 const ROW_PREFIX = "BENCH_ROW:";
@@ -94,9 +99,10 @@ const NOISY = 0.1;
 /** Studio processes a full run spends, back to back; the drift a cell shows is between them. */
 const RUNS = 2;
 
-const COMMAND = "run-in-roblox";
 const PLACE_PATH = "dist/tests.rbxl";
-const ENTRY_PATH = "scripts/run-in-roblox-benchmarks.luau";
+/** Where Studio writes what a run printed. */
+const STUDIO_OUTPUT_PATH = "dist/speed-output.log";
+const ENTRY_PATH = "scripts/studio-speed-runner.luau";
 /** Where a scoped run's copy of the entry script goes; `npm run build` has just made dist/. */
 const SCOPED_ENTRY_PATH = "dist/scoped-benchmarks.luau";
 /** The line of the entry script a scoped run rewrites, which that file documents as fixed. */
@@ -106,8 +112,10 @@ const SCOPED_OUTPUT_NAME = "speed.md";
 const SCOPED_TRIALS_NAME = "speed-trials.tsv";
 /** The halves of a cell, in the order the suite times them. */
 const HALVES = ["encode", "decode"];
+/** The kinds of code a run can be of, the one a run is held to by default first. */
+const CODE_KINDS = ["native", "interpreted"];
 /** The options a scoped run takes, each a word of the form `<name>=<value>`. */
-const OPTIONS = ["columns", "halves", "runs", "out"];
+const OPTIONS = ["columns", "halves", "runs", "out", "code"];
 
 /**
  * The flag that scopes a run. It is required rather than inferred from "there are arguments", so
@@ -151,6 +159,12 @@ if (columns !== undefined && columns.length === 0) {
 const halves = options.has("halves") ? [...new Set(options.get("halves").split(","))] : HALVES;
 if (halves.length === 0 || halves.some((half) => !HALVES.includes(half))) {
 	console.error(`halves= takes encode, decode, or both, comma-separated; it was given "${options.get("halves")}".`);
+	process.exit(2);
+}
+/** The kind of code every run must be of. */
+const code = options.get("code") ?? CODE_KINDS[0];
+if (!CODE_KINDS.includes(code)) {
+	console.error(`code= takes native or interpreted; it was given "${code}".`);
 	process.exit(2);
 }
 if (scoped && patterns.length === 0 && columns === undefined && halves.length === HALVES.length) {
@@ -197,6 +211,8 @@ const fixtures = new Map();
  */
 const libraries = [];
 const environment = new Map();
+/** How many times as fast each run's kernel ran with `--!native`, in run order, for the results files. */
+const codeRatios = [];
 
 /** Which run's rows are being read, from zero. */
 let run = 0;
@@ -299,31 +315,26 @@ function readCheck(line) {
 
 let buffered = "";
 
-function forward(chunk, stream) {
-	stream.write(chunk);
-	buffered += chunk.toString("utf8");
+/**
+ * Forwards what Studio wrote and reads the suite's lines out of it. Each is matched at the start
+ * of its line, because the output also holds a copy of the script that ran.
+ */
+function forward(text) {
+	process.stdout.write(text);
+	buffered += text;
 	const lines = buffered.split(/\r?\n/);
 	buffered = lines.pop() ?? "";
 	for (const line of lines) {
-		// Located rather than matched at the start, so a line the harness has prefixed still reads.
-		const row = line.indexOf(ROW_PREFIX);
-		if (row !== -1) {
-			readRow(line.slice(row + ROW_PREFIX.length));
-			continue;
-		}
-		const roundTrip = line.indexOf(CHECK_PREFIX);
-		if (roundTrip !== -1) {
-			readCheck(line.slice(roundTrip + CHECK_PREFIX.length));
-			continue;
-		}
-		const setting = line.indexOf(ENVIRONMENT_PREFIX);
-		if (setting !== -1) {
-			const [key, value] = splitOnce(line.slice(setting + ENVIRONMENT_PREFIX.length).trim(), "=");
+		if (line.startsWith(ROW_PREFIX)) {
+			readRow(line.slice(ROW_PREFIX.length));
+		} else if (line.startsWith(CHECK_PREFIX)) {
+			readCheck(line.slice(CHECK_PREFIX.length));
+		} else if (line.startsWith(ENVIRONMENT_PREFIX)) {
+			const [key, value] = splitOnce(line.slice(ENVIRONMENT_PREFIX.length).trim(), "=");
 			environment.set(key, value);
-			continue;
+		} else if (line.startsWith(RESULT_PREFIX)) {
+			result = line.slice(RESULT_PREFIX.length).trim();
 		}
-		const verdict = line.indexOf(RESULT_PREFIX);
-		if (verdict !== -1) result = line.slice(verdict + RESULT_PREFIX.length).trim();
 	}
 }
 
@@ -333,8 +344,8 @@ function splitOnce(text, separator) {
 }
 
 /**
- * The script to inject. A scoped run gets a copy of the entry script with its scope substituted
- * into the one line that file reserves for it, as the `Scope` src/bench/selection.ts reads.
+ * The script to run in Studio. A scoped run gets a copy of the entry script with its scope
+ * substituted into the one line that file reserves for it, as the `Scope` src/bench/selection.ts reads.
  */
 function entryScript() {
 	if (!scoped) {
@@ -351,54 +362,55 @@ function entryScript() {
 		`{ ${strings.map((text) => `"${text.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`).join(", ")} }`;
 	const fields = [`fixtures = ${list(patterns)}`, `halves = ${list(halves)}`];
 	if (columns !== undefined) fields.push(`columns = ${list(columns)}`);
+	if (options.has("code")) fields.push(`code = "${code}"`);
 	mkdirSync(dirname(SCOPED_ENTRY_PATH), { recursive: true });
 	writeFileSync(SCOPED_ENTRY_PATH, source.replace(SCOPE_MARKER, `local scope = { ${fields.join(", ")} }`), "utf8");
 	return SCOPED_ENTRY_PATH;
 }
 
-/** One Studio process; resolves once it has exited and its output has been read. */
-function runOnce(script) {
-	return new Promise((resolve) => {
-		result = undefined;
-		buffered = "";
-		const child = spawn(COMMAND, ["--place", PLACE_PATH, "--script", script], { shell: false });
+/** Prints `message` and ends the invocation with nothing recorded. */
+function stop(message, exitCode = 1) {
+	console.error(`\n${message}`);
+	process.exit(exitCode);
+}
 
-		child.stdout.on("data", (chunk) => forward(chunk, process.stdout));
-		child.stderr.on("data", (chunk) => forward(chunk, process.stderr));
-
-		child.on("error", (error) => {
-			if (error.code === "ENOENT") {
-				console.error(
-					`${COMMAND} was not found on PATH. Run it through \`mise run bench:speed\` or \`mise run bench:speed:only\`.`,
-				);
-				process.exit(127);
-			}
-			console.error(`Failed to run ${COMMAND}: ${error.message}`);
-			process.exit(127);
-		});
-
-		child.on("close", (code) => {
-			if (code !== 0) {
-				console.error(`\n${COMMAND} exited with code ${code}.`);
-				process.exit(code ?? 1);
-			}
-			if (result === undefined) {
-				console.error(`\nNo "${RESULT_PREFIX}" line was produced; the benchmark run did not complete.`);
-				process.exit(1);
-			}
-			if (result !== "PASSED") {
-				console.error(`\nThe benchmark suite did not pass: ${result}`);
-				process.exit(1);
-			}
-			if (mismatches.length > 0) {
-				console.error(
-					`\nThese cells decode worse in Roblox than ${SIZE_PATH} records:\n${mismatches.join("\n")}`,
-				);
-				process.exit(1);
-			}
-			resolve();
-		});
+/** One Studio process, from its start to the checks its output has to pass. */
+async function runOnce(studio, script) {
+	result = undefined;
+	buffered = "";
+	environment.delete("code");
+	const exitCode = await runInStudio({
+		studio,
+		place: PLACE_PATH,
+		script,
+		output: STUDIO_OUTPUT_PATH,
+		onOutput: forward,
 	});
+
+	const ran = environment.get("code");
+	if (ran !== undefined && ran !== code) {
+		stop(
+			`Studio ran the modules as ${ran} code, and this run is of ${code} code, so nothing was recorded. ${codeEvidence([environment.get("codeRatio")])}` +
+				(code === "native"
+					? ` docs/testing.md says how to get a Studio that runs native code, which ${STUDIO_VARIABLE} then names; \`mise run bench:speed:only\` with code=interpreted asks for an interpreted run.`
+					: ""),
+		);
+	}
+	if (exitCode !== 0) stop(`Studio exited with code ${exitCode}.`);
+	if (result === undefined) {
+		stop(`No "${RESULT_PREFIX}" line was produced; the benchmark run did not complete.`);
+	}
+	if (result !== "PASSED") stop(`The benchmark suite did not pass: ${result}`);
+	if (ran === undefined) stop("The run did not say which kind of code it ran.");
+	if (mismatches.length > 0) {
+		stop(`These cells decode worse in Roblox than ${SIZE_PATH} records:\n${mismatches.join("\n")}`);
+	}
+	codeRatios.push(environment.get("codeRatio"));
+}
+
+/** What the suite's kernel showed about the code, for `ratios` of one or more runs. */
+function codeEvidence(ratios) {
+	return `An arithmetic loop ran ${ratios.join(" and ")} times as fast with \`--!native\` as without, and the engine's \`LuauCodegen\` flag read ${environment.get("codegenFlag")}.`;
 }
 
 /**
@@ -442,9 +454,16 @@ if (rendering) {
 	write(facts);
 } else {
 	const script = entryScript();
-	for (run = 0; run < runs; run += 1) {
-		if (runs > 1) console.log(`\nrun ${run + 1} of ${runs}`);
-		await runOnce(script);
+	try {
+		const studio = findStudio();
+		console.log(`Studio: ${studio}`);
+		for (run = 0; run < runs; run += 1) {
+			if (runs > 1) console.log(`\nrun ${run + 1} of ${runs}`);
+			await runOnce(studio, script);
+		}
+	} catch (error) {
+		if (!(error instanceof StudioError)) throw error;
+		stop(error.message, 127);
 	}
 
 	if (fixtures.size === 0) {
@@ -607,6 +626,7 @@ function runFacts() {
 		["Roblox", environment.get("engine") ?? "unknown"],
 		["Machine", `${processor.model.trim()}, ${cpus().length} threads, ${platform()} ${release()}`],
 		["Runs", `${runs}, back to back`],
+		["Code", `${code}. ${codeEvidence(codeRatios)}`],
 		["Commit", currentCommit()],
 		["roblox-ts", packageVersion("roblox-ts")],
 		["@rbxts/flamework-binary-serializer", packageVersion("@rbxts/flamework-binary-serializer")],
@@ -813,6 +833,7 @@ function report(facts) {
 	const cells = summaries();
 	const sections = halves.flatMap((half, index) => [...(index === 0 ? [] : [""]), ...halfSection(cells, half)]);
 	console.log(`\n${scopeDescription(cells)} ${OUTPUT_PATH} was not rewritten.`);
+	console.log(`The code was ${code}. ${codeEvidence(codeRatios)}`);
 	console.log(["", ...sections].join("\n"));
 	if (outDirectory === undefined) {
 		return;
