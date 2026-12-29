@@ -5,10 +5,6 @@
 # fake-Instance shim in tests/scripts/lune-roblox-shim.luau -- Roblox Studio is reserved for the
 # speed tier, whose timings only the real engine can give.
 "github:lune-org/lune" = "0.10.5"
-# Drives a real Roblox Studio process to run the benchmark speed suite (see testing.md), via
-# tests/scripts/run-in-roblox-benchmarks.luau -- confirmed to run as its own Script instance
-# without simulating Play, so it never triggers MainServer/MainBenchmarks itself.
-"github:rojo-rbx/run-in-roblox" = "0.3.0"
 # Compiles the benchmark's Blink twins (tests/src/bench/definitions/catalog.blink) into the
 # generated modules the Blink adapter drives, via `mise run bench:definitions`. Pinned to the
 # version the coverage matrix in docs/research/type-coverage-across-libraries.md was read at, since the
@@ -68,11 +64,11 @@ description = "Reinstall and recompile tests/, compile each codec module of the 
 run = "npm run bench:code"
 
 [tasks."bench:speed"]
-description = "Reinstall and recompile tests/, run the speed suite twice back to back in a real Roblox Studio process via run-in-roblox (about twenty minutes), and rewrite docs/benchmarks/speed.md and speed-trials.tsv (the speed tier, see docs/specs/benchmark-harness.md); not part of ci -- a timing is read, not gated pass/fail, and it needs Roblox Studio installed"
+description = "Reinstall and recompile tests/, run the speed suite twice back to back in a real Roblox Studio process (about twenty minutes), and rewrite docs/benchmarks/speed.md and speed-trials.tsv (the speed tier, see docs/specs/benchmark-harness.md); not part of ci -- a timing is read, not gated pass/fail, and it needs Windows and a Roblox Studio that runs native code (see testing.md)"
 run = "npm run bench:speed"
 
 [tasks."bench:speed:only"]
-description = "Reinstall and recompile tests/, then time only the fixtures the given patterns select in a real Roblox Studio process, twice, and print the tables instead of rewriting docs/benchmarks/speed.md -- for reading one change without a full run; a pattern is one word, matched against the fixture name with case and everything that is not a letter or a digit ignored, so `large-array` picks one row and `cframe` picks five; `columns=fbs,serio` keeps only those columns beside surge and the baseline, `halves=encode` or `halves=decode` times one half, `runs=1` runs once, and `out=<directory>` writes the tables and trials there"
+description = "Reinstall and recompile tests/, then time only the fixtures the given patterns select in a real Roblox Studio process, twice, and print the tables instead of rewriting docs/benchmarks/speed.md -- for reading one change without a full run; a pattern is one word, matched against the fixture name with case and everything that is not a letter or a digit ignored, so `large-array` picks one row and `cframe` picks five; `columns=fbs,serio` keeps only those columns beside surge and the baseline, `halves=encode` or `halves=decode` times one half, `runs=1` runs once, `out=<directory>` writes the tables and trials there, and `code=interpreted` measures a Studio whose native code is off"
 run = "npm run bench:speed:only -- {{arg(name='fixture', var=true)}}"
 
 [tasks."bench:speed:render"]

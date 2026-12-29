@@ -17,7 +17,7 @@
 --  - Lune doesn't inject CFrame/Vector3/Color3/Enum/task/Instance as ambient globals the way
 --    Roblox does; compiled code assumes they exist, so they're bound as globals below.
 --
--- Real Roblox (Studio, or run-in-roblox) is still how the speed benchmarks run -- a timing
+-- Real Roblox (Studio) is still how the speed benchmarks run -- a timing
 -- measured under Lune is not evidence about the engine surge claims to be fast on (Benchmark
 -- harness 6.1 in docs/specs/benchmark-harness.md). Only the size tier, whose numbers are byte counts
 -- and therefore runtime-independent, runs here.

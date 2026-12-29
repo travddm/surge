@@ -1,7 +1,7 @@
 # Benchmark harness specification
 
 Status: current
-Applies to: commit `d1572b5` (no tagged release yet)
+Applies to: commit `a1e8361` (no tagged release yet)
 
 ## 1. Scope
 
@@ -197,8 +197,8 @@ or commit, so that the file changes only when an encoding does.
 
 **6.1** `mise run bench:speed` builds the tests place and runs the speed
 suite, `tests/src/bench/speed.spec.ts`, twice back to back, each run in its
-own Roblox Studio process, through `run-in-roblox` and the injected script
-`tests/scripts/run-in-roblox-benchmarks.luau`. It never runs under Lune.
+own Roblox Studio process, which `tests/scripts/run-studio.mjs` starts with
+the script `tests/scripts/studio-speed-runner.luau`. It never runs under Lune.
 
 **6.2** The suite times every selected row's encode half, then every row's
 decode half. Before a half of a row, each of its libraries is warmed up with
@@ -217,8 +217,8 @@ passed since it last yielded, and never inside a timed chunk. It yields three
 idle frames between one row and the next.
 
 **6.5** The suite runs the encode and decode halves as one fact, and
-`runBenchmarks` returns only after runit's verdict, because `run-in-roblox`
-ends the run when the injected script returns.
+`runBenchmarks` returns only after runit's verdict, because Studio closes when
+the script it was started with returns.
 
 **6.6** Before any warm-up, the suite decodes each cell's buffer once and
 compares the result with the row's sample value, as the size tier does
@@ -227,7 +227,40 @@ compares the result with the row's sample value, as the size tier does
 exact must round-trip exactly, and a difference no number describes passes
 only where the size table records one.
 
+**6.7** Before the checks of 6.6, the suite measures which kind of code the
+process runs a `--!native` module as. It times one arithmetic loop in a module
+with `--!native` and in one without, nine times each in turn, and takes the
+fastest time of each. The code is native if the loop ran at least 1.5 times as
+fast in the module with the directive, and interpreted otherwise. The engine's
+`LuauCodegen` flag is reported and does not decide. The suite stops without
+timing a row where the code is not of the kind the run asked for: native,
+unless a scoped run has `code=interpreted` (9.2).
+
+**6.8** The Studio that runs is the one whose folder the environment variable
+`SURGE_STUDIO_FOLDER` names. Without it, it is the
+`RobloxStudioBeta.exe` with the latest modification time in
+`%LOCALAPPDATA%/Roblox Studio/` and
+`%LOCALAPPDATA%/Roblox/Versions/version-*/`. An invocation prints the path it
+chose. It stops with exit code 127, and closes a Studio it started, where:
+
+- there is no Studio, or it does not start;
+- Studio has not started the script within 180 seconds;
+- Studio's output has not grown for 300 seconds and holds no verdict (7.2).
+  Studio writes its output in blocks of 4,096 bytes. The limit is about four
+  times the longest time a run of the whole catalog takes to fill one, computed
+  from the rows and rates in `speed-trials.tsv`.
+
+A Studio that has not closed when its output, verdict included, has not grown
+for 60 seconds is closed, and its run counts as ended: the verdict is the last
+line the suite prints. The limit is about ten times what Studio took to close.
+Studio is also closed if the invocation ends before it does. Each invocation
+keeps its script and its output in a folder of its own under `tests/dist/`,
+which it removes when it ends.
+
 ## 7. Sentinel lines
+
+A sentinel line starts with its prefix. Studio's output also holds a copy of
+the script it ran, where no line does.
 
 **7.1** The speed suite prints one `BENCH_ENV: method=…` line describing its
 method as its module loads, one `BENCH_CHECK:` line per row and library with
@@ -236,24 +269,33 @@ carrying every trial's rate.
 
 **7.2** `runBenchmarks` prints one `BENCH_RESULT:` line with runit's verdict:
 `PASSED`, `FAILED`, or `ERROR (<reason>)` when the report cannot be parsed,
-no test ran, or the runner throws.
+no test ran, or the runner throws. `studio-speed-runner.luau` prints the
+`ERROR` line where `runBenchmarks` cannot be loaded or raises.
 
 **7.3** `runBenchmarks` prints one `BENCH_ENV: engine=…` line, with the
 engine version, before the suite runs.
 
+**7.4** The suite prints what 6.7 measured on three `BENCH_ENV:` lines:
+`code=`, `native` or `interpreted`; `codeRatio=`, how many times as fast the
+loop ran with `--!native`; and `codegenFlag=`, the flag's value, or `unknown`
+where the process may not read it.
+
 ## 8. The speed results files
 
-**8.1** `tests/scripts/record-speed-benchmarks.mjs` wraps `run-in-roblox`,
-forwards every line, and writes `docs/benchmarks/speed.md` and
+**8.1** `tests/scripts/record-speed-benchmarks.mjs` runs each Studio process,
+forwards every line it writes, and writes `docs/benchmarks/speed.md` and
 `docs/benchmarks/speed-trials.tsv` only if every run printed
 `BENCH_RESULT: PASSED` and returned at least one row, returned in every run
 each half that a row returned for every column timed in that half on any
-row, and surge's cell in each half its row returned, and passed the
-round-trip check of 6.6 on every cell. An interrupted invocation leaves both
+row, and surge's cell in each half its row returned, passed the
+round-trip check of 6.6 on every cell, and ran the kind of code asked for
+(6.7). An interrupted invocation leaves both
 files as they were.
 
 **8.2** Both files record the date, the machine, the engine version the
-process reports, and the commit or version of everything measured. A
+process reports, the kind of code that ran with each run's `codeRatio` and the
+last run's `codegenFlag` (7.4), and the commit or version of everything measured.
+Files recorded before the check of 6.7 existed do not state the kind of code. A
 repository with uncommitted changes or untracked files is marked as having
 uncommitted changes.
 
@@ -304,6 +346,8 @@ form `<name>=<value>`:
 - `runs=`: how many runs, two by default, as a full invocation runs (6.1).
 - `out=`: a directory outside `docs/benchmarks/` to write the run's tables
   and trials into. A relative path is read from the repository root.
+- `code=`: `native`, the default, or `interpreted`: the kind of code every run
+  must be of (6.7).
 
 **9.3** A scoped speed run keeps surge's column and the baseline's on every
 row it selects. It stops without measuring where the columns it keeps leave a
@@ -320,7 +364,8 @@ a change to surge leaves as it is.
 row, or a column name that names no column the speed suite times on any row
 of the catalog, stops without measuring. So does, with exit code 2, an
 option it does not know, an empty `columns=` or `out=`, a `halves=` that
-names no half, or a `runs=` that is not a whole number of at least 1. A pattern narrows both
+names no half, a `code=` that names no kind, or a `runs=` that is not a whole
+number of at least 1. A pattern narrows both
 tiers; `columns=`, and `halves=` naming one half, narrow the speed tier.
 
 ## 10. Rebuilding before a run
@@ -372,14 +417,25 @@ version, since another compiler version can give another count.
 | 6.1       | Source: `RUNS` and `runOnce` in `tests/scripts/record-speed-benchmarks.mjs`, and the `bench:speed` scripts in `package.json` and `tests/package.json`; `main()` in `tests/src/index.ts` runs only `tests` ([test-harness.md](test-harness.md) 3.4)                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | 6.2–6.5   | Source: the constants and comment block of `tests/src/bench/speed.spec.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | 6.6       | Source: `check` and `timed` in `tests/src/bench/speed.spec.ts`, and `readCheck`, `recordedRoundTrips` and `requireEveryCheck` in `tests/scripts/record-speed-benchmarks.mjs`. No test runs the comparison; a full or scoped `bench:speed` run exercises it                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| 7.1–7.3   | Source: `tests/src/bench/speed.spec.ts`, and `run` and `runBenchmarks` in `tests/src/index.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| 8.1–8.8   | Source: `tests/scripts/record-speed-benchmarks.mjs` (`RUNS`, `NOISY`, `summarize`, `summaryTable`, `librariesIn`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| 6.7       | Source: `tests/src/bench/code-kind.ts`, `tests/src/bench/kernels/`, `requireCodeKind` in `tests/src/bench/speed.spec.ts`, and `runOnce` in `tests/scripts/record-speed-benchmarks.mjs`. No test runs it; every `bench:speed` run exercises it                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| 6.8       | Source: `tests/scripts/run-studio.mjs`, and the `workDirectory` of `tests/scripts/record-speed-benchmarks.mjs`. No test runs it; every `bench:speed` run exercises the choice of Studio and none the limits                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| 7.1–7.4   | Source: `tests/src/bench/speed.spec.ts`, `run` and `runBenchmarks` in `tests/src/index.ts`, and `tests/scripts/studio-speed-runner.luau` for 7.2's `ERROR` line; `forward` in the recorder reads them                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| 8.1–8.8   | Source: `tests/scripts/record-speed-benchmarks.mjs` (`RUNS`, `NOISY`, `runFacts`, `factList`, `summarize`, `summaryTable`, `librariesIn`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | 9.1–9.5   | `tests/src/tests/selection.spec.ts`: `SelectionTest` (9.2's column names and 9.3's controls). Source: `matching` and `keptEntries` in `tests/src/bench/selection.ts`, the options and `report` in the recorder, and `tests/scripts/lune-size-runner.luau`; a scoped run exercises the rest                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | 10.1      | Source: the `bench:prepare` script in `package.json`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | 11.1–11.5 | Source: `tests/scripts/lune-code-size-runner.luau`; a regenerated `code-size.md` with no diff                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 
 ## Changes
 
+- `a1e8361`: 6.8 states the limits on a silent Studio and the folder of an
+  invocation's files; 8.2 says which files do not state the kind of code;
+  Conformance gains rows for 6.7 and 6.8, and covers 7.4.
+- `a3f7dca`: 6.8 looks for Studio in both places it is installed.
+- `a74c5de`: adds 6.7 (native code is required), 6.8 (which Studio runs) and
+  7.4 (the lines that state the kind of code); 6.1 and 6.5 name Studio's own
+  launch in place of `run-in-roblox`; 7 matches a sentinel at the start of a
+  line; 7.2 covers a suite that cannot be loaded; 8.1 and 8.2 follow 6.7; 9.2
+  and 9.5 add `code=`.
 - `d1572b5`: 3.1 adds the `CFrame` array in the axis-angle form, 4.5 has the
   hand-written codec write the `CFrame` array as surge's default form does.
 - `2c09a18`: 4.4 states that `bench:definitions` sorts Zap's declarations

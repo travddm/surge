@@ -136,10 +136,12 @@ under [research/](research/README.md).
 - `mise run bench:size` measures each row's bytes under Lune and rewrites
   [benchmarks/size.md](benchmarks/size.md). Bytes are the same on any
   runtime, so the table changes only when an encoding does.
-- `mise run bench:speed` times each row in a Roblox Studio process through
-  `run-in-roblox`, twice, and rewrites
-  [benchmarks/speed.md](benchmarks/speed.md) and its trials. It needs Studio
-  installed and takes about twenty minutes.
+- `mise run bench:speed` times each row in a Roblox Studio process, twice, and
+  rewrites [benchmarks/speed.md](benchmarks/speed.md) and its trials. It needs
+  Windows and a Studio that runs native code (below), and takes about twenty
+  minutes. Run it on a machine with nothing else working: test suites or
+  compiles beside it can lower the rates, and the recorder does not detect
+  them.
 - `mise run bench:code` compiles each codec module of the catalog to Luau
   bytecode under Lune and rewrites
   [benchmarks/code-size.md](benchmarks/code-size.md). The table changes when
@@ -151,6 +153,29 @@ under [research/](research/README.md).
   keep its quoting on Windows. Try a pattern on the size tier first, which is
   quick. The speed tier's options, such as `out=` for a paper's data, are
   [specs/benchmark-harness.md](specs/benchmark-harness.md) section 9.
+
+The speed tier starts Studio itself: the one in the folder the environment
+variable `SURGE_STUDIO_FOLDER` names, or else the most recently installed one,
+by the date of its `RobloxStudioBeta.exe`, in `%LOCALAPPDATA%/Roblox Studio/`
+and `%LOCALAPPDATA%/Roblox/Versions/version-*/`. It prints the path it chose.
+Before its first row it checks that `--!native` modules run as native code, and
+stops with nothing recorded where they are interpreted.
+`mise run bench:speed:only` with `code=interpreted` measures interpreted
+code instead.
+
+Studio 0.751 has native code off by default. To turn it on, copy the
+folder of the installed Studio, put `{"FFlagLuauCodegen": "True"}` in
+`ClientSettings/ClientAppSettings.json` in the copy, and set
+`SURGE_STUDIO_FOLDER` to the copy's absolute path. Two things to know about
+the copy:
+
+- A Studio that fails to download its flags as it starts does not read that
+  file
+  ([research/loops-and-locals-again.md](research/loops-and-locals-again.md)),
+  so a run the check stops can pass when started again.
+- Studio records the folder it was started from in the registry. After a run
+  on the copy, a tool that finds Studio there, such as `run-in-roblox`, finds
+  the copy until the installed Studio is started again.
 
 Read a scoped size table against `size.md` directly. Read a scoped speed
 table only against another scoped run of the same scope, with the untouched

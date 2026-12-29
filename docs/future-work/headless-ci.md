@@ -18,25 +18,25 @@ The round-trip correctness suite (`tests/src/tests/`) already runs
 headlessly, on every push to `master` and every pull request into it, via a
 Lune-based test runner (see
 [testing.md](../testing.md)). The speed
-tier can now also run without a human clicking Play — `run-in-roblox`
-drives a real Roblox Studio process for it (`mise run bench:speed`;
+tier can now also run without a human clicking Play — its recorder
+starts a real Roblox Studio process for it (`mise run bench:speed`;
 section 6 of [specs/benchmark-harness.md](../specs/benchmark-harness.md))
 — but that only means a single run is automatable, not that it belongs in
 CI: a benchmark run has no pass/fail signal to gate on, only numbers, and
 turning those numbers into a tracked, diffed baseline (deciding what
 counts as a regression, where the baseline lives, how noisy a single-VM
 timing run is run-to-run) is a separate, larger design decision than
-`run-in-roblox` working at all — not something this design should take on
+starting Studio from a script — not something this design should take on
 as an assumed dependency. Consequence: the figures in
 `docs/benchmarks/speed.md` are only as current as the last local run of
 `mise run bench:speed`.
 
 ## How, briefly
 
-`run-in-roblox` is confirmed to work for this project, empirically: it
-runs `tests/scripts/run-in-roblox-benchmarks.luau` as its own Script
-instance without simulating Play (so `MainServer`/`MainBenchmarks` never
-fire on their own), loads a place depending on `@flamework/core`/
+Studio's `RunScript` task is confirmed to work for this project,
+empirically: it runs `tests/scripts/studio-speed-runner.luau` without
+simulating Play (so `MainServer`/`MainBenchmarks` never fire on their
+own), loads a place depending on `@flamework/core`/
 `rbxts-transformer-flamework` (the same dependency `@rbxts/runit` itself
 has) without issue, and exits on its own once the script finishes — no
 interaction needed. What's still unevaluated, if this is ever pursued:

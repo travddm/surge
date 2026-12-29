@@ -4,7 +4,8 @@ import { Fact } from "@rbxts/runit";
 import type { Entry, Fixture, Library } from "./adapter";
 import { DECODE_ONLY, SIZE_ONLY } from "./adapter";
 import { CATALOG } from "./catalog";
-import { keptEntries, matching, scopedColumns, scopedHalves, scopedPatterns } from "./selection";
+import { measureCodeKind } from "./code-kind";
+import { keptEntries, matching, scopedCode, scopedColumns, scopedHalves, scopedPatterns } from "./selection";
 
 /**
  * The speed tier (section 6 of docs/specs/benchmark-harness.md): encode and decode values
@@ -53,14 +54,11 @@ import { keptEntries, matching, scopedColumns, scopedHalves, scopedPatterns } fr
  * garbage before the next row's warm-up starts, and a row's first trials do
  * not pay for the row before it.
  *
- * The loops yield, on purpose. `run-in-roblox` calls the injected script on
- * its own plugin thread and does not report the run finished until that
- * call returns, so a suite that never yielded held that thread for the whole
- * catalog, minutes of measured calls with no frame in between. Studio raised
- * its "plugin has stopped responding" prompt over that, which is how it was
- * noticed, but the prompt is not the damage. Seconds into such a run, the
- * suite falls into a slow mode, several times slower on most cells, and stays
- * there for the rest of the run, which is most of the catalog.
+ * The loops yield, on purpose. A suite that never yielded held Studio's
+ * thread for the whole catalog, minutes of measured calls with no frame in
+ * between. Seconds into such a run, the suite falls into a slow mode, several
+ * times slower on most cells, and stays there for the rest of the run, which
+ * is most of the catalog.
  * docs/research/frame-starvation.md reports the A/B that establishes it, what
  * it cost each cell, and why the mechanism behind it is not established.
  *
@@ -76,9 +74,15 @@ import { keptEntries, matching, scopedColumns, scopedHalves, scopedPatterns } fr
  * Because the loops yield, the two halves are one `@Fact`: runit starts
  * every fact at once and awaits them together with `Promise.all`, and two
  * facts would interleave at every yield. And `runBenchmarks` waits for the
- * run to settle before it returns, or the injected script would hand
- * control back -- closing Studio under `run-in-roblox` -- before the last
- * row was measured.
+ * run to settle before it returns, or scripts/studio-speed-runner.luau would
+ * return, and Studio close, before the last row was measured.
+ *
+ * Before anything else, the suite measures whether `--!native` does anything
+ * in this process (bench/code-kind.ts), prints it, and stops where the run
+ * asked for the other kind. Studio ignores the directive without a warning
+ * where native code is off, and whether it is can differ between two launches
+ * of one Studio, so a run that did not check could record interpreted rates
+ * as native ones.
  *
  * Before any row is timed, every cell decodes its buffer once and prints its
  * round trip. The size tier checks round trips under Lune, whose Roblox
@@ -205,6 +209,20 @@ function report(half: string, fixture: Fixture, entry: Entry, rates: ReadonlyArr
 	);
 }
 
+/**
+ * Prints which kind of code this process runs `--!native` modules as, for
+ * the recorder, and throws where the run asked for the other kind.
+ */
+function requireCodeKind(): void {
+	const { kind, ratio, flag } = measureCodeKind();
+	print(`${ENVIRONMENT_PREFIX} code=${kind}`);
+	print(string.format("%s codeRatio=%.2f", ENVIRONMENT_PREFIX, ratio));
+	print(`${ENVIRONMENT_PREFIX} codegenFlag=${flag}`);
+	if (kind !== scopedCode()) {
+		throw `This process runs --!native modules as ${kind} code, and the run asked for ${scopedCode()}.`;
+	}
+}
+
 /** Every column the suite can time, in the order the catalog first gives each. */
 function timedColumns(): ReadonlyArray<Library> {
 	const columns = new Array<Library>();
@@ -231,6 +249,7 @@ function timed(fixture: Fixture): ReadonlyArray<Entry> {
 class SpeedBench {
 	@Fact
 	public throughput(): void {
+		requireCodeKind();
 		const fixtures = matching(CATALOG, scopedPatterns());
 		for (const fixture of fixtures) {
 			for (const entry of timed(fixture)) {
