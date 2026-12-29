@@ -139,7 +139,9 @@ under [research/](research/README.md).
 - `mise run bench:speed` times each row in a Roblox Studio process, twice, and
   rewrites [benchmarks/speed.md](benchmarks/speed.md) and its trials. It needs
   Windows and a Studio that runs native code (below), and takes about twenty
-  minutes.
+  minutes. Run it on a machine with nothing else working: test suites or
+  compiles beside it can lower the rates, and the recorder does not detect
+  them.
 - `mise run bench:code` compiles each codec module of the catalog to Luau
   bytecode under Lune and rewrites
   [benchmarks/code-size.md](benchmarks/code-size.md). The table changes when
