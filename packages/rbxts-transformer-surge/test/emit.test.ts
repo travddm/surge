@@ -5,7 +5,7 @@ import { Emitter } from "../src/emit";
 import { TERMS_PER_SUM } from "../src/emit/constants";
 import type { EmitOptions } from "../src/emit/context";
 import { runLocals } from "../src/emit/layout";
-import type { Field } from "../src/field";
+import type { Field, ObjectFieldEntry } from "../src/field";
 import { printNodes } from "./harness";
 
 /** Runs `field` through `Emitter.writeField`/`readField` and prints the resulting statements, for snapshotting. */
@@ -744,7 +744,63 @@ describe("Emitter shared reservations", () => {
 		expect(output).toMatch(/at: \{\s+x: buffer\.readi16\(__surge_input, pos\d+\),\s+inner: \{\s+y: /);
 	});
 
-	test("a nested object with a variable-size property or a packed region ends the run", () => {
+	const bit: Field = { kind: "bool", packed: true };
+	/** An object of `inner`, a nested object, between two `u8`s. */
+	const between = (inner: ObjectFieldEntry[]): Field => ({
+		kind: "object",
+		fields: [
+			{ name: "a", field: u8 },
+			{ name: "inner", field: { kind: "object", fields: inner } },
+			{ name: "z", field: u8 },
+		],
+	});
+
+	test("a nested object whose packed region holds only booleans joins the run, region first", () => {
+		const output = emitSnapshot(
+			between([
+				{ name: "m", field: u8 },
+				{ name: "maybe", field: { kind: "optional", inner: bit, packed: true } },
+				{ name: "on", field: bit },
+			]),
+		);
+		expect(output).toMatchSnapshot();
+		// 1 + (1 + 1) + 1, reserved once on each side.
+		expect(reservations(output, "write")).toEqual([4]);
+		expect(reservations(output, "read")).toEqual([4]);
+		// The region is ahead of `m`, which comes before both booleans by name.
+		const [write, read] = output.split("// read");
+		expect(write.indexOf("? 1 : 0")).toBeLessThan(write.indexOf(".m)"));
+		expect(read.indexOf("const bits")).toBeLessThan(read.indexOf("m: "));
+		// The object is read once, not once for each bit.
+		expect(write.match(/value\.inner/g)).toHaveLength(1);
+	});
+
+	test("a nested object whose packed region holds a presence or a tag ends the run", () => {
+		const presence = emitSnapshot(between([{ name: "n", field: { kind: "optional", inner: u8, packed: true } }]));
+		// The region, then the value where it is present.
+		expect(reservations(presence, "write")).toEqual([1, 1, 1, 1]);
+		expect(reservations(presence, "read")).toEqual([1, 1, 1, 1]);
+		const tag = emitSnapshot(
+			between([
+				{
+					name: "t",
+					field: {
+						kind: "taggedUnion",
+						tagKey: "kind",
+						packed: true,
+						variants: [
+							{ tagValue: "a", fields: [] },
+							{ tagValue: "b", fields: [] },
+						],
+					},
+				},
+			]),
+		);
+		expect(reservations(tag, "write")).toEqual([1, 1, 1]);
+		expect(reservations(tag, "read")).toEqual([1, 1, 1]);
+	});
+
+	test("a nested object with a variable-size property ends the run", () => {
 		const withString = emitSnapshot({
 			kind: "object",
 			fields: [
@@ -756,26 +812,6 @@ describe("Emitter shared reservations", () => {
 		// Between the two is the string's reservation, whose size is known only at run time.
 		expect(reservations(withString, "write")).toEqual([1, 1]);
 		expect(reservations(withString, "read")).toEqual([1, 1]);
-		const withPackedRegion = emitSnapshot({
-			kind: "object",
-			fields: [
-				{ name: "a", field: u8 },
-				{
-					name: "inner",
-					field: {
-						kind: "object",
-						fields: [
-							{ name: "on", field: { kind: "bool", packed: true } },
-							{ name: "n", field: u8 },
-						],
-					},
-				},
-				{ name: "b", field: u8 },
-			],
-		});
-		// The nested object's packed region, then its own field.
-		expect(reservations(withPackedRegion, "write")).toEqual([1, 1, 1, 1]);
-		expect(reservations(withPackedRegion, "read")).toEqual([1, 1, 1, 1]);
 	});
 
 	test("a nested object counts as the fields it holds toward the bound on a run", () => {
@@ -819,6 +855,24 @@ describe("Emitter element reservations", () => {
 			expect(body).not.toContain("__surge_cursor");
 			expect(body).not.toContain("__surge_readCursor");
 			expect(body).toMatch(/element\d+ \+= 2;/);
+		}
+	});
+
+	test("an array of objects whose packed region holds only booleans reserves every element once", () => {
+		const output = emitSnapshot({
+			kind: "array",
+			element: {
+				kind: "object",
+				fields: [
+					{ name: "id", field: { kind: "num", width: "u16" } },
+					{ name: "on", field: { kind: "bool", packed: true } },
+				],
+			},
+		});
+		expect(output).toMatch(/__surge_cursor = pos\d+ \+ count\d+ \* 3;/);
+		expect(output).toMatch(/__surge_readCursor = pos\d+ \+ count\d+ \* 3;/);
+		for (const section of ["write", "read"] as const) {
+			expect(loopBody(output, section)).not.toMatch(/__surge_(readC|c)ursor/);
 		}
 	});
 
@@ -1433,6 +1487,116 @@ describe("Emitter exact sizing", () => {
 		expect(output.match(/value\.n\b/g)).toHaveLength(1);
 	});
 
+	/** An object of one property, a packed tagged union of `a` and `b`, whose tag is a bit of the object's region. */
+	const tagBit = (a: ObjectFieldEntry[], b: ObjectFieldEntry[]): Field => ({
+		kind: "object",
+		fields: [
+			{
+				name: "event",
+				field: {
+					kind: "taggedUnion",
+					tagKey: "kind",
+					packed: true,
+					variants: [
+						{ tagValue: "a", fields: a },
+						{ tagValue: "b", fields: b },
+					],
+				},
+			},
+		],
+	});
+
+	test("a tagged union whose tag is a packed bit is sized by the variant its tag selects, with no index byte", () => {
+		const varied = serializeBody(tagBit([], [{ name: "s", field: { kind: "str" } }]));
+		// The constant is the region's byte alone.
+		expect(varied).toMatch(
+			/^const __surge_scratch = buffer\.create\(\(value\.event\.kind === "a" \? 0 : [^]*?\) \+ 1\);\nlet __surge_cursor = 0;/,
+		);
+		expect(varied).not.toContain("__surge_capacity");
+		expect(varied).toContain("return __surge_scratch;");
+		const sameSize = serializeBody(tagBit([{ name: "x", field: u8 }], [{ name: "y", field: u8 }]));
+		expect(sameSize).toMatch(/^const __surge_scratch = buffer\.create\(2\);/);
+	});
+
+	const text: ObjectFieldEntry[] = [{ name: "s", field: { kind: "str" } }];
+	/** An object of `fields`, each under a name of its own. */
+	const objectOf = (...fields: Field[]): Field => ({
+		kind: "object",
+		fields: fields.map((field, i) => ({ name: `p${i}`, field })),
+	});
+
+	test.each<[string, Field]>([
+		["an array's element", { kind: "array", element: tagBit([], text) }],
+		["an object an array's element nests", { kind: "array", element: objectOf(tagBit([], text), u8) }],
+		["an array's element of an array", { kind: "array", element: { kind: "array", element: tagBit([], text) } }],
+		[
+			"a variant of an array of unions",
+			{ kind: "array", element: { kind: "guardedUnion", variants: [u8, tagBit([], text)] } },
+		],
+		[
+			"an optional property of an array's element",
+			{
+				kind: "array",
+				element: objectOf({ kind: "optional", inner: tagBit([], text), packed: false }),
+			},
+		],
+		[
+			"an element whose own size is constant, in a loop another property takes",
+			{ kind: "array", element: objectOf(tagBit([], []), { kind: "str" }) },
+		],
+		[
+			"a tuple of an array's element",
+			{ kind: "array", element: objectOf({ kind: "tuple", fixed: [tagBit([], text)], rest: undefined }) },
+		],
+		[
+			"a variant of an array of tagged unions",
+			{
+				kind: "array",
+				element: {
+					kind: "taggedUnion",
+					tagKey: "k",
+					variants: [
+						{ tagValue: "a", fields: [{ name: "of", field: tagBit([], text) }] },
+						{ tagValue: "b", fields: [] },
+					],
+				},
+			},
+		],
+		[
+			"an array of one-size elements, which takes no loop itself, in an array",
+			{
+				kind: "array",
+				element: { kind: "array", element: tagBit([{ name: "x", field: u8 }], [{ name: "y", field: u8 }]) },
+			},
+		],
+		[
+			"an array's element, beside an object outside the array",
+			objectOf(tagBit([], text), { kind: "array", element: tagBit([], text) }),
+		],
+	])("a tag bit in %s keeps the scratch buffer", (_label, field) => {
+		const output = serializeBody(field);
+		expect(output).toContain("__surge_capacity");
+		expect(output).not.toMatch(/\bsize\d+ \+=/);
+	});
+
+	test("a tag bit beside an array that takes a loop of its own does not stop the size", () => {
+		const output = serializeBody(objectOf(tagBit([], text), { kind: "array", element: objectOf({ kind: "str" }) }));
+		expect(output).not.toContain("__surge_capacity");
+		expect(output).toMatch(/\bsize\d+ \+=/);
+	});
+
+	test("an array of objects of one size is their count times it, a tag bit in them or not", () => {
+		const output = serializeBody({
+			kind: "array",
+			element: tagBit([{ name: "x", field: u8 }], [{ name: "y", field: u8 }]),
+		});
+		expect(output).toMatch(
+			new RegExp(
+				String.raw`^const (arr\d+) = value;\nconst (len\d+) = \1\.size\(\);\nconst __surge_scratch = buffer\.create\(${countBytes(String.raw`\2`)} \+ \2 \* 2\);`,
+			),
+		);
+	});
+
 	const either: Field = { kind: "guardedUnion", variants: [{ kind: "num", width: "f64" }, { kind: "str" }] };
 
 	test("an array of unions is sized by a loop over them, ahead of the result", () => {
@@ -1617,26 +1781,6 @@ describe("Emitter exact sizing", () => {
 		],
 		["a dict", { kind: "dict", key: { kind: "str" }, value: u8, source: "map" } as Field],
 		["an exact array of unions", { kind: "array", element: either, length: 3 } as Field],
-		[
-			"a tagged union whose tag is a packed bit",
-			{
-				kind: "object",
-				fields: [
-					{
-						name: "event",
-						field: {
-							kind: "taggedUnion",
-							tagKey: "kind",
-							packed: true,
-							variants: [
-								{ tagValue: "a", fields: [] },
-								{ tagValue: "b", fields: [{ name: "n", field: u8 }] },
-							],
-						},
-					},
-				],
-			} as Field,
-		],
 		["a packed CFrame", { kind: "cframe", packed: true } as Field],
 	])("%s keeps the scratch buffer", (_label, field) => {
 		const output = serializeBody(field);
@@ -1775,7 +1919,8 @@ describe("Emitter local-register ceiling", () => {
 
 	/** The names the `const` and `let` statements of one side of `field` declare, each name of a destructuring counted. */
 	function declaredLocals(field: Field, side: "write" | "read", options: EmitOptions): number {
-		const emitter = new Emitter(ts, ts.factory, new Map(), options);
+		const guards = new Map([["g", ts.factory.createIdentifier("guard")]]);
+		const emitter = new Emitter(ts, ts.factory, new Map(), { guards, ...options });
 		const out: ts.Statement[] = [];
 		if (side === "write") {
 			emitter.writeField(field, ts.factory.createIdentifier("value"), out);
@@ -1793,6 +1938,24 @@ describe("Emitter local-register ceiling", () => {
 	}
 
 	const u8: Field = { kind: "num", width: "u8" };
+	const packedBooleans = (count: number): ObjectFieldEntry[] =>
+		Array.from({ length: count }, (_, i) => ({ name: `b${i}`, field: { kind: "bool", packed: true } }));
+
+	test("a run of objects with packed booleans ends before its locals would pass 31", () => {
+		// Two locals an object, its region's position and a byte or its value,
+		// where the 80 bits themselves declare none.
+		const output = emitSnapshot({
+			kind: "object",
+			fields: Array.from({ length: 40 }, (_, i) => ({
+				name: `o${i}`,
+				field: { kind: "object", fields: packedBooleans(2) } as Field,
+			})),
+		});
+		expect(reservations(output, "write")).toEqual([15, 15, 10]);
+		expect(reservations(output, "read")).toEqual([15, 15, 10]);
+		expect(maxLocalsInOneScope(output)).toBeLessThanOrEqual(40);
+	});
+
 	// What the emitter declares, which is what this can see. roblox-ts hoists a
 	// local of its own out of an enum's write; the round trips in `packages/surge/tests` compile shapes at the
 	// bound through roblox-ts.
@@ -1828,6 +1991,19 @@ describe("Emitter local-register ceiling", () => {
 					{ name: "x", field: u8 },
 					{ name: "at", field: { kind: "cframe", rotation: "AxisAngle" } },
 				],
+			} as Field,
+		],
+		// A region of one byte, and of two, which the read binds one local for each of.
+		["object of packed booleans", { kind: "object", fields: packedBooleans(3) } as Field],
+		[
+			"object of nine packed booleans and a field",
+			{ kind: "object", fields: [{ name: "x", field: u8 }, ...packedBooleans(9)] } as Field,
+		],
+		[
+			"object of guarded packed booleans",
+			{
+				kind: "object",
+				fields: packedBooleans(6).map(({ name, field }) => ({ name, field: { ...field, guards: ["g"] } })),
 			} as Field,
 		],
 	])("runLocals counts at least what one more %s declares in a run", (_label, field) => {

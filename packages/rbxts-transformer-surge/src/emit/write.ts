@@ -33,6 +33,7 @@ import {
 	joinedRunBytes,
 	packedBits,
 	packedCFrameMaxBytes,
+	regionBytes,
 	rotationWidths,
 	runLocals,
 	tagKeyOf,
@@ -1355,20 +1356,33 @@ export function writeObjectInline(
 	// A union variant's index, written ahead of the object's properties.
 	lead?: VariantIndex,
 ): void {
-	// `fixedBytes` admitted this object into the enclosing run, so it has no
-	// packed region and each property takes the run's next bytes.
+	// `fixedBytes` admitted this object into the enclosing run, so its packed
+	// region, which holds only `boolean`s, and then each other property takes
+	// the run's next bytes.
 	if (ctx.inAllocRun()) {
+		const regionBits = packedBits(fields);
+		if (regionBits.length > 0) {
+			// Read once, since the region's bytes read a property for each bit.
+			if (fields.length > 1) {
+				value = readOnce(ctx, "obj", value, out);
+			}
+			checkPackedGuards(ctx, regionBits, value, out);
+			writePackedBits(ctx, regionBits, value, out);
+		}
 		for (const entry of fields) {
-			writeField(ctx, entry.field, ctx.propertyAccess(value, entry), out);
+			if (!isAllPackedBits(entry.field)) {
+				writeField(ctx, entry.field, ctx.propertyAccess(value, entry), out);
+			}
 		}
 		return;
 	}
 	// A nested object's value is a path of property reads from the value
 	// `serialize` was given. Each property's write would read the whole path
 	// again, so an object with more than one property reads it once, into a
-	// local. A run above binds nothing: its locals are counted by property
-	// (`runLocals` in layout.ts). A size ahead of the result may have bound it
-	// already, under this same condition (`measureObject` in size.ts).
+	// local. A run above binds nothing for an object with no packed region: its
+	// locals are counted by property (`runLocals` in layout.ts). A size ahead of
+	// the result may have bound it already, under this same condition
+	// (`measureObject` in size.ts).
 	if (!isLocal(ctx, value) && fields.length > 1) {
 		value = ctx.boundBySize(value)?.value ?? bindLocal(ctx, "obj", value, out);
 	}
@@ -1594,7 +1608,7 @@ function writePackedBits(
 	out: ts.Statement[],
 ): void {
 	const f = ctx.factory;
-	const byteCount = Math.ceil(bits.length / 8);
+	const byteCount = regionBytes(bits);
 	const { buf, pos, statements } = ctx.destructureAlloc("alloc", byteCount);
 	out.push(...statements);
 	// One `writeu8` per byte, computed from all its bits at once, rather

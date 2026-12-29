@@ -23,6 +23,19 @@ interface WithList {
 }
 const list = createCodec<WithList>({ readChecks: true });
 
+// Objects whose packed region holds only booleans, in a run and in an array.
+interface Flags {
+	n: DataType.u8;
+	off?: boolean;
+	on: boolean;
+}
+interface WithFlags {
+	first: Flags;
+	last: DataType.u8;
+	list: Flags[];
+}
+const withFlags = createCodec<DataType.Packed<WithFlags>>({ readChecks: true });
+
 // A literal constant reads no bytes, so its count has nothing to bound it but
 // the cap: this is the shape a short payload could otherwise turn into
 // billions of loop iterations.
@@ -260,6 +273,20 @@ class ChecksTest {
 			assertRejected(() => flat.deserialize(unhex(full.sub(1, bytes * 2))));
 		}
 		Assert.undefined(rejection(() => flat.deserialize(unhex(full))));
+	}
+
+	@Fact
+	public rejectsTruncatedPackedBooleans(): void {
+		const value: WithFlags = { first: { n: 1, on: true }, last: 2, list: [{ n: 3, off: true, on: false }] };
+		const full = "0401" + "02" + "01" + "0303";
+		Assert.equal(full, hex(withFlags.serialize(value)));
+		for (const bytes of $range(0, full.size() / 2 - 1)) {
+			assertRejected(() => withFlags.deserialize(unhex(full.sub(1, bytes * 2))));
+		}
+		Assert.equal(undefined, difference(value, withFlags.deserialize(unhex(full))));
+		// A count of a billion elements, and one of two with the bytes of one and a half.
+		assertRejected(() => withFlags.deserialize(unhex("0401" + "02" + "ff" + "00ca9a3b" + "0303")));
+		assertRejected(() => withFlags.deserialize(unhex("0401" + "02" + "02" + "0303" + "03")));
 	}
 
 	// The count says a billion f64s, and then ten; the payload has no bytes
